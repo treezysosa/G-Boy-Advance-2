@@ -23,8 +23,8 @@ std::vector<Stamp> capture(int clip,int root,int bars,double rate,double bpm,int
 }
 int main(){try {
     using namespace gba::loops;
-    std::array<int,17> counts{};std::set<std::string_view> ids;
-    for(const auto& clip:clips){check(clip.style>=0&&clip.style<17,"Unknown loop style");++counts[std::size_t(clip.style)];check(ids.insert(clip.id).second,"Duplicate loop identity");check(clip.notes.size()>=4,"Empty source melody");
+    std::array<int,styles.size()> counts{};std::set<std::string_view> ids;
+    for(const auto& clip:clips){check(clip.style>=0&&clip.style<int(styles.size()),"Unknown loop style");++counts[std::size_t(clip.style)];check(ids.insert(clip.id).second,"Duplicate loop identity");check(clip.notes.size()>=4,"Empty source melody");
         int previous=-1;for(const auto& n:clip.notes){check(n.tick>=previous&&n.duration>0&&n.tick+n.duration<=32*ticksPerBeat,"Invalid source timing");check(n.key>=36&&n.key<=96&&n.velocity>0&&n.velocity<128,"Invalid source pitch or velocity");previous=n.tick;}
         previous=-1;for(const auto& e:clip.events){check(e.tick>=previous,"Source MIDI is not sorted");previous=e.tick;}}
     for(int n:counts)check(n>=6,"A requested genre has too few source takes");
@@ -66,5 +66,5 @@ int main(){try {
     trackAllocations=false;check(allocations==0,"Real-time loop playback allocated heap memory");
     Player normal,host;normal.prepare(48000);host.prepare(48000);normal.setTempo(90);normal.setFollowTempo(false);host.setTempo(160);normal.play(true);host.play(true);
     for(int n=0;n<1000;++n){const auto& a=normal.process(257);const auto& b=host.process(257,90);check(a.count==b.count,"DAW tempo was ignored");for(int i=0;i<a.count;++i)check(a.events[std::size_t(i)].sample==b.events[std::size_t(i)].sample,"DAW tempo changed MIDI alignment");}
-    std::cout<<"PASS "<<checks<<" existing-loop playback checks: "<<clips.size()<<" takes/17 styles, 4/8/16 bars, twelve keys, three rates, tempo, stop, bounded blocks and partition invariance.\n";return 0;
+    std::cout<<"PASS "<<checks<<" existing-loop playback checks: "<<clips.size()<<" takes/"<<styles.size()<<" styles, 4/8/16 bars, twelve keys, three rates, tempo, stop, bounded blocks and partition invariance.\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

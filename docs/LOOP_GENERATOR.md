@@ -1,6 +1,6 @@
-# Loop Generator — 0.21.1
+# Loop Generator — 0.21.2
 
-0.21.1 expands the offline bank and adds processor-owned selection history. Native Windows build/validator/installer results are recorded in docs/RELEASE_0_21_1.md. Mac compilation and owner DAW/hardware acceptance remain pending.
+0.21.2 appends eight original Ohio / Midwest Bounce takes. The bank has 137 selectable melodies across 18 styles; all 134 previous transcriptions and their IDs remain unchanged. Sources for the new bank were created at 150 BPM; playback follows the DAW/manual tempo. See docs/RELEASE_0_21_2.md for the new native build record. Mac compilation and owner DAW/hardware acceptance remain pending.
 
 The Loop Generator cartridge mirrors ROM Hacks across the volume knob. Both use the same vector component and current skin. Click the cartridge or press F4 to open a separate resizable browser. Closing that browser or the plugin editor stops loop audition.
 
@@ -10,9 +10,9 @@ PLAY LOOP / STOP LOOP and STOP control audition. The selected synth preset or So
 
 DAW TEMPO uses the host BPM when available, falling back to the manual 40–240 BPM slider. Audition is free-running, without host transport/seek synchronization. SAVE MIDI writes the selected source melody, transposition and length to a standard MIDI file on channel 1. Put that MIDI on a DAW track playing G Boy Advance 2 for arrangement-aligned playback. The file contains notes and tempo, without patch audio.
 
-The bank contains 129 selectable original Sound-generated eight-bar piano performances, transcribed to note events, six to eight per style: Hip Hop, Detroit Hip Hop, Milwaukee Hip Hop, Atlanta Trap, Trap, West Coast Hip Hop, Florida Hip Hop, Pop, Funk, Disco, Country, Rock, Indie Rock, City Pop, Soul, 70s Soul and Boom Bap.
+The bank contains 137 selectable original Sound-generated eight-bar piano performances, transcribed to note events, six to eight per style: Hip Hop, Detroit Hip Hop, Milwaukee Hip Hop, Atlanta Trap, Trap, West Coast Hip Hop, Florida Hip Hop, Pop, Funk, Disco, Country, Rock, Indie Rock, City Pop, Soul, 70s Soul Boom Bap and Ohio / Midwest Bounce.
 
-Five older near-duplicate takes remain playable through their original saved-project IDs, but are excluded from the browser and Random. All 34 original take IDs, indices and note transcriptions are preserved. The total source archive contains 134 transcriptions. Duplicate checks ignore velocity and pitch transposition, compare quantized rhythm/pitch sequences, and cover both four- and eight-bar phrases. These checks do not establish human perceptual uniqueness.
+Five older near-duplicate takes remain playable through their original saved-project IDs, but are excluded from the browser and Random. All 34 original take IDs, indices and note transcriptions are preserved. The total source archive contains 142 transcriptions. Duplicate checks ignore velocity and pitch transposition, compare quantized rhythm/pitch sequences, and cover both four- and eight-bar phrases. These checks do not establish human perceptual uniqueness.
 
 Random uses a separate unused-take history for each style and for All Styles. It selects every available take in that scope before starting a new cycle, avoiding an immediate repeat at cycle boundaries. Manual take selection counts as used. Changing key or length, hiding/reopening the browser and saving/reloading a project do not clear the history. The browser shows the available and unused counts. A new independent plugin instance starts its own history.
 
@@ -22,7 +22,7 @@ Project state saves the stable take ID, root, bar length, manual tempo and DAW-t
 
 `docs/LOOP_SOURCES.json` records source WAV hashes, section boundaries, transcription hashes, note counts and numerical source-key checks. Original WAV/continuation pairs are retained privately and are not runtime dependencies. The development transcription tool requires NumPy and SciPy; building and running the plugin do not.
 
-The independent loop tests cover playback of all 134 retained sources, repeated shuffle cycles, all styles, twelve roots, three rates, multiple tempos, buffer partition invariance, note release, bounded storage and allocation-free playback. JUCE integration checks cover history persistence, browser reopening, MIDI export, synth/SF2 playback and all 50 skins. See the release record for executed checks and native CI evidence. Source clips received numerical pitch/key and duplicate checks; human listening and owner DAW/hardware acceptance remain pending.
+The independent loop tests cover playback of all 142 retained sources, repeated shuffle cycles, all styles, twelve roots, three rates, multiple tempos, buffer partition invariance, note release, bounded storage and allocation-free playback. JUCE integration checks cover history persistence, browser reopening, MIDI export, synth/SF2 playback and all 50 skins. See the release record for executed checks and native CI evidence. Source clips received numerical pitch/key and duplicate checks; human listening and owner DAW/hardware acceptance remain pending.
 
 Maintain existing take IDs and transcriptions when extending the bank; give a changed melody a new ID so saved projects retain their original source. `Source/loops/loop-bank.json` is the structured transcription source. `scripts/compile-loop-bank.py` generates the header; `scripts/check-loop-bank.py` verifies hashes and phrase diversity. The development import tool only transcribes existing authorized Sound WAVs and requires NumPy/SciPy. It never fills missing notes. Runtime builds need neither Python nor Sound.
 

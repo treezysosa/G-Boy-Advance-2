@@ -6,18 +6,24 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--reference',type=Path);args=parser.parse_args()
     bank=json.loads((ROOT/'Source/loops/loop-bank.json').read_text());proof=json.loads((ROOT/'docs/LOOP_SOURCES.json').read_text());clips=bank['clips'];evidence={c['id']:c for c in proof['clips']}
-    assert len(clips)==134 and len(evidence)==134 and len({c['id'] for c in clips})==134
+    assert len(clips)==142 and len(evidence)==142 and len({c['id'] for c in clips})==142
     for c in clips:assert hashlib.sha256(json.dumps(c['notes']).encode()).hexdigest()==evidence[c['id']]['transcriptionSha256'],c['id']
+    assert len(proof['styles'])==18 and proof['styles'][-1]=='Ohio / Midwest Bounce'
+    assert sum(c['style']==17 for c in clips)==8
     if args.reference:
         old_levels=json.loads((args.reference/'Presets/factory-levels.json').read_text());new_levels=json.loads((ROOT/'Presets/factory-levels.json').read_text())
         old_levels.pop('recipeSha256');new_levels.pop('recipeSha256');assert old_levels==new_levels,'Factory calibration values changed'
         import re
         source=(args.reference/'Source/loops/LoopBank.h').read_text()
-        for ident,ni in re.findall(r'\{"([^"]+)","[^"]+",\d+,\d+,(?:true|false),notes(\d+),events\d+\}',source):
+        old_rows=re.findall(r'\{"([^"]+)","[^"]+",\d+,\d+,(?:true|false),notes(\d+),events\d+(?:,(?:true|false))?\}',source)
+        assert len(old_rows)==int(re.search(r'std::array<Clip,(\d+)> clips',source).group(1)),'Reference rows were not parsed'
+        for ident,ni in old_rows:
             raw=re.search(r'notes'+ni+r' \{\{(.*?)\}\};',source).group(1)
             notes=[list(map(int,n.split(','))) for n in re.findall(r'\{([^{}]+)\}',raw)]
             assert next(c['notes'] for c in clips if c['id']==ident)==notes,'Old source changed: '+ident
-    active=[c for c in clips if c.get('randomEligible',True)];assert len(active)==129
+        if (args.reference/'Source/loops/loop-bank.json').exists():
+            prior=json.loads((args.reference/'Source/loops/loop-bank.json').read_text())['clips'];assert clips[:len(prior)]==prior,'Existing source identity/data changed'
+    active=[c for c in clips if c.get('randomEligible',True)];assert len(active)==137
     highest=[0,None,None]
     for window in [16*960,32*960]:
         tokens=[]

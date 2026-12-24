@@ -44,7 +44,7 @@ def analyse(path):
     filtered=medfilt(pitch,5)
     return audio,filtered,energy,quality,hop/12000
 
-def transcribe(pitch,energy,quality,step,start,end):
+def transcribe(pitch,energy,quality,step,start,end,tempo=120):
     first,last=int(start/step),min(len(pitch),int(end/step))
     threshold=max(.0006,float(np.max(energy[first:last]))*.065)
     active=np.where((energy>threshold)&(quality>.78),pitch,-1)
@@ -66,7 +66,7 @@ def transcribe(pitch,energy,quality,step,start,end):
     peak=max(n[3] for n in groups)
     notes=[]
     for at,stop,key,level in groups:
-        tick=round(at*2*960);duration=max(1,round((stop-at)*2*960))
+        tick=round(at*(tempo/60)*960);duration=max(1,round((stop-at)*(tempo/60)*960))
         duration=min(duration,32*960-tick)
         if duration>0:notes.append([tick,duration,key,int(np.clip(round(58+48*np.sqrt(level/peak)),40,115))])
     return notes

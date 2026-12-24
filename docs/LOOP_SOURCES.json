@@ -1,8 +1,7 @@
 {
   "format": "gba2.loop-source-evidence",
-  "version": 2,
+  "version": 3,
   "origin": "Original instrumental piano performances generated with the Sound plugin. MIDI contains only transcribed source notes. No commercial recordings or game audio.",
-  "sourceTempo": 120,
   "sourceBeats": 32,
   "styles": [
     "Hip Hop",
@@ -21,7 +20,8 @@
     "City Pop",
     "Soul",
     "70s Soul",
-    "Boom Bap"
+    "Boom Bap",
+    "Ohio / Midwest Bounce"
   ],
   "clips": [
     {
@@ -1363,6 +1363,86 @@
       "notes": 11,
       "diatonicDurationRatio": 1.0,
       "transcriptionSha256": "fa9a40cc8cfc479514d965934418ce3b095de38a5fa68b025bb8689d0938e3ad"
+    },
+    {
+      "id": "ohio-midwest-bounce-a",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 0.0,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 21,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "9f3555795d16685ecec2997829b7ee19e6836785f9b3897ca923224df343927a"
+    },
+    {
+      "id": "ohio-midwest-bounce-b",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 12.8,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 20,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "cfcc886c9998c59ba5f5364094a481537a3f6c02b7d1c404068de0d49a8b608c"
+    },
+    {
+      "id": "ohio-midwest-bounce-c",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 25.6,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 17,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "b36fae1c5ddc11f7d3b4aeecbfe0483412a5a4e045f4864a0cbd3bd05a84632c"
+    },
+    {
+      "id": "ohio-midwest-bounce-d",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 38.400000000000006,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 22,
+      "diatonicDurationRatio": 0.8982,
+      "transcriptionSha256": "48c5157e1ca7479afd4de2157b89ed0d2e7da53c13298f1e7cf89c5a560d37b4"
+    },
+    {
+      "id": "ohio-midwest-bounce-e",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 51.2,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 19,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "f0001d269ef48b8285404a6a09a341b6342221106ea6a15d48977e743d2c99fe"
+    },
+    {
+      "id": "ohio-midwest-bounce-f",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 64.0,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 22,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "6cda03fca184458478e06bc36615c9b195e7b33213cf1e82b6e0428b4ddd4a96"
+    },
+    {
+      "id": "ohio-midwest-bounce-g",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 76.80000000000001,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 19,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "597271646df1f499688e48d9b59411eacb54fac10d236875b583b72fc232e92a"
+    },
+    {
+      "id": "ohio-midwest-bounce-h",
+      "sourceSha256": "0c87833d4851767b0719ff887120a3c5cf5dad96759c504c220f9abd69a23c0e",
+      "sourceStartSeconds": 89.60000000000001,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 11,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "a048bac2c1ebea8c8551db6b160cae32857d9c45d886369a6d47e7d6475caedf"
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1403,7 +1483,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 129,
+  "selectableTakes": 137,
   "duplicateAudit": {
     "ignores": [
       "velocity",
@@ -1412,5 +1492,9 @@
     "timingGridTicks": 120,
     "sequenceOverlapLimit": 0.9,
     "limits": "Numerical phrase comparison does not establish human perceptual uniqueness or musical quality."
-  }
+  },
+  "sourceTempos": [
+    120,
+    150.0
+  ]
 }

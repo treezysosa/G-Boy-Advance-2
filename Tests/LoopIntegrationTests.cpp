@@ -30,6 +30,15 @@ int runLoopIntegrationTests(){
         juce::MemoryBlock state;p->getStateInformation(state);auto restored=std::make_unique<GbaProcessor>(folder.getChildFile("Restored"));restored->setStateInformation(state.getData(),int(state.getSize()));
         const auto recipe=restored->loopPlayer.recipe();ensure(recipe.clip==9&&recipe.root==6&&recipe.bars==16&&restored->loopPlayer.manualTempo()==93&&!restored->loopPlayer.followsTempo(),"Project lost loop settings");ensure(!restored->loopPlayer.playing(),"Restoring a project auto-started loop audio");
         ensure(p->getNumPrograms()==754&&p->getParameters().size()==64,"Loop feature changed stable programs or parameters");
+        // The appended bank reaches real processor audio, not just the preview drawing.
+        p->loopPlayer.setTempo(150);p->loopPlayer.setFollowTempo(false);
+        int ohioTakes=0;
+        for(std::size_t i=0;i<gba::loops::clips.size();++i)if(gba::loops::styles[std::size_t(gba::loops::clips[i].style)]=="Ohio / Midwest Bounce"){
+            ++ohioTakes;p->loopPlayer.select(int(i),0,8);p->loopPlayer.play(true);
+            ensure(render(*p,500)>.001f,"New Ohio melody did not produce native synth audio");
+            p->loopPlayer.play(false);render(*p,200);ensure(render(*p,4)<.00001f,"New Ohio melody left a note held after Stop");
+        }
+        ensure(ohioTakes==8,"Ohio bank is missing original source takes");
         // History is owned by each processor, serialized by stable take IDs.
         for(int family=-1;family<int(gba::loops::styles.size());++family){
             const int initial=p->loopChoicesRemaining(family);ensure(initial>=6,"Expanded style bank is missing takes");
@@ -51,7 +60,7 @@ int runLoopIntegrationTests(){
         ensure(loop->getX()==editor->getWidth()-rom->getRight()&&loop->getWidth()==rom->getWidth()&&loop->getHeight()==rom->getHeight(),"Loop cartridge is not mirrored across the volume knob");
         for(int width:{960,1280,1920}){editor->setSize(width,int(std::round(width*646.0/1280)));ensure(rom->getWidth()==loop->getWidth()&&rom->getY()==loop->getY()&&std::abs(loop->getX()-(width-rom->getRight()))<=1,"Cartridge mirror broke when resized");}
         editor->setSize(1280,646);loop->onClick();auto* popup=window();ensure(popup&&popup->isVisible(),"Cartridge did not open a separate loop window");auto* content=popup->getContentComponent();ensure(content!=nullptr,"Loop browser content missing");
-        auto* style=dynamic_cast<juce::ComboBox*>(named(*content,"Loop style"));auto* length=dynamic_cast<juce::ComboBox*>(named(*content,"Loop bars"));ensure(style&&style->getNumItems()==18&&length&&length->getNumItems()==3,"Loop genre or bar choices missing");
+        auto* style=dynamic_cast<juce::ComboBox*>(named(*content,"Loop style"));auto* length=dynamic_cast<juce::ComboBox*>(named(*content,"Loop bars"));ensure(style&&style->getNumItems()==int(gba::loops::styles.size())+1&&length&&length->getNumItems()==3,"Loop genre or bar choices missing");
         const auto old=p->loopPlayer.recipe().clip;auto* random=button(*content,"RANDOM MELODY");ensure(random!=nullptr,"Random melody button missing");random->onClick();ensure(p->loopPlayer.playing()&&p->loopPlayer.recipe().clip!=old,"Random selection repeated the same take or did not audition");
         length->setSelectedId(16,juce::sendNotificationSync);ensure(p->loopPlayer.recipe().bars==16,"Bar selector does not reach playback");
 #if JUCE_WINDOWS
@@ -60,7 +69,7 @@ int runLoopIntegrationTests(){
         juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),point,juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,keys,keys,now,point,now,1,false);
         keys->mouseDown(event);keys->mouseUp(event);ensure(p->loopPlayer.recipe().root==6&&p->loopPlayer.playing(),"Piano key did not select F sharp and audition the melody");
 #endif
-        picture(*content,"Loop-Generator-0211.png");picture(*editor,"Loop-Cartridges-0211.png");
+        picture(*content,"Loop-Generator-0212.png");picture(*editor,"Loop-Cartridges-0212.png");
         for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
         popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&!popup->isVisible(),"Closing the loop browser left hidden playback running");loop->onClick();ensure(window()==popup&&popup->isVisible(),"Reopening created a duplicate loop browser");
         const int beforeClose=p->loopChoicesRemaining(style->getSelectedId()-2);popup->closeButtonPressed();loop->onClick();ensure(p->loopChoicesRemaining(style->getSelectedId()-2)==beforeClose,"Closing the loop window reset its shuffle history");
