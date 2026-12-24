@@ -113,7 +113,7 @@ jobs:
           }
           python scripts/compare-performance.py build/performance
           if($LASTEXITCODE -ne 0){throw 'Reference comparison failed.'}
-          git diff --exit-code 3ff7a781651586abe0f2e671e039ba6bde8f744d -- Source/dsp/ParameterList.inc Source/FactoryData.h Presets Source/UiSkins.h
+          git diff --exit-code 3ff7a781651586abe0f2e671e039ba6bde8f744d -- Source/dsp/ParameterList.inc Source/FactoryData.h Presets Source/UiSkins.h ":(exclude)Presets/factory-levels.json"
           if($LASTEXITCODE -ne 0){throw 'Factory sounds, parameter IDs or skins changed.'}
       - name: Package portable archive and installer
         shell: pwsh

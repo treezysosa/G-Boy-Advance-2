@@ -9,6 +9,8 @@ def main():
     assert len(clips)==134 and len(evidence)==134 and len({c['id'] for c in clips})==134
     for c in clips:assert hashlib.sha256(json.dumps(c['notes']).encode()).hexdigest()==evidence[c['id']]['transcriptionSha256'],c['id']
     if args.reference:
+        old_levels=json.loads((args.reference/'Presets/factory-levels.json').read_text());new_levels=json.loads((ROOT/'Presets/factory-levels.json').read_text())
+        old_levels.pop('recipeSha256');new_levels.pop('recipeSha256');assert old_levels==new_levels,'Factory calibration values changed'
         import re
         source=(args.reference/'Source/loops/LoopBank.h').read_text()
         for ident,ni in re.findall(r'\{"([^"]+)","[^"]+",\d+,\d+,(?:true|false),notes(\d+),events\d+\}',source):
