@@ -26,8 +26,15 @@ in `LOOP_SOURCES.json`. Pitch/rhythm comparison covers four- and eight-bar phras
 and ignores velocity and transposition. Such checks do not establish audible
 genre authenticity; human listening and owner DAW/hardware checks remain separate.
 
-Native Windows builds, plugin validation and installer checks for 0.21.2 are
-pending. The build adds no DSP, effect, voice-limit or SoundFont-engine change.
-All previous synthesis parameters, program IDs, 654 factory presets and 50 skins
-remain unchanged. It makes no new CPU-speedup claim. Prior verified Windows
-build evidence remains in RELEASE_0_21_1.md; Mac compilation remains unverified.
+Native binaries were compiled from `45ade0a5b6b1954c9dbaa0c597ab7d886253065b` on `feature/ohio-loop-bank-0212`. Later source changes record these results; runtime source, tests, factory data and CMake remain identical to the tested commit.
+
+- [Windows x64 and independent DSP run](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/51627607243): all 10 independent suites and all 13 Windows suites passed. Pluginval strictness 10 and Steinberg's 47 checks passed.
+- [Windows x86 run](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/51627607208): all 13 suites and the matching 32-bit Steinberg validator's 47 checks passed.
+- Both architectures passed 526,021 loop playback/shuffle checks, 1,690 Loop Generator integration checks, 7,851 total JUCE checks, and actual VST3 host suites of 887/888 checks. All eight new sources produced processor audio and released correctly after Stop. The FL-named host is synthetic, not FL Studio.
+- The x64 reference check matched 14,327,808 float samples in 846 scenes exactly. No DSP, effect, voice-limit or SoundFont-engine change was made. All 654 factory presets, stable parameters/program IDs and 50 skins are retained. No additional CPU-speedup claim is made.
+- Installer checks passed: x64 clean install, upgrade from 0.19.3, reinstall, standalone launch and uninstall; x86 clean install, reinstall, standalone launch, uninstall and coexistence with x64. User presets, SoundFont settings/cache/library and launch-skin history were preserved. The standalone launch test measures process liveness; physical audio devices remain untested here.
+- The native browser screenshot was visually checked: the new style name, all eight take names, cycle counts and 150 BPM control fit correctly. All 50 skin selections passed integration coverage. Local ASan/UBSan loop checks passed with LeakSanitizer disabled because it is unavailable in this environment.
+
+A dry-piano listening preview contains the eight Sound source sections in order, with 10 dB audition gain. It lasts 102.4 seconds; the original is retained unchanged. The MP3 decoded without error and differs in duration only by encoder padding. Eight standard MIDI exports contain exactly the transcribed notes, velocities, durations and 150 BPM tempo, with no program changes. These exports can be dropped onto a DAW track playing the chosen plugin sound.
+
+Human listening, comparison by ear with any reference recording, owner DAW/hardware acceptance and Mac compilation remain unverified. This is an original broad-genre interpretation based on the reference channel's Ohio/Midwest context; no claim of reproducing a performer is made. Licensing and signing decisions remain as previously documented.
