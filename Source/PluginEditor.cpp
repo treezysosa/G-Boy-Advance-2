@@ -278,7 +278,7 @@ void RomCartridgeButton::paintButton(juce::Graphics& g,bool over,bool down){
     g.setColour(juce::Colours::black.withAlpha(.7f));g.fillPath(cart,juce::AffineTransform::translation(0,3));
     g.setGradientFill(juce::ColourGradient(juce::Colour(over?0xfff4f2fa:0xffd2d3dc),0,3,juce::Colour(0xff555b70),0,72,false));g.fillPath(cart);
     g.setColour(uiColour(*this,0xff080c25));g.strokePath(cart,juce::PathStrokeType(2));g.setColour(juce::Colours::white.withAlpha(.5f));g.drawLine(27,7,193,7,1.5f);
-    panel(*this,g,{34,15,152,41},5);g.setColour(text);gba_ui::pixelText(g,getButtonText(),{39,21,142,25},2,false);
+    panel(*this,g,{34,15,152,41},5);g.setColour(juce::Colour(0xffeeeeff));gba_ui::pixelText(g,getButtonText(),{39,21,142,25},2,false);
     for(int side:{12,202})for(int i=0;i<4;++i){g.setColour(juce::Colour(0xff404858));g.drawLine(float(side),25+float(i)*7,float(side+6),25+float(i)*7,2);}
     for(int i=0;i<12;++i){g.setColour(juce::Colour(0xffd2b16e));g.fillRect(46+i*11,62,6,4);}
     if(hasKeyboardFocus(false)){g.setColour(uiColour(*this,0xffd2b7ff));g.strokePath(cart,juce::PathStrokeType(2.5f));}
