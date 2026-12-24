@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   windows-x86:
-    if: ${{ !contains(github.event.head_commit.message, '[mac-only]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[mac-only]') && !contains(github.event.head_commit.message, '[docs-only]') }}
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
