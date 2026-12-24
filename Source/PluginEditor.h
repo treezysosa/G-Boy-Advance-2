@@ -44,7 +44,7 @@ public:
     }
 };
 class RomCartridgeButton final : public juce::TextButton {
-public:RomCartridgeButton():TextButton("ROM Hacks"){}
+public:explicit RomCartridgeButton(const juce::String& label="ROM Hacks"):TextButton(label){}
     void paintButton(juce::Graphics&,bool,bool) override;
 };
 class GbaEditor final : public juce::AudioProcessorEditor,public juce::FileDragAndDropTarget,private juce::Timer {
@@ -70,6 +70,8 @@ private:
     ConsoleRoundButton aButton {"A"},bButton {"B"};
     DirectionPad dpad;
     RomCartridgeButton romCartridge;
+    RomCartridgeButton loopCartridge {"Loop Generator"};
+    std::unique_ptr<juce::DocumentWindow> loopWindow;
     juce::Slider volume,glide,pitch;
     std::array<juce::Slider,4> macros;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volumeAttachment,glideAttachment;
@@ -87,6 +89,7 @@ private:
     void showBrowser();
     void showAdvanced();
     void showSoundFonts();
+    void showLoopGenerator();
     void closeOverlay();
     void setMainControlsEnabled(bool);
     void configureRenderer();

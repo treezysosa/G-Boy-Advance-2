@@ -1,0 +1,59 @@
+#include "PluginEditor.h"
+#include "LoopMidi.h"
+#include "SoundFontFixture.h"
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+int checks=0;
+void ensure(bool ok,const char* text){++checks;if(!ok)throw std::runtime_error(text);}
+juce::Component* named(juce::Component& c,const juce::String& name){if(c.getName()==name)return &c;for(auto* child:c.getChildren())if(auto* found=named(*child,name))return found;return nullptr;}
+juce::TextButton* button(juce::Component& c,const juce::String& label){if(auto* b=dynamic_cast<juce::TextButton*>(&c);b&&b->getButtonText()==label)return b;for(auto* child:c.getChildren())if(auto* b=button(*child,label))return b;return nullptr;}
+void set(GbaProcessor& p,const char* id,float value){auto* parameter=p.state.getParameter(id);ensure(parameter!=nullptr,"Loop test parameter missing");parameter->setValueNotifyingHost(parameter->convertTo0to1(value));}
+float render(GbaProcessor& p,int blocks){float peak=0;juce::AudioBuffer<float> audio(2,257);for(int i=0;i<blocks;++i){juce::MidiBuffer midi;p.processBlock(audio,midi);peak=std::max(peak,audio.getMagnitude(0,257));}return peak;}
+juce::DocumentWindow* window(){auto& desktop=juce::Desktop::getInstance();for(int i=0;i<desktop.getNumComponents();++i)if(auto* w=dynamic_cast<juce::DocumentWindow*>(desktop.getComponent(i));w&&w->getName()=="Loop Generator window")return w;return nullptr;}
+void picture(juce::Component& c,const juce::String& name){auto image=c.createComponentSnapshot(c.getLocalBounds());const auto file=juce::File::getCurrentWorkingDirectory().getChildFile("ui-snapshots/"+name);ensure(file.getParentDirectory().createDirectory().wasOk(),"Loop screenshot directory failed");juce::FileOutputStream output(file);ensure(output.openedOk(),"Loop screenshot file failed");ensure(juce::PNGImageFormat().writeImageToStream(image,output),"Loop screenshot encode failed");}
+}
+int runLoopIntegrationTests(){
+    const auto folder=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("gba2-loops-"+juce::Uuid().toString());
+    {
+        auto p=std::make_unique<GbaProcessor>(folder);p->setRateAndBufferSizeDetails(48000,257);p->prepareToPlay(48000,257);
+        for(const char* id:{"fx.reverb","fx.delay","fx.chorus","fx.flanger","fx.phaser","fx.wow","fx.saturation","fx.distortion"})set(*p,id,0);
+        set(*p,"amp.attack",.001f);set(*p,"amp.release",.01f);set(*p,"amp.sustain",.8f);set(*p,"filter.cutoff",18000);
+        p->loopPlayer.select(2,7,8);p->loopPlayer.play(true);ensure(render(*p,500)>.001f,"Loop does not play the selected native synth preset");
+        p->loopPlayer.play(false);render(*p,200);ensure(render(*p,4)<.00001f,"Loop Stop left a native synth note held");
+        const auto bank=sf2fixture::bank();const auto bankFile=folder.getChildFile("Loop Test.sf2");ensure(folder.createDirectory().wasOk()&&bankFile.replaceWithData(bank.data(),bank.size()),"Loop SF2 fixture failed");
+        p->romHacks.loadFile(bankFile);ensure(p->romHacks.waitUntilIdle(10000)&&p->romHacks.enabled(),"Loop SF2 load failed");p->loopPlayer.select(1,0,4);p->loopPlayer.play(true);
+        ensure(render(*p,500)>.001f,"Loop does not play the selected SoundFont instrument");p->loopPlayer.play(false);render(*p,400);ensure(render(*p,4)<.00001f,"Loop Stop left a SoundFont note held");p->romHacks.useSoundFont(false);
+        p->loopPlayer.setTempo(93);p->loopPlayer.setFollowTempo(false);p->loopPlayer.select(9,6,16);
+        juce::MemoryBlock state;p->getStateInformation(state);auto restored=std::make_unique<GbaProcessor>(folder.getChildFile("Restored"));restored->setStateInformation(state.getData(),int(state.getSize()));
+        const auto recipe=restored->loopPlayer.recipe();ensure(recipe.clip==9&&recipe.root==6&&recipe.bars==16&&restored->loopPlayer.manualTempo()==93&&!restored->loopPlayer.followsTempo(),"Project lost loop settings");ensure(!restored->loopPlayer.playing(),"Restoring a project auto-started loop audio");
+        ensure(p->getNumPrograms()==754&&p->getParameters().size()==64,"Loop feature changed stable programs or parameters");
+        for(int bars:{4,8,16})for(int key=0;key<12;++key){
+            juce::MemoryBlock bytes;ensure(writeExistingLoopMidi({3,key,bars},93,bytes),"MIDI export failed");juce::MemoryInputStream input(bytes,false);juce::MidiFile file;ensure(file.readFrom(input)&&file.getNumTracks()==1&&file.getTimeFormat()==960,"Exported MIDI format is invalid");
+            const auto* track=file.getTrack(0);ensure(track&&track->getEndTime()==bars*4*960,"Exported MIDI lost its requested bar length");int ons=0,offs=0;
+            for(int i=0;i<track->getNumEvents();++i){const auto& m=track->getEventPointer(i)->message;if(m.isNoteOn()){++ons;ensure(m.getChannel()==1&&m.getTimeStamp()<bars*4*960,"Exported source note is out of range");}else if(m.isNoteOff())++offs;}
+            ensure(ons>0&&ons==offs,"Exported MIDI contains hanging or missing notes");
+        }
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());editor->setSize(1280,646);editor->setVisible(true);
+        auto* rom=named(*editor,"ROM Hacks cartridge");auto* loop=dynamic_cast<juce::TextButton*>(named(*editor,"Loop Generator cartridge"));ensure(rom&&loop,"Loop cartridge missing");
+        ensure(loop->getBounds().getX()==editor->getWidth()-rom->getRight()&&loop->getBounds().getSize()==rom->getBounds().getSize(),"Loop cartridge is not mirrored across the volume knob");
+        for(int width:{960,1280,1920}){editor->setSize(width,int(std::round(width*646.0/1280)));ensure(rom->getWidth()==loop->getWidth()&&rom->getY()==loop->getY()&&std::abs(loop->getX()-(width-rom->getRight()))<=1,"Cartridge mirror broke when resized");}
+        editor->setSize(1280,646);loop->onClick();auto* popup=window();ensure(popup&&popup->isVisible(),"Cartridge did not open a separate loop window");auto* content=popup->getContentComponent();ensure(content!=nullptr,"Loop browser content missing");
+        auto* style=dynamic_cast<juce::ComboBox*>(named(*content,"Loop style"));auto* length=dynamic_cast<juce::ComboBox*>(named(*content,"Loop bars"));ensure(style&&style->getNumItems()==18&&length&&length->getNumItems()==3,"Loop genre or bar choices missing");
+        const auto old=p->loopPlayer.recipe().clip;auto* random=button(*content,"RANDOM MELODY");ensure(random!=nullptr,"Random melody button missing");random->onClick();ensure(p->loopPlayer.playing()&&p->loopPlayer.recipe().clip!=old,"Random selection repeated the same take or did not audition");
+        length->setSelectedId(16,juce::sendNotificationSync);ensure(p->loopPlayer.recipe().bars==16,"Bar selector does not reach playback");
+#if JUCE_WINDOWS
+        auto* keys=dynamic_cast<juce::MidiKeyboardComponent*>(named(*content,"Loop key keyboard"));ensure(keys!=nullptr,"Loop key piano missing");
+        const auto key=keys->getRectangleForKey(66);const auto point=key.getCentre();const auto now=juce::Time::getCurrentTime();
+        juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),point,juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,keys,keys,now,point,now,1,false);
+        keys->mouseDown(event);keys->mouseUp(event);ensure(p->loopPlayer.recipe().root==6&&p->loopPlayer.playing(),"Piano key did not select F sharp and audition the melody");
+#endif
+        picture(*content,"Loop-Generator-0210.png");picture(*editor,"Loop-Cartridges-0210.png");
+        for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
+        popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&!popup->isVisible(),"Closing the loop browser left hidden playback running");loop->onClick();ensure(window()==popup&&popup->isVisible(),"Reopening created a duplicate loop browser");
+        p->loopPlayer.play(true);editor.reset();ensure(!p->loopPlayer.playing()&&window()==nullptr,"Editor shutdown retained the loop window or its audio");
+        p->releaseResources();restored.reset();p.reset();
+    }
+    folder.deleteRecursively();std::cout<<"PASS "<<checks<<" Loop Generator integration checks: synth audio, stop, project state, MIDI export, mirrored cartridge, separate browser, genre/bar/key controls and 50 skins.\n";return checks;
+}

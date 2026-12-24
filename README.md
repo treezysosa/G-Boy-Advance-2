@@ -1,4 +1,6 @@
-# G BOY ADVANCE 2 — 0.20.0
+# G BOY ADVANCE 2 — 0.21.0
+
+Loop Generator adds a matching cartridge opposite ROM Hacks and a separate browser for 4/8/16-bar playback, all 17 requested styles, piano-key transposition and MIDI export. Its offline bank contains 34 original Sound-generated source melodies. Random selects existing takes; sixteen bars repeats an eight-bar source phrase. Native compilation and validation are in progress. [Controls, source provenance and limits](docs/LOOP_GENERATOR.md).
 
 Windows x86 (32-bit) VST3 and standalone passed native builds, all 12 suites, Steinberg's 47 validator tests, and installation alongside x64. Windows x64 regression validation also passed. Universal macOS VST3/AU/standalone support is implemented, but compilation remains pending while GitHub cannot allocate a Mac runner. The Mac target includes Intel and Apple Silicon, with minimum deployment macOS 11. [Platform builds, evidence and installation](docs/PLATFORMS_0_20_0.md). All 654 factory sounds, 50 skins and parameter/program identities are retained. Native hardware and named DAW acceptance are separate from automated validation.
 

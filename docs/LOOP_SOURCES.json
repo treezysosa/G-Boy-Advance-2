@@ -1,0 +1,369 @@
+{
+  "format": "gba2.loop-source-evidence",
+  "version": 1,
+  "origin": "Original instrumental piano performances generated with the Sound plugin. MIDI contains only transcribed source notes. No commercial recordings or game audio.",
+  "sourceTempo": 120,
+  "sourceBeats": 32,
+  "styles": [
+    "Hip Hop",
+    "Detroit Hip Hop",
+    "Milwaukee Hip Hop",
+    "Atlanta Trap",
+    "Trap",
+    "West Coast Hip Hop",
+    "Florida Hip Hop",
+    "Pop",
+    "Funk",
+    "Disco",
+    "Country",
+    "Rock",
+    "Indie Rock",
+    "City Pop",
+    "Soul",
+    "70s Soul",
+    "Boom Bap"
+  ],
+  "clips": [
+    {
+      "id": "hip-hop-a",
+      "sourceSha256": "1d15dd5c870ae17f4fa4949b1bbf3bcd4f35e81c3698e1e0cc2515d5ba054b7a",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 15,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "e224fa4ca13641d32753f0637564dcd7bb5f0604f3596dc61f621583e28fd855"
+    },
+    {
+      "id": "hip-hop-b",
+      "sourceSha256": "1d15dd5c870ae17f4fa4949b1bbf3bcd4f35e81c3698e1e0cc2515d5ba054b7a",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 15,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "e82852a83d85ffc11d17a6db74e1ae16e9c7195d9a24338393291487d66bcdd4"
+    },
+    {
+      "id": "detroit-hip-hop-a",
+      "sourceSha256": "1d15dd5c870ae17f4fa4949b1bbf3bcd4f35e81c3698e1e0cc2515d5ba054b7a",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 25,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "4cd1600421c43e6395c273f2454a0d5c03ad5d66187aa4f82fb993f91b500030"
+    },
+    {
+      "id": "detroit-hip-hop-b",
+      "sourceSha256": "1d15dd5c870ae17f4fa4949b1bbf3bcd4f35e81c3698e1e0cc2515d5ba054b7a",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 26,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "e54d33befcd595e820db5bdc000526fbcdf65d4ac8d23a811dddc7269bd88dbe"
+    },
+    {
+      "id": "milwaukee-hip-hop-a",
+      "sourceSha256": "7386856ef710f81dc0bbc9b6f46f1182ca618fd9240ee6911aa3d000cc6d3389",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 33,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "736aab5783fb4739f0bcf7da24af82c7b0c0918e4532ec052411a2f330c8e68d"
+    },
+    {
+      "id": "milwaukee-hip-hop-b",
+      "sourceSha256": "7386856ef710f81dc0bbc9b6f46f1182ca618fd9240ee6911aa3d000cc6d3389",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 32,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "40142863bb92c0a92f6e49b38ecb8a609a2d8b2f42e7235b2d4bbfe96a5fc4a6"
+    },
+    {
+      "id": "atlanta-trap-a",
+      "sourceSha256": "7386856ef710f81dc0bbc9b6f46f1182ca618fd9240ee6911aa3d000cc6d3389",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 24,
+      "diatonicDurationRatio": 0.9048,
+      "transcriptionSha256": "2fd34080d6686a68ca3b882da8f4f30d102aef6269e0e24d1c145c88c2f27d4d"
+    },
+    {
+      "id": "atlanta-trap-b",
+      "sourceSha256": "7386856ef710f81dc0bbc9b6f46f1182ca618fd9240ee6911aa3d000cc6d3389",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 22,
+      "diatonicDurationRatio": 0.9067,
+      "transcriptionSha256": "6dc09ed4aa0269df85f8a1a3c81510451483561ea59b4ddcef991bf7c52685cf"
+    },
+    {
+      "id": "trap-a",
+      "sourceSha256": "664b7602b35cf7e1b0c8cc07db71612ecd9b2170e5e1e041517a7798bc69cf9e",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 13,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "a339cce95856e7e71a11a2c71da3a13061c991dddfa5f231db77537017a58734"
+    },
+    {
+      "id": "trap-b",
+      "sourceSha256": "664b7602b35cf7e1b0c8cc07db71612ecd9b2170e5e1e041517a7798bc69cf9e",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 13,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "87bace9f6e7acc75e752773fa098e307cc1c8a38e2926512bbe502259c1d3ae7"
+    },
+    {
+      "id": "west-coast-hip-hop-a",
+      "sourceSha256": "664b7602b35cf7e1b0c8cc07db71612ecd9b2170e5e1e041517a7798bc69cf9e",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 24,
+      "diatonicDurationRatio": 0.971,
+      "transcriptionSha256": "2f7b98e41881706ce35e10d5ca973d9c39332109b2855b14bf01f3ccfed256b9"
+    },
+    {
+      "id": "west-coast-hip-hop-b",
+      "sourceSha256": "664b7602b35cf7e1b0c8cc07db71612ecd9b2170e5e1e041517a7798bc69cf9e",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 24,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "52df7d4563d17bb487c4eef2a52ea13455369394d47cdee46f84b864eaba7dd1"
+    },
+    {
+      "id": "florida-hip-hop-a",
+      "sourceSha256": "19a0aee3e992688a03025f6bfaf137bf7ce0ee0e77e3b434da3b456d64ba9e37",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 30,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "fa5963364f100f505c4ba398bede637635d3d571257f0ac9d21fbf95f2c0e1f1"
+    },
+    {
+      "id": "florida-hip-hop-b",
+      "sourceSha256": "19a0aee3e992688a03025f6bfaf137bf7ce0ee0e77e3b434da3b456d64ba9e37",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 29,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "e277230a5dfb709ee3c71e7d0e6e9bdd279a859c724012bc50907766572fae67"
+    },
+    {
+      "id": "pop-a",
+      "sourceSha256": "19a0aee3e992688a03025f6bfaf137bf7ce0ee0e77e3b434da3b456d64ba9e37",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 30,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "37d62943be9f71fd6e777bdc017c5d2ea359faf3be6321f3dc6fc6496cdcfc78"
+    },
+    {
+      "id": "pop-b",
+      "sourceSha256": "19a0aee3e992688a03025f6bfaf137bf7ce0ee0e77e3b434da3b456d64ba9e37",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 28,
+      "diatonicDurationRatio": 0.9638,
+      "transcriptionSha256": "25476f160c600dc0fa72e3bff9162caa23a447d49b2e3f5ec69a6b30ab4950dd"
+    },
+    {
+      "id": "funk-a",
+      "sourceSha256": "fb865e2f0c2dfac6b2c187d35758e205bcbb460db2e9fe8b9d9b760897210134",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 39,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "463a6ab84f408162e52d73a2c77d74fc774f6592f10949a15bbc52c30abe3f02"
+    },
+    {
+      "id": "funk-b",
+      "sourceSha256": "fb865e2f0c2dfac6b2c187d35758e205bcbb460db2e9fe8b9d9b760897210134",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 41,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "708806c460bdeb10c7f7e0af7209db6abc622851c6ea844b6b78eb6a43b32ffd"
+    },
+    {
+      "id": "disco-a",
+      "sourceSha256": "fb865e2f0c2dfac6b2c187d35758e205bcbb460db2e9fe8b9d9b760897210134",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 39,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "c04cddcb465851c6f6685ce216a8be7f7df1e0b90cb3e7fde125b212fbcd04e2"
+    },
+    {
+      "id": "disco-b",
+      "sourceSha256": "fb865e2f0c2dfac6b2c187d35758e205bcbb460db2e9fe8b9d9b760897210134",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 38,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "b92833629661e1b02f634825b2724ba345a24c8c30e1ce9d6f72b3dec5c4c97c"
+    },
+    {
+      "id": "country-a",
+      "sourceSha256": "43eb95b50a50b00979df656b7b6a725e647b3489334870042113dce998219503",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 19,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "6efda4125d61bd80c54183cd2949ff1cad48c89f56577f5579d2ea93666db4d0"
+    },
+    {
+      "id": "country-b",
+      "sourceSha256": "43eb95b50a50b00979df656b7b6a725e647b3489334870042113dce998219503",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 19,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "6928aac3222946e7d53c058bdcb3cf9eba910741811a34988d06667abcc12556"
+    },
+    {
+      "id": "rock-a",
+      "sourceSha256": "43eb95b50a50b00979df656b7b6a725e647b3489334870042113dce998219503",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 32,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "b8c378a0fd40df74e9111a38d71c1fd2b9a74b7b0b3a114ddf582b4daf240285"
+    },
+    {
+      "id": "rock-b",
+      "sourceSha256": "43eb95b50a50b00979df656b7b6a725e647b3489334870042113dce998219503",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 30,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "4119a255095ef8b50c0661828894734887a11bde831d49deb3aaf48687808c48"
+    },
+    {
+      "id": "indie-rock-a",
+      "sourceSha256": "6144c9179485995060fe1dee98cc5eeeba96718fbca0c251b6a7055c9abc3e96",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 30,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "e46738a83719d2513967c22d759c5a46b7ffe933b4223999778e80e401687962"
+    },
+    {
+      "id": "indie-rock-b",
+      "sourceSha256": "6144c9179485995060fe1dee98cc5eeeba96718fbca0c251b6a7055c9abc3e96",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 30,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "c82d7e42ccd24baad879e7e01b668c1383d109b067cb75db379c8ded2113a9ca"
+    },
+    {
+      "id": "city-pop-a",
+      "sourceSha256": "6144c9179485995060fe1dee98cc5eeeba96718fbca0c251b6a7055c9abc3e96",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 32,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "9a8ec81614b1f0de1d9d7d810ca1f9361d322e23d9da644a973e3a0667457858"
+    },
+    {
+      "id": "city-pop-b",
+      "sourceSha256": "6144c9179485995060fe1dee98cc5eeeba96718fbca0c251b6a7055c9abc3e96",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 31,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "2df8a01c49fe9a1b42d5cb2dc04e29f4e7e86ca99eb22a323dffce4130487061"
+    },
+    {
+      "id": "soul-a",
+      "sourceSha256": "cf2f516a3a93c3003ba31ed0c86325652f5dc46122e9c359945a9a1f5e6dc463",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 27,
+      "diatonicDurationRatio": 0.9954,
+      "transcriptionSha256": "90afdb377236e45e6215ecb4705a06815a4f20580038ac164aff924b32f1d4aa"
+    },
+    {
+      "id": "soul-b",
+      "sourceSha256": "cf2f516a3a93c3003ba31ed0c86325652f5dc46122e9c359945a9a1f5e6dc463",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 29,
+      "diatonicDurationRatio": 0.9843,
+      "transcriptionSha256": "f9c3026dd294d8c45bc37e7f7da03fb9bb63fb3e8bb961be7028cf445ec1027d"
+    },
+    {
+      "id": "70s-soul-a",
+      "sourceSha256": "cf2f516a3a93c3003ba31ed0c86325652f5dc46122e9c359945a9a1f5e6dc463",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 29,
+      "diatonicDurationRatio": 0.987,
+      "transcriptionSha256": "748b3798cf9309f4653a81ea3fb595f41350312cbede61dd865e3a6dc45a5fdb"
+    },
+    {
+      "id": "70s-soul-b",
+      "sourceSha256": "cf2f516a3a93c3003ba31ed0c86325652f5dc46122e9c359945a9a1f5e6dc463",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 27,
+      "diatonicDurationRatio": 0.9791,
+      "transcriptionSha256": "ec5d5261305dd6119f8655b27ae439e94631b0e57cef0a094012c8fb009d4f1e"
+    },
+    {
+      "id": "boom-bap-a",
+      "sourceSha256": "6b44f7b166970fd108eaec26766263b0b1adefe5f4b212c84ced524157fc2872",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 20,
+      "diatonicDurationRatio": 0.9528,
+      "transcriptionSha256": "e5435baae427528567e82b890445dc7d73569a8f1f482007f8a838df5f14423a"
+    },
+    {
+      "id": "boom-bap-b",
+      "sourceSha256": "6b44f7b166970fd108eaec26766263b0b1adefe5f4b212c84ced524157fc2872",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 22,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "fdb85b2603f0d81a729a0ff213548837f96bdd139dcdcc1a0e97e50ea0d8df0d"
+    }
+  ],
+  "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes."
+}

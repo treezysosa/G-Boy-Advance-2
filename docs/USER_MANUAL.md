@@ -1,4 +1,4 @@
-> Current version: **0.20.0**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
+> Current version: **0.21.0**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
 
 
 
@@ -206,3 +206,7 @@ Choose a fixed appearance with NEW COLOUR ON LOAD disabled, or leave it enabled 
 ## Windows 32-bit and Mac builds (0.20.0)
 
 Use the Windows x86 installer with a 32-bit DAW; it installs to the 32-bit Common Files VST3 location and has a separate uninstaller from x64. Both Windows architectures share user preset/SoundFont data. The Mac universal installer contains Intel and Apple Silicon VST3, AU and standalone bundles, with a deployment target of macOS 11. The Mac user library is normally `~/Library/Application Support/Treezy Audio/G Boy Advance 2`; Presets, SoundFonts and SoundFont Library remain separate subfolders. Existing Windows paths to external SF2 files need importing/relinking on Mac. Mac bundles are ad-hoc signed and have not been Developer ID notarized. [Installation and exact validation limits](PLATFORMS_0_20_0.md).
+
+## Loop Generator
+
+Click the matching cartridge to the right of VOLUME, or press F4, for the separate Loop Generator browser. Choose a style, 4/8/16 bars and a piano key; RANDOM MELODY auditions an existing Sound-generated source take through the current preset or SoundFont. SAVE MIDI exports it for your DAW. The bank has two eight-bar takes per style; four bars crops a take, and sixteen bars repeats it. Loop audition uses MIDI channel 16 and stops when its window closes. Project reload restores choices with playback stopped. [Full controls and limits](LOOP_GENERATOR.md).

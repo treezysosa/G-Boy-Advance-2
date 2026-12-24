@@ -1,0 +1,57 @@
+#include "loops/LoopPlayer.h"
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <tuple>
+#include <vector>
+#include <limits>
+extern std::atomic<bool> trackAllocations;
+extern std::atomic<int> allocations;
+
+namespace {
+int checks=0;
+void check(bool ok,const char* text){++checks;if(!ok)throw std::runtime_error(text);}
+using Stamp=std::tuple<long long,int,int,bool>;
+std::vector<Stamp> capture(int clip,int root,int bars,double rate,double bpm,int chunk){
+    gba::loops::Player player;player.prepare(rate);player.select(clip,root,bars);player.setTempo(bpm);player.setFollowTempo(false);player.play(true);
+    const auto total=static_cast<long long>(std::ceil(bars*4*60/bpm*rate));std::vector<Stamp> events;
+    for(long long at=0;at<total;at+=chunk){const int n=int(std::min<long long>(chunk,total-at));const auto& out=player.process(n);
+        for(int i=0;i<out.count;++i){const auto e=out.events[std::size_t(i)];check(e.sample>=0&&e.sample<n,"Loop MIDI escaped its audio block");events.emplace_back(at+e.sample,e.key,e.velocity,e.on);}}
+    return events;
+}
+}
+int main(){try {
+    using namespace gba::loops;
+    std::array<int,17> counts{};std::set<std::string_view> ids;
+    for(const auto& clip:clips){check(clip.style>=0&&clip.style<17,"Unknown loop style");++counts[std::size_t(clip.style)];check(ids.insert(clip.id).second,"Duplicate loop identity");check(clip.notes.size()>=4,"Empty source melody");
+        int previous=-1;for(const auto& n:clip.notes){check(n.tick>=previous&&n.duration>0&&n.tick+n.duration<=32*ticksPerBeat,"Invalid source timing");check(n.key>=36&&n.key<=96&&n.velocity>0&&n.velocity<128,"Invalid source pitch or velocity");previous=n.tick;}
+        previous=-1;for(const auto& e:clip.events){check(e.tick>=previous,"Source MIDI is not sorted");previous=e.tick;}}
+    for(int n:counts)check(n==2,"A requested genre is missing its two source takes");
+    for(std::size_t clip=0;clip<clips.size();++clip)for(int root=0;root<12;++root)for(int bars:{4,8,16}){
+        const auto out=capture(int(clip),root,bars,48000,120,257);int on=0;
+        int shift=(root-clips[clip].root+12)%12;if(shift>6)shift-=12;
+        for(const auto& e:out)if(std::get<3>(e)){
+            const int index=on%int(clips[clip].notes.size());
+            if(bars!=4)check(std::get<1>(e)==int(clips[clip].notes[std::size_t(index)].key)+shift,"Transposition changed an interval or inserted a note");
+            ++on;
+        }
+        int expected=0;for(const auto& note:clips[clip].notes)if(note.tick<(bars==4?16:32)*ticksPerBeat)++expected;
+        if(bars==16)expected*=2;
+        check(on==expected,"Loop length lost or invented source notes");
+    }
+    for(double rate:{44100.,48000.,96000.})for(double bpm:{40.,89.,120.,173.,240.})for(int bars:{4,8,16}){
+        const auto a=capture(3,7,bars,rate,bpm,64),b=capture(3,7,bars,rate,bpm,1549);check(a.size()==b.size(),"Buffer size changed loop event count");
+        for(std::size_t i=0;i<a.size();++i){check(std::get<1>(a[i])==std::get<1>(b[i])&&std::get<2>(a[i])==std::get<2>(b[i])&&std::get<3>(a[i])==std::get<3>(b[i]),"Buffer size changed the melody");check(std::abs(std::get<0>(a[i])-std::get<0>(b[i]))<=1,"Loop clock drifted across block boundaries");}
+    }
+    Player p;p.prepare(48000);p.play(true);std::set<int> held;
+    for(int n=0;n<10000&&held.empty();++n){const auto& out=p.process(64);for(int i=0;i<out.count;++i){const auto e=out.events[std::size_t(i)];if(e.on)held.insert(e.key);else held.erase(e.key);}}
+    check(!held.empty(),"Source preview never played a note");p.play(false);const auto& stop=p.process(64);for(int i=0;i<stop.count;++i){const auto e=stop.events[std::size_t(i)];check(!e.on&&e.sample==0,"Stopping injected a new note");held.erase(e.key);}check(held.empty(),"Stop stranded a loop note");
+    p.select(1,5,16);p.play(true);p.process(64);check(p.recipe().root==5&&p.recipe().bars==16,"Key or bar selection failed");p.setTempo(std::numeric_limits<double>::quiet_NaN());check(std::isfinite(p.manualTempo()),"Invalid tempo poisoned playback");
+    p.process(std::numeric_limits<int>::max());check(!p.playing(),"Oversized block did not stop at the bounded event budget");
+    allocations=0;trackAllocations=true;
+    for(int n=0;n<20000;++n){if(n%100==0){p.select((n/100)%34,n%12,n%3==0?4:n%3==1?8:16);p.play(true);}p.process(257,89);}
+    trackAllocations=false;check(allocations==0,"Real-time loop playback allocated heap memory");
+    Player normal,host;normal.prepare(48000);host.prepare(48000);normal.setTempo(90);normal.setFollowTempo(false);host.setTempo(160);normal.play(true);host.play(true);
+    for(int n=0;n<1000;++n){const auto& a=normal.process(257);const auto& b=host.process(257,90);check(a.count==b.count,"DAW tempo was ignored");for(int i=0;i<a.count;++i)check(a.events[std::size_t(i)].sample==b.events[std::size_t(i)].sample,"DAW tempo changed MIDI alignment");}
+    std::cout<<"PASS "<<checks<<" existing-loop playback checks: 34 takes/17 styles, 4/8/16 bars, twelve keys, three rates, tempo, stop, bounded blocks and partition invariance.\n";return 0;
+}catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

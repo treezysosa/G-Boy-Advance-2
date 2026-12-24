@@ -107,7 +107,7 @@ jobs:
       - name: Retain exact universal test executables for the Intel run
         run: |
           mkdir -p build-macos/native-tests
-          for name in gba2-tests gba2-core-tests gba2-advanced-tests gba2-effects-tests gba2-vocal-tests gba2-retro-tests gba2-preset-tests gba2-preset-diversity-tests gba2-soundfont-tests; do
+          for name in gba2-loop-tests gba2-tests gba2-core-tests gba2-advanced-tests gba2-effects-tests gba2-vocal-tests gba2-retro-tests gba2-preset-tests gba2-preset-diversity-tests gba2-soundfont-tests; do
             cp "build-macos/$name" build-macos/native-tests/
           done
           cp build-macos/gba2-integration_artefacts/Release/gba2-integration build-macos/native-tests/

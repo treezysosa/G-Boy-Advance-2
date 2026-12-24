@@ -19,12 +19,13 @@ parser.add_argument('--installed',action='store_true')
 args=parser.parse_args()
 build=args.build.resolve();logs=build/'validation-logs';logs.mkdir(exist_ok=True)
 suite=(build/'Testing/Temporary/LastTest.log').read_text(encoding='utf-8-sig')
-expected=12 if args.platform=='windows-x86' else 11
+expected=13 if args.platform=='windows-x86' else 12
 assert suite.count('Test Passed.')==expected and 'Test Failed.' not in suite
 factory=json.loads((ROOT/'Presets/factory.json').read_text())['presets']
 assert len(factory)==654 and len({p['category'] for p in factory})==20
 assert len(re.findall(r'\{"[a-z]+","[^"]+"',(ROOT/'Source/UiSkins.h').read_text()))==50
-report={'platform':args.platform,'version':'0.20.0','suitesPassed':expected,'factoryPresets':654,'skins':50,'binaries':[],
+version=re.search(r'project\(GBoyAdvance2 VERSION ([0-9.]+)',(ROOT/'CMakeLists.txt').read_text())[1]
+report={'platform':args.platform,'version':version,'suitesPassed':expected,'factoryPresets':654,'skins':50,'binaries':[],
         'limits':'Native automated tests and validators; owner DAW, hardware and interactive installation remain acceptance work.'}
 if args.platform=='windows-x86':
     folder=build/'GBoyAdvance2_artefacts/Release'
@@ -42,7 +43,7 @@ else:
     for bundle in bundles:
         info=plistlib.loads((bundle/'Contents/Info.plist').read_bytes());path=bundle/'Contents/MacOS'/info['CFBundleExecutable']
         archs=subprocess.check_output(['lipo','-archs',str(path)],text=True).split();assert set(archs)=={'x86_64','arm64'}
-        assert info['CFBundleShortVersionString']=='0.20.0'
+        assert info['CFBundleShortVersionString']==version
         subprocess.run(['codesign','--verify','--deep','--strict',str(bundle)],check=True)
         report['binaries'].append({'path':str(bundle),'architectures':archs,'sha256':hashlib.sha256(path.read_bytes()).hexdigest()})
     assert 'SUCCESS' in (logs/f'pluginval-{native}.txt').read_text()

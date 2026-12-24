@@ -8,7 +8,7 @@ build=Path(sys.argv[1]).resolve()
 architecture=sys.argv[2]
 assert architecture in ('arm64','x86_64')
 assert subprocess.check_output(['uname','-m'],text=True).strip()==architecture
-names=['gba2-tests','gba2-core-tests','gba2-advanced-tests','gba2-effects-tests','gba2-vocal-tests',
+names=['gba2-loop-tests','gba2-tests','gba2-core-tests','gba2-advanced-tests','gba2-effects-tests','gba2-vocal-tests',
        'gba2-retro-tests','gba2-preset-tests','gba2-preset-diversity-tests','gba2-soundfont-tests',
        'gba2-integration','gba2-host-tests']
 log=build/'Testing/Temporary/LastTest.log'

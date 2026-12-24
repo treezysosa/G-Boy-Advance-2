@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 #include "PixelText.h"
 #include "ThemeArt.h"
+#include "LoopBrowser.h"
 
 namespace {
 const juce::Colour silver {0xffe6e5e5}, text {0xffeeeeff};
@@ -277,7 +278,7 @@ void RomCartridgeButton::paintButton(juce::Graphics& g,bool over,bool down){
     g.setColour(juce::Colours::black.withAlpha(.7f));g.fillPath(cart,juce::AffineTransform::translation(0,3));
     g.setGradientFill(juce::ColourGradient(juce::Colour(over?0xfff4f2fa:0xffd2d3dc),0,3,juce::Colour(0xff555b70),0,72,false));g.fillPath(cart);
     g.setColour(uiColour(*this,0xff080c25));g.strokePath(cart,juce::PathStrokeType(2));g.setColour(juce::Colours::white.withAlpha(.5f));g.drawLine(27,7,193,7,1.5f);
-    panel(*this,g,{34,15,152,41},5);caption(g,"ROM Hacks",{39,21,142,25},19);
+    panel(*this,g,{34,15,152,41},5);caption(g,getButtonText(),{39,21,142,25},getButtonText().length()>10?15:19);
     for(int side:{12,202})for(int i=0;i<4;++i){g.setColour(juce::Colour(0xff404858));g.drawLine(float(side),25+float(i)*7,float(side+6),25+float(i)*7,2);}
     for(int i=0;i<12;++i){g.setColour(juce::Colour(0xffd2b16e));g.fillRect(46+i*11,62,6,4);}
     if(hasKeyboardFocus(false)){g.setColour(uiColour(*this,0xffd2b7ff));g.strokePath(cart,juce::PathStrokeType(2.5f));}
@@ -545,8 +546,9 @@ void ConsoleKeyboard::drawBlackNote(int,juce::Graphics& g,juce::Rectangle<float>
 
 GbaEditor::GbaEditor(GbaProcessor& p):AudioProcessorEditor(p),processor(p),keyboard(p.keyboard) {
     look.setSkin(processor.editorSkin.load());setLookAndFeel(&look);setOpaque(true);setWantsKeyboardFocus(true);
-    for(auto* c:std::initializer_list<juce::Component*>{&keyboard,&previous,&next,&presetDisplay,&start,&select,&aButton,&bButton,&dpad,&romCartridge,&volume,&glide,&pitch})addAndMakeVisible(c);
+    for(auto* c:std::initializer_list<juce::Component*>{&keyboard,&previous,&next,&presetDisplay,&start,&select,&aButton,&bButton,&dpad,&romCartridge,&loopCartridge,&volume,&glide,&pitch})addAndMakeVisible(c);
     romCartridge.setName("ROM Hacks cartridge");romCartridge.setTooltip("ROM Hacks: drop one .sf2 file anywhere on this window, or click to load (F3)");romCartridge.onClick=[this]{showSoundFonts();};
+    loopCartridge.setName("Loop Generator cartridge");loopCartridge.setTooltip("Loop Generator: choose a Sound-generated melody and play it with the current sound (F4)");loopCartridge.onClick=[this]{showLoopGenerator();};
     rotary(volume,"Master volume");rotary(glide,"Glide");
     volume.setTooltip("Master output volume");glide.setTooltip("Glide / portamento time. Voice mode is under SELECT.");
     for(std::size_t i=0;i<macros.size();++i){rotary(macros[i],"Macro "+juce::String::charToString(char('A'+i)));addAndMakeVisible(macros[i]);}
@@ -569,7 +571,7 @@ GbaEditor::GbaEditor(GbaProcessor& p):AudioProcessorEditor(p),processor(p),keybo
     setResizable(true,true);setResizeLimits(960,485,1920,970);getConstrainer()->setFixedAspectRatio(1280.0/646.0);
     int w=processor.editorWidth.load();setSize(w,int(std::round(double(w)*646/1280)));keyboard.setLowestVisibleKey(48);updateMacros();timerCallback();startTimerHz(25);
 }
-GbaEditor::~GbaEditor() {stopTimer();processor.uiPitch(8192);processor.keyboard.allNotesOff(0);overlay.reset();setLookAndFeel(nullptr);}
+GbaEditor::~GbaEditor() {stopTimer();loopWindow.reset();processor.uiPitch(8192);processor.keyboard.allNotesOff(0);overlay.reset();setLookAndFeel(nullptr);}
 void GbaEditor::configureRenderer() {
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
     // The VST3 wrapper owns the native peer; it does not exist in our constructor.
@@ -699,6 +701,7 @@ void GbaEditor::resized() {
     auto bounds=[sx,sy](juce::Component& component,float x,float y,float w,float h){component.setBounds(int(std::round(x*sx)),int(std::round(y*sy)),int(std::round(w*sx)),int(std::round(h*sy)));};
     bounds(previous,350,28,68,56);bounds(presetDisplay,418,28,444,56);bounds(next,862,28,68,56);
     bounds(romCartridge,310,224,220,72);
+    bounds(loopCartridge,750,224,220,72);
     bounds(dpad,55,183,160,160);bounds(start,76,375,130,30);bounds(select,76,412,130,30);
     bounds(volume,538,258,204,198);bounds(macros[0],325,320,85,85);bounds(macros[1],432,320,85,85);bounds(macros[2],762,320,85,85);bounds(macros[3],869,320,85,85);
     bounds(aButton,1162,198,96,96);bounds(bButton,1059,242,96,96);
@@ -721,6 +724,7 @@ void GbaEditor::updateMacros() {
 }
 void GbaEditor::applySkin() {
     look.setSkin(processor.editorSkin.load());sendLookAndFeelChange();
+    if(loopWindow){loopWindow->sendLookAndFeelChange();loopWindow->repaint();}
     keyboard.setColour(juce::MidiKeyboardComponent::blackNoteColourId,look.colour(juce::Colour(0xff080c25)));
     keyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId,look.colour(juce::Colour(0xff7943ff)).withAlpha(.7f));
     keyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId,look.colour(juce::Colour(0xff7943ff)).withAlpha(.3f));
@@ -737,7 +741,7 @@ void GbaEditor::timerCallback() {
     if(lit!=signalLed) {signalLed=lit;repaint(juce::Rectangle<float>(284,41,32,32).transformedBy(juce::AffineTransform::scale(float(getWidth())/1280,float(getHeight())/646)).getSmallestIntegerContainer());}
 }
 void GbaEditor::setMainControlsEnabled(bool enabled) {
-    for(auto* c:std::initializer_list<juce::Component*>{&previous,&next,&presetDisplay,&start,&select,&aButton,&bButton,&dpad,&romCartridge,&volume})c->setEnabled(enabled);
+    for(auto* c:std::initializer_list<juce::Component*>{&previous,&next,&presetDisplay,&start,&select,&aButton,&bButton,&dpad,&romCartridge,&loopCartridge,&volume})c->setEnabled(enabled);
     for(auto& macro:macros)macro.setEnabled(enabled);
 }
 void GbaEditor::showBrowser() {
@@ -751,6 +755,10 @@ void GbaEditor::showAdvanced() {
 void GbaEditor::showSoundFonts(){
     if(dynamic_cast<SoundFontPanel*>(overlay.get())){closeOverlay();return;}
     overlay=std::make_unique<SoundFontPanel>(processor,[this]{closeOverlay();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
+}
+void GbaEditor::showLoopGenerator(){
+    if(!loopWindow)loopWindow=std::make_unique<LoopBrowserWindow>(processor,look);
+    loopWindow->setVisible(true);loopWindow->toFront(true);
 }
 void GbaEditor::closeOverlay() {overlay.reset();setMainControlsEnabled(true);grabKeyboardFocus();}
 bool GbaEditor::isInterestedInFileDrag(const juce::StringArray& files) {
@@ -777,6 +785,7 @@ bool GbaEditor::keyPressed(const juce::KeyPress& key) {
     if(key==juce::KeyPress::escapeKey&&overlay){closeOverlay();return true;}
     if(key==juce::KeyPress::F1Key){showBrowser();return true;}if(key==juce::KeyPress::F2Key){showAdvanced();return true;}
     if(key==juce::KeyPress::F3Key){showSoundFonts();return true;}
+    if(key==juce::KeyPress::F4Key){showLoopGenerator();return true;}
     if(overlay)return false;
     if(key==juce::KeyPress::spaceKey){processor.preview();return true;}
     return dpad.keyPressed(key);
