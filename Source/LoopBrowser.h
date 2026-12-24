@@ -3,7 +3,7 @@
 #include "LoopMidi.h"
 
 class LoopBrowserPanel final : public juce::Component,private juce::ListBoxModel,private juce::Timer {
-    class KeyPiano final : public juce::MidiKeyboardComponent {
+    class KeyPiano final : public juce::MidiKeyboardComponent,public juce::SettableTooltipClient {
     public:
         explicit KeyPiano(juce::MidiKeyboardState& s):MidiKeyboardComponent(s,horizontalKeyboard){}
         std::function<void(int)> choose;
@@ -58,7 +58,7 @@ public:
         help.setFont(juce::Font(juce::FontOptions(12)));help.setJustificationType(juce::Justification::topLeft);
         refreshList();refresh();startTimerHz(12);
     }
-    ~LoopBrowserPanel() override {stopTimer();}
+    ~LoopBrowserPanel() override {stopTimer();takes.setModel(nullptr);}
     void lookAndFeelChanged() override {
         piano.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId,getLookAndFeel().findColour(juce::Slider::thumbColourId).withAlpha(.65f));
         piano.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId,getLookAndFeel().findColour(juce::Slider::thumbColourId).withAlpha(.3f));

@@ -17,7 +17,7 @@ ditto "$gba_artifacts/AU/G Boy Advance 2.component" "$gba_stage/Library/Audio/Pl
 ditto "$gba_artifacts/Standalone/G Boy Advance 2.app" "$gba_stage/Applications/G Boy Advance 2.app"
 gba_support="$gba_stage/Library/Application Support/Treezy Audio/G Boy Advance 2"
 mkdir -p "$gba_support/Third-party notices"
-cp docs/USER_MANUAL.md docs/PLATFORMS_0_20_0.md docs/LICENSING.md "$gba_support/"
+cp docs/USER_MANUAL.md docs/LOOP_GENERATOR.md docs/PLATFORMS_0_20_0.md docs/LICENSING.md "$gba_support/"
 ditto docs/licenses "$gba_support/Third-party notices"
 pkgbuild --root "$gba_stage" --identifier audio.treezy.gboyadvance2 --version "$gba_version" --install-location / "dist/G-Boy-Advance-2-macOS-Universal.pkg"
 # ditto retains bundle symlinks and executable permissions in the ZIP.

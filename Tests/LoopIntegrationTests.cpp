@@ -37,7 +37,7 @@ int runLoopIntegrationTests(){
         }
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());editor->setSize(1280,646);editor->setVisible(true);
         auto* rom=named(*editor,"ROM Hacks cartridge");auto* loop=dynamic_cast<juce::TextButton*>(named(*editor,"Loop Generator cartridge"));ensure(rom&&loop,"Loop cartridge missing");
-        ensure(loop->getBounds().getX()==editor->getWidth()-rom->getRight()&&loop->getBounds().getSize()==rom->getBounds().getSize(),"Loop cartridge is not mirrored across the volume knob");
+        ensure(loop->getX()==editor->getWidth()-rom->getRight()&&loop->getWidth()==rom->getWidth()&&loop->getHeight()==rom->getHeight(),"Loop cartridge is not mirrored across the volume knob");
         for(int width:{960,1280,1920}){editor->setSize(width,int(std::round(width*646.0/1280)));ensure(rom->getWidth()==loop->getWidth()&&rom->getY()==loop->getY()&&std::abs(loop->getX()-(width-rom->getRight()))<=1,"Cartridge mirror broke when resized");}
         editor->setSize(1280,646);loop->onClick();auto* popup=window();ensure(popup&&popup->isVisible(),"Cartridge did not open a separate loop window");auto* content=popup->getContentComponent();ensure(content!=nullptr,"Loop browser content missing");
         auto* style=dynamic_cast<juce::ComboBox*>(named(*content,"Loop style"));auto* length=dynamic_cast<juce::ComboBox*>(named(*content,"Loop bars"));ensure(style&&style->getNumItems()==18&&length&&length->getNumItems()==3,"Loop genre or bar choices missing");
