@@ -13,5 +13,6 @@ struct Clip {
     bool minor;
     std::span<const Note> notes;
     std::span<const SourceEvent> events;
+    bool randomEligible=true; // Legacy duplicates remain playable in saved projects.
 };
 }

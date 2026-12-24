@@ -734,8 +734,8 @@ void GbaEditor::applySkin() {
 void GbaEditor::timerCallback() {
     if(look.skin()!=gba_ui::validSkin(processor.editorSkin.load()))applySkin();
     if(auto* advanced=dynamic_cast<AdvancedPanel*>(overlay.get()))advanced->syncSkin();
-    const auto sf=processor.romHacks.view();
-    if(sf.enabled){presetDisplay.setButtonText(sf.instruments.isEmpty()?"SF2: LOAD BANK":sf.instruments[sf.selected].fromFirstOccurrenceOf("  ",false,false).toUpperCase());presetDisplay.setTooltip(sf.fileName+" / Click for ROM Hacks");}
+    const auto sf=processor.romHacks.display();
+    if(sf.enabled){presetDisplay.setButtonText(sf.instrument.isEmpty()?"SF2: LOAD BANK":sf.instrument.fromFirstOccurrenceOf("  ",false,false).toUpperCase());presetDisplay.setTooltip(sf.fileName+" / Click for ROM Hacks");}
     else {presetDisplay.setButtonText(processor.presetName().toUpperCase());presetDisplay.setTooltip(processor.presetCategory()+" / "+processor.presetName()+" / Click to browse");}updateMacros();
     const bool lit=processor.outputLevel()>.001f;
     if(lit!=signalLed) {signalLed=lit;repaint(juce::Rectangle<float>(284,41,32,32).transformedBy(juce::AffineTransform::scale(float(getWidth())/1280,float(getHeight())/646)).getSmallestIntegerContainer());}

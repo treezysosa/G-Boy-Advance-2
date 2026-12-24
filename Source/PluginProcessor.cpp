@@ -235,6 +235,13 @@ void GbaProcessor::initializeEditorAppearance() {
     editorAppearanceInitialized=true;
 }
 void GbaProcessor::renameCurrentPreset(const juce::String& name) {const juce::ScopedLock lock(metadataLock);activePresetName=name;}
+int GbaProcessor::randomLoop(int style,int root,int bars) {
+    const juce::ScopedLock lock(metadataLock);
+    const int clip=loopSelection.choose(style,loopPlayer.recipe().clip,std::uint64_t(juce::Random::getSystemRandom().nextInt64()));
+    loopPlayer.select(clip,root,bars);loopPlayer.play(true);return clip;
+}
+void GbaProcessor::rememberLoop(int clip) {const juce::ScopedLock lock(metadataLock);loopSelection.remember(clip);}
+int GbaProcessor::loopChoicesRemaining(int style) const {const juce::ScopedLock lock(metadataLock);return loopSelection.remaining(style);}
 void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
     const juce::ScopedLock lock(metadataLock);
     auto copy=state.copyState();copy.setProperty("presetId",activePresetId,nullptr);copy.setProperty("presetName",activePresetName,nullptr);copy.setProperty("presetCategory",activePresetCategory,nullptr);copy.setProperty("schemaVersion",1,nullptr);copy.setProperty("editorWidth",editorWidth.load(),nullptr);
@@ -243,7 +250,11 @@ void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
     copy.removeProperty("sampleData",nullptr);
     if(auto old=copy.getChildWithName("GBA2_LOOP");old.isValid())copy.removeChild(old,nullptr);
     const auto recipe=loopPlayer.recipe();juce::ValueTree loop("GBA2_LOOP");
-    loop.setProperty("version",1,nullptr);loop.setProperty("clip",juce::String(gba::loops::clips[std::size_t(recipe.clip)].id.data()),nullptr);
+    loop.setProperty("version",2,nullptr);loop.setProperty("clip",juce::String(gba::loops::clips[std::size_t(recipe.clip)].id.data()),nullptr);
+    for(std::size_t scope=0;scope<gba::loops::Selection::scopeCount;++scope){
+        juce::StringArray ids;for(std::size_t i=0;i<gba::loops::clips.size();++i)if(loopSelection.used[scope][i])ids.add(juce::String(gba::loops::clips[i].id.data()));
+        juce::ValueTree history("RANDOM_HISTORY");history.setProperty("style",int(scope)-1,nullptr);history.setProperty("used",ids.joinIntoString(","),nullptr);loop.addChild(history,-1,nullptr);
+    }
     loop.setProperty("root",recipe.root,nullptr);loop.setProperty("bars",recipe.bars,nullptr);loop.setProperty("tempo",loopPlayer.manualTempo(),nullptr);loop.setProperty("followTempo",loopPlayer.followsTempo(),nullptr);copy.addChild(loop,-1,nullptr);
     auto rom=romHacks.saveState();if(rom.isVoid())copy.removeProperty("romHacks",nullptr);else copy.setProperty("romHacks",juce::JSON::toString(rom),nullptr);
     if(removedSamplePlayback)copy.setProperty("samplePlaybackRemoved",true,nullptr);else copy.removeProperty("samplePlaybackRemoved",nullptr);
@@ -271,6 +282,12 @@ void GbaProcessor::setStateInformation(const void* data,int bytes) {
     romHacks.restore(rom);romHacks.waitUntilIdle(30000);
     loopPlayer.play(false);
     const auto loop=restored.getChildWithName("GBA2_LOOP");int loopClip=0;
+    loopSelection={};
+    for(const auto& history:loop)if(history.hasType("RANDOM_HISTORY")){
+        const int style=int(history.getProperty("style",-2));if(style< -1||style>=int(gba::loops::styles.size()))continue;
+        const auto ids=juce::StringArray::fromTokens(history.getProperty("used").toString(),",","");
+        for(std::size_t i=0;i<gba::loops::clips.size();++i)if(gba::loops::Selection::belongs(int(i),style)&&ids.contains(juce::String(gba::loops::clips[i].id.data())))loopSelection.used[std::size_t(style+1)][i]=true;
+    }
     const auto clipId=loop.getProperty("clip").toString();
     for(std::size_t i=0;i<gba::loops::clips.size();++i)if(clipId==gba::loops::clips[i].id.data())loopClip=int(i);
     loopPlayer.select(loopClip,int(loop.getProperty("root",0)),int(loop.getProperty("bars",4)));

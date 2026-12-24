@@ -4,6 +4,7 @@
 #include "PresetManager.h"
 #include "SoundFontManager.h"
 #include "loops/LoopPlayer.h"
+#include "loops/LoopSelection.h"
 
 class GbaProcessor final : public juce::AudioProcessor, private juce::MidiKeyboardStateListener, private juce::Timer {
 public:
@@ -53,6 +54,9 @@ public:
     PresetManager presets;
     SoundFontManager romHacks;
     gba::loops::Player loopPlayer;
+    int randomLoop(int style,int root,int bars);
+    void rememberLoop(int clip);
+    int loopChoicesRemaining(int style) const;
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 private:
     struct Command {int kind=0,channel=1,note=60;float value=0;};
@@ -73,6 +77,7 @@ private:
     bool soundFontMode=false;int modeFade=0;float lastLeft=0,lastRight=0,modeLeft=0,modeRight=0;
     std::uint64_t soundFontRevision=0;
     std::uint64_t loopRevision=0;
+    gba::loops::Selection loopSelection;
     void enqueue(Command) noexcept;
     void drainCommands() noexcept;
     void midi(const juce::MidiMessage&) noexcept;

@@ -223,6 +223,13 @@ void SynthEngine::allNotesOff(bool immediate) noexcept {
 }
 void SynthEngine::stopPreview() noexcept {for(auto& v:voices) if(v.preview) release(v);previewSamples=0;}
 int SynthEngine::activeVoices() const noexcept {int n=0;for(const auto& v:voices) if(v.amp.stage!=Envelope::Off) ++n;return n;}
+#if defined(_MSC_VER)
+__forceinline
+#elif defined(__GNUC__) || defined(__clang__)
+__attribute__((always_inline)) inline
+#else
+inline
+#endif
 float SynthEngine::oscillator(int wave,float p,float dt,float width,Random& random) noexcept {
     switch(wave) {
         case 0:return sine(p);
@@ -233,6 +240,13 @@ float SynthEngine::oscillator(int wave,float p,float dt,float width,Random& rand
         default:return random.next();
     }
 }
+#if defined(_MSC_VER)
+__forceinline
+#elif defined(__GNUC__) || defined(__clang__)
+__attribute__((always_inline)) inline
+#else
+inline
+#endif
 float SynthEngine::mixedOscillator(const ChoiceFade<6>& fade,float p,float dt,float width,Random& random) noexcept {
     if(fade.remaining==0)return oscillator(fade.target,p,dt,width,random);
     float sum=0;
@@ -490,6 +504,10 @@ void SynthEngine::renderStable(float* left,float* right,int samples) noexcept {
 }
 template<int Engine> void SynthEngine::renderStableEngine(float* left,float* right,int samples) noexcept {
     updateSharedControls();updateHarmonics();
+    // MIDI cannot start a new voice inside this render segment. Retain the
+    // original mix order, but stop walking all 32 idle records every sub-block.
+    std::array<Voice*,maxVoices> sounding{};int soundingCount=0;
+    for(auto& v:voices)if(v.amp.stage!=Envelope::Off)sounding[std::size_t(soundingCount++)]=&v;
     // Process a short run of each voice while its state is hot in cache. The
     // per-frame exact-input caches retain the original chord sharing of LFO,
     // bend and filter math. Mixing still visits voices in their original order.
@@ -498,13 +516,14 @@ template<int Engine> void SynthEngine::renderStableEngine(float* left,float* rig
         const int count=std::min(int(frameCaches.size()),samples-at);
         if constexpr(Engine==2)buildAdditiveCache(count*2);
         std::array<float,32> l{},r{};
-        for(auto& v:voices)for(int n=0;n<count&&v.amp.stage!=Envelope::Off;++n) {
+        for(int voice=0;voice<soundingCount;++voice){auto& v=*sounding[std::size_t(voice)];for(int n=0;n<count&&v.amp.stage!=Envelope::Off;++n) {
             const float x=voiceSample<Engine>(v,frameCaches[std::size_t(n)]);
             if(v.panMod==0){l[std::size_t(n)]+=x*v.panLeft;r[std::size_t(n)]+=x*v.panRight;}
             else {
                 float pan=0.5f+0.16f*float((v.note%5)-2);
                 pan=std::clamp(pan+v.panMod,0.0f,1.0f);l[std::size_t(n)]+=x*std::sqrt(1-pan);r[std::size_t(n)]+=x*std::sqrt(pan);
             }
+        }
         }
         for(int n=0;n<count;++n) {
             effects.process(l[std::size_t(n)],r[std::size_t(n)],current);

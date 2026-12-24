@@ -8,6 +8,7 @@
 class SoundFontManager final : private juce::Thread {
 public:
     struct View {juce::String fileName,status;juce::StringArray instruments;juce::Array<int> banks;int selected=0;bool loading=false,enabled=false;};
+    struct Display {juce::String fileName,instrument;bool enabled=false;};
     struct LibraryView {juce::File folder;juce::StringArray files,names;juce::String status,source;bool scanning=false,rememberLast=true;};
     explicit SoundFontManager(juce::File dataRoot);
     ~SoundFontManager() override;
@@ -23,6 +24,7 @@ public:
     void useSoundFont(bool);
     bool enabled() const noexcept {return switchedOn.load();}
     View view() const;
+    Display display() const;
     juce::var saveState() const;
     void restore(const juce::var&);
     bool waitUntilIdle(int milliseconds);

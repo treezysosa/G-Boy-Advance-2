@@ -3,6 +3,7 @@
 #include "SoundFontFixture.h"
 #include <iostream>
 #include <stdexcept>
+#include <set>
 
 namespace {
 int checks=0;
@@ -29,6 +30,16 @@ int runLoopIntegrationTests(){
         juce::MemoryBlock state;p->getStateInformation(state);auto restored=std::make_unique<GbaProcessor>(folder.getChildFile("Restored"));restored->setStateInformation(state.getData(),int(state.getSize()));
         const auto recipe=restored->loopPlayer.recipe();ensure(recipe.clip==9&&recipe.root==6&&recipe.bars==16&&restored->loopPlayer.manualTempo()==93&&!restored->loopPlayer.followsTempo(),"Project lost loop settings");ensure(!restored->loopPlayer.playing(),"Restoring a project auto-started loop audio");
         ensure(p->getNumPrograms()==754&&p->getParameters().size()==64,"Loop feature changed stable programs or parameters");
+        // History is owned by each processor, serialized by stable take IDs.
+        for(int family=-1;family<int(gba::loops::styles.size());++family){
+            const int initial=p->loopChoicesRemaining(family);ensure(initial>=6,"Expanded style bank is missing takes");
+            std::set<int> heard;for(int i=0;i<initial/2;++i){const int selected=p->randomLoop(family,i%12,i%2?8:16);ensure(heard.insert(selected).second,"Random repeated before project save");}
+            p->getStateInformation(state);restored->setStateInformation(state.getData(),int(state.getSize()));
+            ensure(restored->loopChoicesRemaining(family)==p->loopChoicesRemaining(family),"DAW state lost shuffle progress");
+            for(int i=initial/2;i<initial;++i){const int selected=restored->randomLoop(family,i%12,4);ensure(heard.insert(selected).second,"Reload/key/bar change repeated a consumed take");}
+            ensure(restored->loopChoicesRemaining(family)==0,"Restored shuffle did not exhaust its source set");
+        }
+        p->loopPlayer.play(false);restored->loopPlayer.play(false);
         for(int bars:{4,8,16})for(int key=0;key<12;++key){
             juce::MemoryBlock bytes;ensure(writeExistingLoopMidi({3,key,bars},93,bytes),"MIDI export failed");juce::MemoryInputStream input(bytes,false);juce::MidiFile file;ensure(file.readFrom(input)&&file.getNumTracks()==1&&file.getTimeFormat()==960,"Exported MIDI format is invalid");
             const auto* track=file.getTrack(0);ensure(track&&track->getEndTime()==bars*4*960,"Exported MIDI lost its requested bar length");int ons=0,offs=0;
@@ -49,9 +60,10 @@ int runLoopIntegrationTests(){
         juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),point,juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,keys,keys,now,point,now,1,false);
         keys->mouseDown(event);keys->mouseUp(event);ensure(p->loopPlayer.recipe().root==6&&p->loopPlayer.playing(),"Piano key did not select F sharp and audition the melody");
 #endif
-        picture(*content,"Loop-Generator-0210.png");picture(*editor,"Loop-Cartridges-0210.png");
+        picture(*content,"Loop-Generator-0211.png");picture(*editor,"Loop-Cartridges-0211.png");
         for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
         popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&!popup->isVisible(),"Closing the loop browser left hidden playback running");loop->onClick();ensure(window()==popup&&popup->isVisible(),"Reopening created a duplicate loop browser");
+        const int beforeClose=p->loopChoicesRemaining(style->getSelectedId()-2);popup->closeButtonPressed();loop->onClick();ensure(p->loopChoicesRemaining(style->getSelectedId()-2)==beforeClose,"Closing the loop window reset its shuffle history");
         p->loopPlayer.play(true);editor.reset();ensure(!p->loopPlayer.playing()&&window()==nullptr,"Editor shutdown retained the loop window or its audio");
         p->releaseResources();restored.reset();p.reset();
     }

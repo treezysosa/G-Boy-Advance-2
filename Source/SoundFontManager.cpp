@@ -54,6 +54,7 @@ void SoundFontManager::useSoundFont(bool enable){
     if(changed)++changes;
 }
 SoundFontManager::View SoundFontManager::view() const{std::lock_guard lock(mutex);auto result=summary;result.enabled=switchedOn.load();return result;}
+SoundFontManager::Display SoundFontManager::display() const{std::lock_guard lock(mutex);return {summary.fileName,summary.selected>=0&&summary.selected<summary.instruments.size()?summary.instruments[summary.selected]:juce::String(),switchedOn.load()};}
 juce::var SoundFontManager::saveState() const{
     std::lock_guard lock(mutex);return switchedOn.load()?reference():juce::var();
 }

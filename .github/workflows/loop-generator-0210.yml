@@ -1,7 +1,7 @@
 name: Windows 32-bit Loop Generator
 on:
   push:
-    branches: ['feature/loop-generator-0210']
+    branches: ['feature/loop-generator-0210', 'feature/loop-variety-cpu-0211']
   workflow_dispatch:
 permissions:
   contents: read

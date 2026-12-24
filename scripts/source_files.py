@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Source/loops/LoopSelection.h', 'Source/loops/loop-bank.json', 'scripts/compile-loop-bank.py', 'scripts/expand-loop-bank.py', 'scripts/check-loop-bank.py', 'scripts/compare-performance.py',
     'Source/LoopBrowser.h', 'Source/LoopMidi.h', '.github/workflows/loop-generator-0210.yml', 'Source/loops/LoopBank.h', 'Source/loops/LoopPlayer.h', 'Source/loops/LoopTypes.h',
     'Tests/LoopTests.cpp', 'Tests/LoopIntegrationTests.cpp', 'docs/LOOP_SOURCES.json', 'docs/LOOP_GENERATOR.md', 'scripts/transcribe-loop-sources.py',
     'docs/PLATFORMS_0_20_0.md', 'scripts/build-macos.sh', 'scripts/package-macos.sh', 'scripts/validate-macos.sh',

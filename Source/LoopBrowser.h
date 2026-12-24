@@ -54,7 +54,7 @@ public:
         play.onClick=[this]{processor.loopPlayer.play(!processor.loopPlayer.playing());refresh();};stop.onClick=[this]{processor.loopPlayer.play(false);refresh();};
         save.onClick=[this]{exportMidi();};
         takes.setRowHeight(34);takes.setName("Loop takes");
-        help.setText("Sound-generated bank: 2 takes per style. Random selects a take; 16 bars repeats an 8-bar phrase.\nChoose an instrument in the main plugin. Loop audition uses MIDI channel 16.",juce::dontSendNotification);
+        help.setText("Random cycles through existing Sound-created takes.\n16 bars repeats an 8-bar phrase. Audition uses MIDI channel 16.",juce::dontSendNotification);
         help.setFont(juce::Font(juce::FontOptions(12)));help.setJustificationType(juce::Justification::topLeft);
         refreshList();refresh();startTimerHz(12);
     }
@@ -84,7 +84,7 @@ private:
     juce::TooltipWindow tooltip{this,650};
     juce::ComboBox style,bars;juce::Slider tempo;juce::ToggleButton follow{"DAW TEMPO"};
     juce::ListBox takes;juce::TextButton random{"RANDOM MELODY"},play{"PLAY LOOP"},stop{"STOP"},save{"SAVE MIDI"};
-    juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;
+    juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;int shownRoot=-1,shownClip=-1,shownBars=-1,shownStyle=-99,shownRemaining=-1;bool wasPlaying=false;
     std::unique_ptr<juce::FileChooser> chooser;
     int getNumRows() override{return int(listed.size());}
     void paintListBoxItem(int row,juce::Graphics& g,int width,int height,bool selected) override {
@@ -94,23 +94,27 @@ private:
     }
     void selectedRowsChanged(int row) override {if(!updating&&row>=0&&row<int(listed.size()))choose(listed[std::size_t(row)],processor.loopPlayer.recipe().root,false);}
     void listBoxItemDoubleClicked(int row,const juce::MouseEvent&) override {if(row>=0&&row<int(listed.size()))choose(listed[std::size_t(row)],processor.loopPlayer.recipe().root,true);}
-    void refreshList(){updating=true;listed.clear();const int family=style.getSelectedId()-2;for(std::size_t i=0;i<gba::loops::clips.size();++i)if(family<0||gba::loops::clips[i].style==family)listed.push_back(int(i));takes.updateContent();updating=false;}
-    void choose(int clip,int root,bool start){processor.loopPlayer.select(clip,root,bars.getSelectedId());if(start)processor.loopPlayer.play(true);refresh();}
+    void refreshList(){updating=true;listed.clear();const int family=style.getSelectedId()-2;for(std::size_t i=0;i<gba::loops::clips.size();++i)if(gba::loops::Selection::belongs(int(i),family))listed.push_back(int(i));takes.updateContent();shownClip=-1;updating=false;}
+    void choose(int clip,int root,bool start){processor.rememberLoop(clip);processor.loopPlayer.select(clip,root,bars.getSelectedId());if(start)processor.loopPlayer.play(true);refresh();}
     void chooseRandom(int root){
-        if(listed.empty())return;const int old=processor.loopPlayer.recipe().clip;std::vector<int> choices;
-        for(int clip:listed)if(clip!=old)choices.push_back(clip);if(choices.empty())choices=listed;
-        choose(choices[std::size_t(juce::Random::getSystemRandom().nextInt(int(choices.size())))],root,true);
+        if(listed.empty())return;processor.randomLoop(style.getSelectedId()-2,root,bars.getSelectedId());refresh();
     }
     void refresh(){
         const auto r=processor.loopPlayer.recipe();const auto& clip=gba::loops::clips[std::size_t(r.clip)];
         static constexpr const char* names[]{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
         keyLabel.setText(juce::String("KEY: ")+names[r.root]+(clip.minor?" MINOR":" MAJOR"),juce::dontSendNotification);
-        const auto sf=processor.romHacks.view();soundLabel.setText("SOUND: "+(sf.enabled&&sf.selected>=0&&sf.selected<sf.instruments.size()?sf.instruments[sf.selected]:processor.presetName()),juce::dontSendNotification);
-        keyState.allNotesOff(0);keyState.noteOn(1,60+r.root,1);
+        const auto sf=processor.romHacks.display();soundLabel.setText("SOUND: "+(sf.enabled&&!sf.instrument.isEmpty()?sf.instrument:processor.presetName()),juce::dontSendNotification);
+        if(shownRoot!=r.root){keyState.allNotesOff(0);keyState.noteOn(1,60+r.root,1);shownRoot=r.root;}
         bars.setSelectedId(r.bars,juce::dontSendNotification);play.setButtonText(processor.loopPlayer.playing()?"STOP LOOP":"PLAY LOOP");
         tempo.setValue(processor.loopPlayer.manualTempo(),juce::dontSendNotification);follow.setToggleState(processor.loopPlayer.followsTempo(),juce::dontSendNotification);
-        updating=true;for(std::size_t i=0;i<listed.size();++i)if(listed[i]==r.clip)takes.selectRow(int(i));updating=false;
-        roll.repaint();
+        if(shownClip!=r.clip){updating=true;for(std::size_t i=0;i<listed.size();++i)if(listed[i]==r.clip)takes.selectRow(int(i));updating=false;}
+        const int family=style.getSelectedId()-2,remaining=processor.loopChoicesRemaining(family);
+        if(shownStyle!=family||shownRemaining!=remaining){
+            help.setText(juce::String(int(listed.size()))+" Sound-created takes / "+juce::String(remaining)+" unused this cycle. Random repeats after this set is exhausted.\n16 bars repeats an 8-bar phrase. Choose a sound in the main plugin; audition uses channel 16.",juce::dontSendNotification);
+            shownStyle=family;shownRemaining=remaining;
+        }
+        const bool playing=processor.loopPlayer.playing();if(playing||wasPlaying||shownClip!=r.clip||shownBars!=r.bars)roll.repaint();
+        shownClip=r.clip;shownBars=r.bars;wasPlaying=playing;
     }
     void timerCallback() override {if(isShowing())refresh();}
     void exportMidi(){

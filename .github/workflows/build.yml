@@ -17,6 +17,8 @@ jobs:
         run: python3 scripts/check-notices.py
       - name: Check complete source packaging
         run: python3 scripts/package-source.py
+      - name: Verify loop provenance and melody diversity
+        run: python3 scripts/check-loop-bank.py
       - name: Validate generated factory library
         run: |
           python3 scripts/generate_presets.py
@@ -67,8 +69,17 @@ jobs:
       - name: Test installed diagnostics in PowerShell 7
         shell: pwsh
         run: ./scripts/support/Test-report.ps1 -CollectorPath scripts/collect-windows-diagnostics.ps1 -CollectorRevision 3
+      - name: Fetch exact previous source for numerical and CPU comparisons
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin 3ff7a781651586abe0f2e671e039ba6bde8f744d
+          if($LASTEXITCODE -ne 0){throw 'Reference source fetch failed.'}
+          git worktree add --detach perf-reference 3ff7a781651586abe0f2e671e039ba6bde8f744d
+          if($LASTEXITCODE -ne 0){throw 'Reference checkout failed.'}
+          python scripts/check-loop-bank.py --reference perf-reference
+          if($LASTEXITCODE -ne 0){throw 'Loop bank validation failed.'}
       - name: Configure Visual Studio 2022 x64
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE" -DBUILD_TESTING=ON -DGBA_BUILD_BENCHMARKS=OFF
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE" -DBUILD_TESTING=ON -DGBA_BUILD_BENCHMARKS=ON -DGBA_REFERENCE_SOURCE_DIR="${{ github.workspace }}/perf-reference"
       - name: Build VST3, standalone and tests
         run: cmake --build build --config Release --parallel 2
       - name: Smoke-test the native Loop Generator browser and audio
@@ -86,13 +97,24 @@ jobs:
       - name: Run separate official Steinberg validator
         shell: pwsh
         run: ./scripts/validate-steinberg-windows.ps1
-      - name: Preserve the verified DSP and all factory sounds while adding platforms
+      - name: Compare the optimized audio and matched callback workloads
         shell: pwsh
         run: |
-          git fetch --no-tags --depth=1 origin 2293291be4241901915e0518bf89420e1591d596
-          if($LASTEXITCODE -ne 0){throw 'DSP reference fetch failed.'}
-          git diff --exit-code 2293291be4241901915e0518bf89420e1591d596 -- Source/dsp Source/FactoryData.h Presets
-          if($LASTEXITCODE -ne 0){throw 'The platform port changed DSP or factory parameters.'}
+          New-Item -ItemType Directory -Force build/performance | Out-Null
+          ./build/Release/gba2-reference-performance-probe.exe build/performance/reference.f32
+          if($LASTEXITCODE -ne 0){throw 'Reference audio probe failed.'}
+          ./build/Release/gba2-performance-probe.exe build/performance/candidate.f32
+          if($LASTEXITCODE -ne 0){throw 'Candidate audio probe failed.'}
+          foreach($i in 1,2){
+            ./build/Release/gba2-reference-pad-string-benchmark.exe "build/performance/reference-$i.csv"
+            if($LASTEXITCODE -ne 0){throw 'Reference callback benchmark failed.'}
+            ./build/Release/gba2-pad-string-benchmark.exe "build/performance/candidate-$i.csv"
+            if($LASTEXITCODE -ne 0){throw 'Candidate callback benchmark failed.'}
+          }
+          python scripts/compare-performance.py build/performance
+          if($LASTEXITCODE -ne 0){throw 'Reference comparison failed.'}
+          git diff --exit-code 3ff7a781651586abe0f2e671e039ba6bde8f744d -- Source/dsp/ParameterList.inc Source/FactoryData.h Presets Source/UiSkins.h
+          if($LASTEXITCODE -ne 0){throw 'Factory sounds, parameter IDs or skins changed.'}
       - name: Package portable archive and installer
         shell: pwsh
         run: |
@@ -133,6 +155,8 @@ jobs:
             build/factory-diversity.json
             build/Testing/Temporary/LastTest.log
             build/validation-logs/**
+            build/performance/*.json
+            build/performance/*.csv
       - uses: actions/upload-artifact@v4
         if: always()
         with:
