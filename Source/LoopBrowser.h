@@ -54,7 +54,7 @@ public:
         play.onClick=[this]{processor.loopPlayer.play(!processor.loopPlayer.playing());refresh();};stop.onClick=[this]{processor.loopPlayer.play(false);refresh();};
         save.onClick=[this]{exportMidi();};
         takes.setRowHeight(34);takes.setName("Loop takes");
-        help.setText("Sound-generated melody bank: 2 takes per style. Random chooses a source take; 16 bars repeats the 8-bar phrase. Choose your instrument in the main plugin. Loop audition uses MIDI channel 16.",juce::dontSendNotification);
+        help.setText("Sound-generated bank: 2 takes per style. Random selects a take; 16 bars repeats an 8-bar phrase.\nChoose an instrument in the main plugin. Loop audition uses MIDI channel 16.",juce::dontSendNotification);
         help.setFont(juce::Font(juce::FontOptions(12)));help.setJustificationType(juce::Justification::topLeft);
         refreshList();refresh();startTimerHz(12);
     }
@@ -64,7 +64,7 @@ public:
         piano.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId,getLookAndFeel().findColour(juce::Slider::thumbColourId).withAlpha(.3f));
         repaint();
     }
-    void paint(juce::Graphics& g) override {g.fillAll(getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId));}
+    void paint(juce::Graphics& g) override {g.fillAll(getLookAndFeel().findColour(juce::PopupMenu::backgroundColourId).brighter(.25f));}
     void resized() override {
         const int w=getWidth();title.setBounds(22,14,w-44,34);style.setBounds(22,61,w-238,30);bars.setBounds(w-200,61,178,30);
         takes.setBounds(22,104,214,183);roll.setBounds(250,104,w-272,183);
@@ -81,6 +81,7 @@ public:
     }
 private:
     GbaProcessor& processor;juce::MidiKeyboardState keyState;KeyPiano piano;Roll roll;
+    juce::TooltipWindow tooltip{this,650};
     juce::ComboBox style,bars;juce::Slider tempo;juce::ToggleButton follow{"DAW TEMPO"};
     juce::ListBox takes;juce::TextButton random{"RANDOM MELODY"},play{"PLAY LOOP"},stop{"STOP"},save{"SAVE MIDI"};
     juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;
@@ -111,7 +112,7 @@ private:
         updating=true;for(std::size_t i=0;i<listed.size();++i)if(listed[i]==r.clip)takes.selectRow(int(i));updating=false;
         roll.repaint();
     }
-    void timerCallback() override {refresh();}
+    void timerCallback() override {if(isShowing())refresh();}
     void exportMidi(){
         const auto r=processor.loopPlayer.recipe();
         auto content=std::make_shared<juce::MemoryBlock>();
@@ -126,7 +127,7 @@ class LoopBrowserWindow final : public juce::DocumentWindow {
 public:
     LoopBrowserWindow(GbaProcessor& p,juce::LookAndFeel& look):DocumentWindow("Loop Generator",juce::Colour(0xff11143d),DocumentWindow::closeButton),processor(p){
         setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);setResizeLimits(740,635,1200,900);
-        auto* content=new LoopBrowserPanel(p);content->setSize(820,615);setContentOwned(content,true);centreWithSize(getWidth(),getHeight());setVisible(true);
+        auto* content=new LoopBrowserPanel(p);content->setSize(820,615);setContentOwned(content,true);content->sendLookAndFeelChange();centreWithSize(getWidth(),getHeight());setVisible(true);
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
         if(auto* peer=getPeer()){const int software=peer->getAvailableRenderingEngines().indexOf("Software Renderer");if(software>=0)peer->setCurrentRenderingEngine(software);}
 #endif

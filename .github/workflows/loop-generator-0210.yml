@@ -36,6 +36,13 @@ jobs:
         run: |
           cmake -S . -B build-x86 -G "Visual Studio 17 2022" -A Win32 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE" -DBUILD_TESTING=ON
           cmake --build build-x86 --config Release --parallel 2
+      - name: Smoke-test the native Loop Generator browser and audio
+        run: ctest --test-dir build-x86 -C Release -R plugin-state-and-presets --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Loop-Generator-UI-smoke-x86
+          path: build-x86/ui-snapshots/Loop-*.png
+          if-no-files-found: error
       - name: Execute all tests in 32-bit processes
         run: ctest --test-dir build-x86 -C Release --output-on-failure
       - name: Validate using the official 32-bit Steinberg host
