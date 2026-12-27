@@ -1,6 +1,8 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "LoopMidi.h"
+#include "MidiNoteEditor.h"
+#include "LoopScenesPanel.h"
 
 class LoopBrowserPanel final : public juce::Component,private juce::ListBoxModel,private juce::Timer,public juce::FileDragAndDropTarget {
     class KeyPiano final : public juce::MidiKeyboardComponent,public juce::SettableTooltipClient {
@@ -15,37 +17,11 @@ class LoopBrowserPanel final : public juce::Component,private juce::ListBoxModel
         void mouseDrag(const juce::MouseEvent& e) override {TextButton::mouseDrag(e);if(!started&&e.getDistanceFromDragStart()>5){started=true;if(drag)drag(e.mods.isAltDown());}}
         void mouseDown(const juce::MouseEvent& e) override {started=false;TextButton::mouseDown(e);}private:bool started=false;
     };
-    class Roll final : public juce::Component {
-    public:
-        explicit Roll(gba::loops::Player& p):player(p){setName("Loop melody preview");}
-        void paint(juce::Graphics& g) override {
-            const auto r=player.recipe();const auto& clip=gba::loops::clips[std::size_t(r.clip)];
-            const auto custom=r.imported?player.customSnapshot():std::shared_ptr<const gba::loops::EditableSequence>();
-            const std::span<const gba::loops::Note> notes=custom?std::span<const gba::loops::Note>(custom->notes):clip.notes;
-            const int sourceRoot=custom?custom->root:clip.root,barTicks=custom?custom->barTicks():4*gba::loops::ticksPerBeat;
-            const double end=double(r.bars*barTicks)/gba::loops::ticksPerBeat,period=custom?std::min(end,double(custom->lengthTicks)/gba::loops::ticksPerBeat):32.0;
-            const auto b=getLocalBounds().toFloat().reduced(1);g.fillAll(juce::Colour(0xff080c25));
-            const auto accent=getLookAndFeel().findColour(juce::Slider::thumbColourId);
-            for(int bar=0;bar<=r.bars;++bar){g.setColour(juce::Colours::white.withAlpha(bar%4==0?.22f:.09f));const float x=b.getX()+b.getWidth()*float(bar)/float(r.bars);g.drawVerticalLine(int(x),b.getY(),b.getBottom());}
-            int shift=(r.root-sourceRoot+12)%12;if(shift>6)shift-=12;
-            const double beats=end;
-            int lo=127,hi=0;for(const auto& n:notes){lo=std::min(lo,int(n.key)+shift);hi=std::max(hi,int(n.key)+shift);}const int span=std::max(24,hi-lo+8),bottom=lo-4;
-            for(double repeat=0;repeat<end;repeat+=period)for(const auto& n:notes){if(double(n.tick)/gba::loops::ticksPerBeat>=period)continue;
-                const float start=float(n.tick)/gba::loops::ticksPerBeat+float(repeat);if(start>=beats)continue;
-                const float duration=std::min(float(n.duration)/gba::loops::ticksPerBeat,float(beats)-start);
-                const float x=b.getX()+b.getWidth()*start/float(beats);
-                const float y=b.getBottom()-b.getHeight()*float(int(n.key)+shift-bottom)/float(span);
-                g.setColour(accent.brighter(.7f));g.fillRoundedRectangle(x,y,std::max(2.0f,b.getWidth()*duration/float(beats)),4,1);
-            }
-            if(player.playing()){g.setColour(juce::Colours::white);const float x=b.getX()+b.getWidth()*player.position()/float(beats);g.drawVerticalLine(int(x),b.getY(),b.getBottom());}
-            g.setColour(accent);g.drawRect(b,1);
-        }
-    private:gba::loops::Player& player;
-    };
+
 public:
-    explicit LoopBrowserPanel(GbaProcessor& p):processor(p),piano(keyState),roll(p.loopPlayer),takes("Loop takes",this) {
+    explicit LoopBrowserPanel(GbaProcessor& p):processor(p),piano(keyState),roll(p),takes("Loop takes",this) {
         setName("Loop Generator browser");setWantsKeyboardFocus(true);
-        for(auto* c:std::initializer_list<juce::Component*>{&style,&bars,&tempo,&follow,&piano,&roll,&takes,&random,&play,&stop,&save,&title,&keyLabel,&soundLabel,&help,&instrument,&loadMidi,&useImported,&shuffleNotes,&shuffleChords,&playlist,&dragMidi,&copyMidi,&exports,&exportStatus})addAndMakeVisible(c);
+        for(auto* c:std::initializer_list<juce::Component*>{&style,&bars,&tempo,&follow,&piano,&roll,&takes,&random,&play,&stop,&save,&title,&keyLabel,&soundLabel,&help,&instrument,&loadMidi,&useImported,&shuffleNotes,&shuffleChords,&playlist,&dragMidi,&copyMidi,&exports,&exportStatus,&undo,&redo,&erase,&snap,&editHelp,&prepareWave,&cancelWave,&scenesButton,&noteStart,&noteLength,&notePitch,&noteVelocity,&startLabel,&lengthLabel,&pitchLabel,&velocityLabel})addAndMakeVisible(c);
         title.setText("LOOP GENERATOR",juce::dontSendNotification);title.setFont(juce::Font(juce::FontOptions(24,juce::Font::bold)));
         style.setName("Loop style");style.addItem("All Styles",1);
         for(std::size_t i=0;i<gba::loops::styles.size();++i)style.addItem(juce::String(gba::loops::styles[i].data()),int(i)+2);
@@ -55,7 +31,7 @@ public:
         follow.setName("Follow DAW tempo");follow.setToggleState(processor.loopPlayer.followsTempo(),juce::dontSendNotification);
         follow.setTooltip("Use DAW tempo when it is available; otherwise use the BPM slider. PLAY starts a free-running audition. Export MIDI to align a loop with your DAW arrangement.");
         piano.setName("Loop key keyboard");piano.setAvailableRange(60,71);piano.setLowestVisibleKey(60);piano.setScrollButtonsVisible(false);piano.setOctaveForMiddleC(4);piano.setWantsKeyboardFocus(false);
-        piano.setTooltip("Click a piano key to select the melody's tonic, choose another source take and hear it with the current plugin sound.");
+        piano.setTooltip("Choose a tonic. Imported MIDI is transposed; factory mode selects another existing source take.");
         piano.choose=[this](int root){const auto r=processor.loopPlayer.recipe();if(r.imported){processor.loopPlayer.selectCustom(root,r.bars);processor.loopPlayer.play(true);refresh();}else chooseRandom(root);};
         style.onChange=[this]{refreshList();if(!listed.empty())choose(listed[0],processor.loopPlayer.recipe().root,false);};
         bars.onChange=[this]{const auto r=processor.loopPlayer.recipe();if(r.imported)processor.loopPlayer.selectCustom(r.root,bars.getSelectedId());else processor.loopPlayer.select(r.clip,r.root,bars.getSelectedId());refresh();};
@@ -67,13 +43,21 @@ public:
         shuffleNotes.onClick=[this]{auto result=processor.shuffleLoopMidi(false);notice(result.wasOk()?"Existing pitches shuffled; timing, duration and velocity preserved.":result.getErrorMessage());refresh();};
         shuffleChords.onClick=[this]{auto result=processor.shuffleLoopMidi(true);notice(result.wasOk()?"Existing chord blocks rearranged.":result.getErrorMessage());refresh();};
         playlist.drag=[this](bool alt){dragExport(alt,&playlist);};dragMidi.drag=[this](bool){dragExport(true,&dragMidi);};
-        playlist.onClick=[this]{notice("Drag FL PLAYLIST into the Playlist. Hold Alt/Option for MIDI.");};dragMidi.onClick=[this]{notice("Drag MIDI TO INSTRUMENT onto the target Piano Roll.");};
-        copyMidi.onClick=[this]{const auto view=processor.loopExport.view();if(!view.ready){notice("WAV/MIDI is still preparing. Try again when Ready.");return;}void* window=getPeer()?getPeer()->getNativeHandle():nullptr;notice(LoopExport::copyMidiFile(view.midi,window)?"MIDI file copied. Paste into a folder, or use MIDI drag for another instrument.":"Clipboard is busy; try again.");};
+        playlist.onClick=[this]{if(!processor.loopExport.view().ready)requestWave();else notice("Drag FL PLAYLIST into the Playlist. Hold Alt/Option for immediate MIDI.");};dragMidi.onClick=[this]{notice("Drag MIDI TO INSTRUMENT onto the target Piano Roll.");};
+        copyMidi.onClick=[this]{prepareTransfer(true);const auto view=processor.loopExport.view();if(!view.midiReady){notice("MIDI export is unavailable. Check the source and export folder.");return;}void* window=getPeer()?getPeer()->getNativeHandle():nullptr;notice(LoopExport::copyMidiFile(view.midi,window)?"MIDI file copied. Paste into a folder, or use MIDI drag for another instrument.":"Clipboard is busy; try again.");};
         exports.onClick=[this]{processor.loopExport.exportFolder().createDirectory();processor.loopExport.exportFolder().revealToUser();};
         instrument.setName("Loop instrument");instrument.setTooltip("Changes the instrument used by loop playback and the main keyboard.");instrument.onChange=[this]{if(updatingInstrument)return;const int id=instrument.getSelectedId();if(id>=100000&&id-100000<int(instrumentIds.size()))processor.presets.load(instrumentIds[id-100000]);else if(id>0)processor.romHacks.select(id-1);const auto r=processor.loopPlayer.recipe();if(r.imported)processor.loopPlayer.selectCustom(r.root,r.bars);else processor.loopPlayer.select(r.clip,r.root,r.bars);};
         exportStatus.setFont(juce::Font(juce::FontOptions(11)));exportStatus.setJustificationType(juce::Justification::centredLeft);
         loadMidi.setTooltip("Imports note timing, pitch, velocity and the first tempo/time signature. Program and controller automation are not imported.");shuffleNotes.setTooltip("Permutes only pitches already present in this source; it never invents pitches.");shuffleChords.setTooltip("Moves existing simultaneous-note groups among the source's onset positions.");
 
+        undo.setName("Undo MIDI edit");redo.setName("Redo MIDI edit");erase.setName("Delete selected MIDI note");snap.setName("MIDI grid snap");snap.addItem("Snap off",1);snap.addItem("1/8 note",480);snap.addItem("1/16 note",240);snap.addItem("1/32 note",120);snap.setSelectedId(240,juce::dontSendNotification);snap.onChange=[this]{roll.snapTicks=snap.getSelectedId()==1?0:snap.getSelectedId();};
+        undo.onClick=[this]{auto r=processor.undoLoopMidi();if(r.failed())notice(r.getErrorMessage());roll.synchronize();refresh();};redo.onClick=[this]{auto r=processor.undoLoopMidi(true);if(r.failed())notice(r.getErrorMessage());roll.synchronize();refresh();};erase.onClick=[this]{roll.deleteSelected();};
+        roll.changed=[this]{refresh();};roll.message=[this](juce::String text){notice(text);};roll.selectionChanged=[this](std::optional<gba::loops::Note> note){syncNoteControls(note);};
+        editHelp.setText("Drag note: move. Right edge: resize. Delete: remove. Ctrl/Cmd+Z: undo.",juce::dontSendNotification);editHelp.setFont(juce::Font(juce::FontOptions(11)));
+        juce::Slider* fields[]{&noteStart,&noteLength,&notePitch,&noteVelocity};const char* fieldNames[]{"Note start","Note length","Note pitch","Note velocity"};juce::Label* labels[]{&startLabel,&lengthLabel,&pitchLabel,&velocityLabel};const char* labelNames[]{"START (TICKS)","LENGTH (TICKS)","MIDI NOTE","VELOCITY"};
+        for(int i=0;i<4;++i){auto* field=fields[i];field->setName(fieldNames[i]);field->setSliderStyle(juce::Slider::IncDecButtons);field->setTextBoxStyle(juce::Slider::TextBoxLeft,false,100,24);field->setRange(i==1||i==3?1:0,i==2||i==3?127:gba::loops::EditableSequence::maxTicks,1);field->onValueChange=[this,i]{editNoteField(i);};labels[i]->setText(labelNames[i],juce::dontSendNotification);labels[i]->setFont(juce::Font(juce::FontOptions(11)));}
+        syncNoteControls({});prepareWave.onClick=[this]{requestWave();};cancelWave.onClick=[this]{processor.loopExport.cancelWave();refresh();};scenesButton.onClick=[this]{showScenes();};
+        prepareWave.setTooltip("Render audio only when requested. MIDI drag/copy never waits for this render.");
         takes.setRowHeight(34);takes.setName("Loop takes");
         help.setText("Random cycles through existing Sound-created takes.\n16 bars repeats an 8-bar phrase. Audition uses MIDI channel 16.",juce::dontSendNotification);
         help.setFont(juce::Font(juce::FontOptions(12)));help.setJustificationType(juce::Justification::topLeft);
@@ -87,18 +71,19 @@ public:
     }
     void paint(juce::Graphics& g) override {g.fillAll(getLookAndFeel().findColour(juce::PopupMenu::backgroundColourId).brighter(.25f));}
     void resized() override {
-        const int w=getWidth();title.setBounds(22,10,w-44,32);
-        const int styleWidth=(w-65)/3;style.setBounds(22,48,styleWidth,28);bars.setBounds(32+styleWidth,48,104,28);instrument.setBounds(146+styleWidth,48,w-168-styleWidth,28);
-        const int cell=(w-59)/4;loadMidi.setBounds(22,86,cell,28);useImported.setBounds(27+cell,86,cell,28);shuffleNotes.setBounds(32+cell*2,86,cell,28);shuffleChords.setBounds(37+cell*3,86,cell,28);
-        takes.setBounds(22,125,214,152);roll.setBounds(250,125,w-272,152);
-        keyLabel.setBounds(22,284,210,24);soundLabel.setBounds(235,284,w-257,24);
-        piano.setBounds(22,315,w-44,77);piano.setKeyWidth(float(w-44)/7);
-        tempo.setBounds(22,404,w-230,28);follow.setBounds(w-198,404,176,28);
-        random.setBounds(22,447,cell,32);play.setBounds(27+cell,447,cell,32);stop.setBounds(32+cell*2,447,cell,32);save.setBounds(37+cell*3,447,cell,32);
-        playlist.setBounds(22,492,cell,34);dragMidi.setBounds(27+cell,492,cell,34);copyMidi.setBounds(32+cell*2,492,cell,34);exports.setBounds(37+cell*3,492,cell,34);
-        exportStatus.setBounds(22,536,w-44,30);help.setBounds(22,574,w-44,35);
+        const int w=getWidth(),extra=std::max(0,getHeight()-790),cell=(w-59)/4;title.setBounds(22,10,w-240,32);scenesButton.setBounds(w-205,12,183,28);
+        const int sw=(w-65)/3;style.setBounds(22,52,sw,28);bars.setBounds(32+sw,52,104,28);instrument.setBounds(146+sw,52,w-168-sw,28);
+        juce::Button* imports[]{&loadMidi,&useImported,&shuffleNotes,&shuffleChords};for(int i=0;i<4;++i)imports[i]->setBounds(22+i*(cell+5),92,cell,28);
+        takes.setBounds(22,134,214,210+extra);roll.setBounds(250,134,w-272,210+extra);keyLabel.setBounds(22,350+extra,210,24);soundLabel.setBounds(235,350+extra,w-257,24);
+        undo.setBounds(22,385+extra,105,28);redo.setBounds(132,385+extra,105,28);erase.setBounds(242,385+extra,105,28);snap.setBounds(352,385+extra,126,28);editHelp.setBounds(490,382+extra,w-512,34);
+        juce::Slider* fields[]{&noteStart,&noteLength,&notePitch,&noteVelocity};juce::Label* labels[]{&startLabel,&lengthLabel,&pitchLabel,&velocityLabel};for(int i=0;i<4;++i){labels[i]->setBounds(22+i*(cell+5),423+extra,cell,16);fields[i]->setBounds(22+i*(cell+5),441+extra,cell,24);}
+        piano.setBounds(22,478+extra,w-44,62);piano.setKeyWidth(float(w-44)/7);tempo.setBounds(22,551+extra,w-230,28);follow.setBounds(w-198,551+extra,176,28);
+        juce::Button* primary[]{&random,&play,&stop,&save};juce::Button* transfers[]{&playlist,&dragMidi,&copyMidi,&exports};for(int i=0;i<4;++i){primary[i]->setBounds(22+i*(cell+5),594+extra,cell,32);transfers[i]->setBounds(22+i*(cell+5),638+extra,cell,32);}
+        prepareWave.setBounds(22,682+extra,158,30);cancelWave.setBounds(190,682+extra,126,30);exportStatus.setBounds(330,679+extra,w-352,36);help.setBounds(22,728+extra,w-44,48);
+        if(scenesOverlay)scenesOverlay->setBounds(getLocalBounds().reduced(10));
     }
     bool keyPressed(const juce::KeyPress& key) override {
+        if(key.getModifiers().isCommandDown()&&(key.getKeyCode()=='Z'||key.getKeyCode()=='z'||key.getKeyCode()=='Y'||key.getKeyCode()=='y')){auto r=processor.undoLoopMidi((key.getKeyCode()=='Y'||key.getKeyCode()=='y')||key.getModifiers().isShiftDown());if(r.failed())notice(r.getErrorMessage());roll.synchronize();refresh();return true;}
         if(key==juce::KeyPress::spaceKey){play.triggerClick();return true;}
         if(key==juce::KeyPress::returnKey){random.triggerClick();return true;}
         return false;
@@ -106,12 +91,14 @@ public:
     bool isInterestedInFileDrag(const juce::StringArray& files) override {for(const auto& f:files)if(juce::File(f).hasFileExtension("mid;midi"))return true;return false;}
     void filesDropped(const juce::StringArray& files,int,int) override {for(const auto& f:files)if(juce::File(f).hasFileExtension("mid;midi")){loadMidiFile(juce::File(f));return;}}
 private:
-    GbaProcessor& processor;juce::MidiKeyboardState keyState;KeyPiano piano;Roll roll;
+    GbaProcessor& processor;juce::MidiKeyboardState keyState;KeyPiano piano;MidiNoteEditor roll;
     juce::TooltipWindow tooltip{this,650};
     juce::ComboBox style,bars,instrument;juce::Slider tempo;juce::ToggleButton follow{"DAW TEMPO"};
     juce::ListBox takes;juce::TextButton random{"RANDOM MELODY"},play{"PLAY LOOP"},stop{"STOP"},save{"SAVE MIDI"};
     juce::TextButton loadMidi{"LOAD MIDI"},useImported{"USE IMPORTED"},shuffleNotes{"SHUFFLE NOTES"},shuffleChords{"SHUFFLE CHORDS"},copyMidi{"COPY MIDI FILE"},exports{"EXPORTS FOLDER"};
     TransferButton playlist{"FL PLAYLIST / DRAG"},dragMidi{"MIDI TO INSTRUMENT"};
+    juce::TextButton undo{"UNDO MIDI"},redo{"REDO MIDI"},erase{"DELETE NOTE"},prepareWave{"PREPARE WAV"},cancelWave{"CANCEL WAV"},scenesButton{"SCENES / FAVORITES"};juce::ComboBox snap;juce::Label editHelp,startLabel,lengthLabel,pitchLabel,velocityLabel;juce::Slider noteStart,noteLength,notePitch,noteVelocity;bool updatingNote=false;std::unique_ptr<LoopScenesPanel> scenesOverlay;
+    std::uint64_t midiHash=~std::uint64_t(0);
     juce::Label exportStatus;juce::String userNotice;double noticeUntil=0;std::uint64_t exportHash=0,soundRevision=~std::uint64_t(0),presetRevision=~std::uint64_t(0);juce::StringArray instrumentIds;bool updatingInstrument=false,cachedSfEnabled=false;int cachedSfSelected=0;
     juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;int shownRoot=-1,shownClip=-1,shownBars=-1,shownStyle=-99,shownRemaining=-1;bool wasPlaying=false;
     std::unique_ptr<juce::FileChooser> chooser;
@@ -138,10 +125,10 @@ private:
         tempo.setValue(processor.loopPlayer.manualTempo(),juce::dontSendNotification);follow.setToggleState(processor.loopPlayer.followsTempo(),juce::dontSendNotification);
         const int shownId=r.imported?-2:r.clip;
         if(shownClip!=shownId){updating=true;if(r.imported)takes.deselectAllRows();else for(std::size_t i=0;i<listed.size();++i)if(listed[i]==r.clip)takes.selectRow(int(i));updating=false;}
-        syncInstruments();prepareTransfer();const auto transfer=processor.loopExport.view();if(juce::Time::getMillisecondCounterHiRes()>=noticeUntil)userNotice.clear();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);
+        syncInstruments();prepareTransfer();roll.synchronize();const auto transfer=processor.loopExport.view();undo.setEnabled(processor.canUndoLoopMidi());redo.setEnabled(processor.canRedoLoopMidi());erase.setEnabled(roll.selectedNote().has_value());prepareWave.setEnabled(!transfer.busy);prepareWave.setButtonText(transfer.busy?"RENDERING "+juce::String(int(transfer.progress*100))+"%":"PREPARE WAV");cancelWave.setEnabled(transfer.busy);if(juce::Time::getMillisecondCounterHiRes()>=noticeUntil)userNotice.clear();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);
         const int family=style.getSelectedId()-2,remaining=processor.loopChoicesRemaining(family);
         if(shownStyle!=family||shownRemaining!=remaining){
-            help.setText(juce::String(int(listed.size()))+" source takes / "+juce::String(remaining)+" unused. Drop MIDI anywhere here; shuffles use existing notes only.\nDrag WAV to Playlist; Alt/Option drags MIDI. Imported meter is preserved; 4/8/16 bars crops or repeats the source.",juce::dontSendNotification);
+            help.setText(juce::String(int(listed.size()))+" source takes / "+juce::String(remaining)+" unused. Drag/edit existing notes. MIDI drag/copy works immediately.\nWAV renders only after PREPARE WAV. SCENES stores notes, sound, key and tempo. 4/8/16 bars crops/repeats.",juce::dontSendNotification);
             shownStyle=family;shownRemaining=remaining;
         }
         const bool playing=processor.loopPlayer.playing();if(playing||wasPlaying||shownClip!=shownId||shownBars!=r.bars||r.imported)roll.repaint();
@@ -158,13 +145,18 @@ private:
         }
         updatingInstrument=true;if(cachedSfEnabled)instrument.setSelectedId(cachedSfSelected+1,juce::dontSendNotification);else{const int index=instrumentIds.indexOf(processor.presetId());instrument.setSelectedId(index>=0?100000+index:0,juce::dontSendNotification);}updatingInstrument=false;
     }
-    void prepareTransfer(){
-        const auto settings=processor.snapshot();std::uint64_t hash=processor.loopPlayer.changeRevision()*1099511628211ULL+processor.romHacks.revision();
-        for(float value:settings.values){std::uint32_t bits=0;std::memcpy(&bits,&value,sizeof(bits));hash=(hash^bits)*1099511628211ULL;}
-        const double bpm=processor.loopPlayer.followsTempo()?processor.loopPlayer.effectiveTempo():processor.loopPlayer.manualTempo();hash^=std::uint64_t(std::llround(bpm*1000));if(hash==exportHash)return;exportHash=hash;
-        LoopExport::Job job;job.source=processor.loopPlayer.selectedSnapshot();job.recipe=processor.loopPlayer.recipe();job.settings=settings;job.soundFont=processor.romHacks.saveState();job.tempo=bpm;job.rate=processor.getSampleRate()>0?processor.getSampleRate():48000;processor.loopExport.request(std::move(job),hash);
+    void prepareTransfer(bool force=false){
+        const double bpm=processor.loopPlayer.effectiveTempo();const std::uint64_t notes=processor.loopPlayer.changeRevision()*1099511628211ULL^std::uint64_t(std::llround(bpm*1000));
+        const auto settings=processor.snapshot();std::uint64_t hash=notes+processor.romHacks.revision()+processor.performanceProfile().encode();for(float value:settings.values){std::uint32_t bits=0;std::memcpy(&bits,&value,sizeof(bits));hash=(hash^bits)*1099511628211ULL;}hash^=std::uint64_t(std::llround(processor.getSampleRate()));
+        if(hash!=exportHash){exportHash=hash;processor.loopExport.invalidateWave(hash);}
+        if(force||notes!=midiHash||!processor.loopExport.view().midiReady){auto result=processor.prepareLoopMidi();midiHash=notes;if(result.failed())notice(result.getErrorMessage());}
     }
-    void dragExport(bool midi,juce::Component* source){const auto transfer=processor.loopExport.view();if(!transfer.ready){notice("Preparing the export. Drag again when Ready.");return;}juce::StringArray files{(midi?transfer.midi:transfer.wav).getFullPathName()};if(!juce::DragAndDropContainer::performExternalDragDropOfFiles(files,false,source))notice("This host could not start file dragging. Use SAVE MIDI or EXPORTS FOLDER.");}
+    void requestWave(){prepareTransfer();auto result=processor.renderLoopWave(exportHash);if(result.failed())notice(result.getErrorMessage());else userNotice.clear();refresh();}
+    void dragExport(bool midi,juce::Component* source){prepareTransfer(true);const auto transfer=processor.loopExport.view();if(midi?!transfer.midiReady:!transfer.ready){if(!midi)requestWave();notice(midi?"MIDI is unavailable.":"WAV is rendering. Drag again when WAV ready; MIDI is already available.");return;}juce::StringArray files{(midi?transfer.midi:transfer.wav).getFullPathName()};if(!juce::DragAndDropContainer::performExternalDragDropOfFiles(files,false,source))notice("This host could not start file dragging. Use SAVE MIDI or EXPORTS FOLDER.");}
+    void syncNoteControls(std::optional<gba::loops::Note> note){updatingNote=true;for(auto* s:{&noteStart,&noteLength,&notePitch,&noteVelocity})s->setEnabled(note.has_value());if(note){noteStart.setValue(note->tick,juce::dontSendNotification);noteLength.setValue(note->duration,juce::dontSendNotification);notePitch.setValue(note->key,juce::dontSendNotification);noteVelocity.setValue(note->velocity,juce::dontSendNotification);}updatingNote=false;}
+    void editNoteField(int field){if(updatingNote)return;auto note=roll.selectedNote();if(!note)return;const auto source=processor.loopPlayer.selectedSnapshot();if(field==0){note->tick=std::clamp(int(noteStart.getValue()),0,source.lengthTicks-1);note->duration=std::min(note->duration,source.lengthTicks-note->tick);}if(field==1)note->duration=std::clamp(int(noteLength.getValue()),1,source.lengthTicks-note->tick);if(field==2)note->key=std::uint8_t(notePitch.getValue());if(field==3)note->velocity=std::uint8_t(noteVelocity.getValue());roll.updateSelected(*note);}
+    void showScenes(){if(!scenesOverlay){scenesOverlay=std::make_unique<LoopScenesPanel>(processor,[this]{scenesOverlay->setVisible(false);refresh();grabKeyboardFocus();},[this](juce::String text){notice(text);});addAndMakeVisible(*scenesOverlay);}else {scenesOverlay->refreshContent();scenesOverlay->setVisible(true);}scenesOverlay->setBounds(getLocalBounds().reduced(10));scenesOverlay->toFront(true);scenesOverlay->grabKeyboardFocus();}
+
     void exportMidi(){
         const auto r=processor.loopPlayer.recipe();
         auto content=std::make_shared<juce::MemoryBlock>();
@@ -178,8 +170,8 @@ private:
 class LoopBrowserWindow final : public juce::DocumentWindow {
 public:
     LoopBrowserWindow(GbaProcessor& p,juce::LookAndFeel& look):DocumentWindow("Loop Generator",juce::Colour(0xff11143d),DocumentWindow::closeButton),processor(p){
-        setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);setResizeLimits(740,635,1200,900);
-        auto* content=new LoopBrowserPanel(p);content->setSize(820,615);setContentOwned(content,true);content->sendLookAndFeelChange();centreWithSize(getWidth(),getHeight());setVisible(true);
+        setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);setResizeLimits(860,810,1280,1100);
+        auto* content=new LoopBrowserPanel(p);content->setSize(940,790);setContentOwned(content,true);content->sendLookAndFeelChange();centreWithSize(getWidth(),getHeight());setVisible(true);
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
         if(auto* peer=getPeer()){const int software=peer->getAvailableRenderingEngines().indexOf("Software Renderer");if(software>=0)peer->setCurrentRenderingEngine(software);}
 #endif

@@ -26,6 +26,8 @@ inline constexpr std::array<ParamSpec, parameterCount> specs {{
 constexpr std::size_t index(Param p) { return static_cast<std::size_t>(p); }
 struct Settings {
     std::array<float, parameterCount> values {};
+    // Instance performance option, not a new host parameter or patch value.
+    float soundFontReleaseLimit=0;
     Settings() { for (std::size_t i=0; i<values.size(); ++i) values[i] = specs[i].initial; }
     float operator[](Param p) const noexcept { return values[index(p)]; }
     void set(Param p, float v) noexcept {

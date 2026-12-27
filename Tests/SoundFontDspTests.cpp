@@ -4,6 +4,8 @@
 #include <iostream>
 #include <stdexcept>
 #include <array>
+#include <thread>
+#include <atomic>
 #include <algorithm>
 namespace {int checks=0;void check(bool ok,const char* m){++checks;if(!ok)throw std::runtime_error(m);}
 gba::Settings settings(){gba::Settings s;s.set(gba::Param::Cutoff,20000);s.set(gba::Param::Resonance,0);s.set(gba::Param::Attack,.001f);s.set(gba::Param::Reverb,0);s.set(gba::Param::Delay,0);s.set(gba::Param::Chorus,0);s.set(gba::Param::Volume,.7f);return s;}
@@ -18,7 +20,13 @@ s.set(gba::Param::Attack,.001f);s.set(gba::Param::Cutoff,20000);f.setSettings(s)
 std::cout<<"PASS measured SF2 expression: root "<<base.hz*10<<" Hz, full bend "<<bend.hz*10<<" Hz; glide "<<early.hz*20<<" -> "<<late.hz*10<<" Hz; attack energy ratio "<<attackEnd.energy/attackStart.energy<<"; closed/open filter energy "<<closed.energy/open.energy<<"\n";
 }
 
-int main(){try{expression();const auto bytes=sf2fixture::bank();std::string error;
+void sharedCopies(){
+    const auto data=sf2fixture::bank();std::string error;auto original=std::make_unique<gba::SoundFont>();check(original->load(data.data(),data.size(),error),"Shared-bank fixture failed to load");const auto decodes=gba::SoundFont::decodedBanks();auto copy=original->createPlaybackCopy(error);check(copy&&copy->sharesBankWith(*original),"Playback copy duplicated decoded sample data");original->setSettings(settings());original->prepare(48000);copy->setSettings(settings());copy->prepare(48000);original->noteOn(1,69,.8f);check(copy->activeVoices()==0,"Playback copies shared mutable voices");copy->noteOn(1,81,.8f);original->reset();check(copy->activeVoices()>0&&render(*copy,2048)>.001,"Resetting source stopped its independent copy");
+    std::atomic<bool> finite{true};original->noteOn(1,69,.8f);std::thread audio([&]{std::array<float,128> left{},right{};for(int i=0;i<3000;++i){original->render(left.data(),right.data(),128);for(float v:left)if(!std::isfinite(v))finite=false;}});
+    for(int i=0;i<80;++i){auto context=original->createPlaybackCopy(error);check(context&&context->sharesBankWith(*original),"Concurrent playback copy lost its shared root");context->setSettings(settings());context->prepare(i%2?44100:96000);context->noteOn(1,69,.6f);std::array<float,128> l{},r{};context->render(l.data(),r.data(),128);}
+    audio.join();check(finite&&gba::SoundFont::decodedBanks()==decodes,"Concurrent copy reparsed a bank or corrupted live playback");original.reset();copy->reset();copy->noteOn(1,69,.8f);check(render(*copy,2048)>.001,"Playback copy did not outlive the original context");const auto heap=gba::SoundFont::heapOperations();copy->noteOff(1,69);render(*copy,1024);copy->reset();check(gba::SoundFont::heapOperations()==heap,"Shared playback allocated on the audio path");
+}
+int main(){try{sharedCopies();expression();const auto bytes=sf2fixture::bank();std::string error;
     check(gba::validateSf2(bytes.data(),bytes.size(),error),"Original fixture is not a valid SF2 bank");
     for(double rate:{44100.,48000.,96000.}){gba::SoundFont f;check(f.load(bytes.data(),bytes.size(),error),error.c_str());check(f.instruments().size()==2&&f.instruments()[1].bank==2&&f.instruments()[1].program==10,"SF2 instrument/bank names missing");f.setSettings(settings());f.prepare(rate);
         const auto heap=gba::SoundFont::heapOperations();f.noteOn(1,69,.8f);check(render(f,int(rate*.1))>.05,"SF2 MIDI produced no audio");

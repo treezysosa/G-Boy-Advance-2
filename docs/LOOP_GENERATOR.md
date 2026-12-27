@@ -1,3 +1,5 @@
+> Current workflow: [0.23.0 controls](RELEASE_0_23_0.md). WAV is rendered only on request. MIDI drag/copy is independent. Existing notes can be edited with undo/redo, and complete loop scenes can be saved/search/favorited.
+
 # Loop Generator — 0.22.0
 
 Click the Loop Generator cartridge beside the volume knob, opposite ROM Hacks,

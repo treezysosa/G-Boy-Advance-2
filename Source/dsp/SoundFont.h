@@ -13,6 +13,11 @@ public:
     SoundFont();~SoundFont();
     SoundFont(const SoundFont&)=delete;SoundFont& operator=(const SoundFont&)=delete;
     bool load(const void*,std::size_t,std::string& error);
+    // Non-audio only: share immutable decoded samples/regions, with independent
+    // voices, controllers, filters and effects for offline rendering.
+    std::unique_ptr<SoundFont> createPlaybackCopy(std::string& error) const;
+    bool sharesBankWith(const SoundFont&) const noexcept;
+    static std::uint64_t decodedBanks() noexcept;
     void prepare(double);
     void reset() noexcept;
     void setSettings(const Settings&) noexcept;

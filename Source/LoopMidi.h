@@ -6,14 +6,15 @@ struct ExistingLoopNotes {
     std::vector<gba::loops::Note> notes;int endTick=0,numerator=4,denominator=4;
 };
 inline bool editedLoopNotes(const gba::loops::EditableSequence& source,gba::loops::Player::Recipe r,ExistingLoopNotes& output){
-    if(source.notes.empty()||source.lengthTicks<=0)return false;
+    if(source.lengthTicks<=0||source.lengthTicks>gba::loops::EditableSequence::maxTicks||source.numerator<1||source.numerator>32||source.denominator<1||source.denominator>32||(source.denominator&(source.denominator-1))||source.root<0||source.root>11||r.root<0||r.root>11||source.notes.size()>gba::loops::EditableSequence::maxNotes)return false;
+    for(const auto& n:source.notes)if(n.tick<0||n.duration<=0||n.tick>source.lengthTicks-n.duration||n.key>127||n.velocity<1||n.velocity>127)return false;
     output={};output.numerator=source.numerator;output.denominator=source.denominator;
     const int bars=r.bars==16?16:r.bars==8?8:4;output.endTick=bars*source.barTicks();const int period=std::min(source.lengthTicks,output.endTick);
     int shift=(r.root-source.root+12)%12;if(shift>6)shift-=12;
     for(int at=0;at<output.endTick;at+=period)for(auto n:source.notes){
         if(n.tick>=period)continue;n.duration=std::min({n.duration,period-n.tick,output.endTick-at-n.tick});n.tick+=at;n.key=std::uint8_t(std::clamp(int(n.key)+shift,0,127));
         if(n.duration>0)output.notes.push_back(n);if(output.notes.size()>16384)return false;
-    }return !output.notes.empty();
+    }return true;
 }
 inline bool writeEditedLoopMidi(const gba::loops::EditableSequence& source,gba::loops::Player::Recipe r,double bpm,juce::MemoryBlock& result){
     ExistingLoopNotes notes;if(!editedLoopNotes(source,r,notes))return false;bpm=std::isfinite(bpm)?std::clamp(bpm,40.0,240.0):120;

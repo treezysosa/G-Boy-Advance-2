@@ -1,11 +1,13 @@
-# G BOY ADVANCE 2 — 0.22.0
+# G BOY ADVANCE 2 — 0.23.0
+
+0.23.0 adds on-demand WAV rendering with independent MIDI handoff, an editable piano roll with undo/redo, searchable favorite loop scenes and optional 8/12-voice Older PC profiles. SoundFont exports reuse decoded bank data. [Controls and current validation](docs/RELEASE_0_23_0.md).
 
 0.22.0 adds supplied MIDI import/drop, existing-note/chord-block shuffles, loop instrument selection and background WAV/MIDI handoff. Drag FL PLAYLIST into a DAW Playlist for audio; hold Alt/Option for MIDI, or drag MIDI TO INSTRUMENT onto a Piano Roll. COPY MIDI FILE copies a file on Windows. Eight new Sound-created polyphonic takes bring the bank to 145 selectable sources across 19 styles. [0.22.0 controls and validation](docs/RELEASE_0_22_0.md).
 
 
 Random cycles through 145 selectable source takes and retains its history in projects. Five older near-duplicates remain compatible with saved projects, giving 150 retained transcriptions. MIDI editing rearranges supplied notes; it does not add an unlimited composition engine. Runtime remains offline. [Controls and limits](docs/LOOP_GENERATOR.md).
 
-Windows releases now target **64-bit x64 only**. The 32-bit installer, portable download, build options and Windows CI jobs have been retired at the owner's request. The tested 64-bit VST3/standalone runtime, all 654 factory sounds, 50 skins, MIDI features and parameter/program identities are unchanged. [x64-only distribution record](docs/WINDOWS_X64_ONLY.md).
+Windows releases now target **64-bit x64 only**. The 32-bit installer, portable download, build options and Windows CI jobs have been retired at the owner's request. All 654 factory sounds, 50 skins and parameter/program identities are preserved; 0.23.0 expands the MIDI workflow and adds optional performance budgets. [x64-only distribution record](docs/WINDOWS_X64_ONLY.md).
 
 The x64 runtime previously passed all 13 suites, pluginval strictness 10 and Steinberg's 47 checks. Architecture and packaging changes are checked separately; named DAW and hardware acceptance remain owner work. Existing macOS source targets are 64-bit Intel/Apple Silicon; native Mac compilation remains unverified. Historical release documents retain their original platform evidence.
 
@@ -19,7 +21,7 @@ CPU optimization build: faster exact phase wrapping and wavetable indexing, and 
 
 SELECT → SKIN selects an appearance. NEW COLOUR ON LOAD includes all 50 skins; disable it for a fixed project color. Existing skins, saved projects, user presets and SoundFont libraries are preserved. All 654 factory parameter sets are retained.
 
-[Earlier appearance update](docs/RELEASE_0_19_2.md) · [Source branch](https://github.com/treezysosa/G-Boy-Advance-2/tree/feature/midi-editor-0220). The 0.19.2 Windows x64 compilation, 50-skin state/render checks, pluginval strictness 10 and Steinberg validator passed. The installer passed the 0.19.1 upgrade, reinstall, launch and uninstall checks with user data preserved. Pattern artwork uses the existing static UI cache. Prepared binaries are unsigned; the owner deferred licensing.
+[Earlier appearance update](docs/RELEASE_0_19_2.md) · [Source branch](https://github.com/treezysosa/G-Boy-Advance-2/tree/feature/midi-workflow-0230). The 0.19.2 Windows x64 compilation, 50-skin state/render checks, pluginval strictness 10 and Steinberg validator passed. The installer passed the 0.19.1 upgrade, reinstall, launch and uninstall checks with user data preserved. Pattern artwork uses the existing static UI cache. Prepared binaries are unsigned; the owner deferred licensing.
 
 ![Ten new native Windows UI skins](docs/images/skins-0192.jpg)
 
@@ -30,12 +32,12 @@ Native Windows JUCE component renders of the ten added skins. All 50 main/advanc
 Install Visual Studio 2022 with **Desktop development with C++**, a Windows SDK, CMake 3.24+, and Git. In PowerShell:
 
 ```powershell
-git clone --branch feature/midi-editor-0220 https://github.com/treezysosa/G-Boy-Advance-2.git
+git clone --branch feature/midi-workflow-0230 https://github.com/treezysosa/G-Boy-Advance-2.git
 cd G-Boy-Advance-2
 powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 ```
 
-You can also use [Build and validate in GitHub Actions](https://github.com/treezysosa/G-Boy-Advance-2/actions?query=branch%3Afeature%2Fmidi-editor-0220). Factory/vocal and retro audition files are separate test outputs and are never installed or loaded by the instrument.
+You can also use [Build and validate in GitHub Actions](https://github.com/treezysosa/G-Boy-Advance-2/actions?query=branch%3Afeature%2Fmidi-workflow-0230). Factory/vocal and retro audition files are separate test outputs and are never installed or loaded by the instrument.
 
 The first local build downloads the pinned JUCE 8.0.6 source. For an offline build, supply an existing checkout:
 

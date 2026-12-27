@@ -48,12 +48,18 @@ New-Item -ItemType Directory -Force $loopExportFolder | Out-Null
 $loopExportSentinel=Join-Path $loopExportFolder ('installer-test-'+[guid]::NewGuid().ToString()+'.mid')
 [IO.File]::WriteAllBytes($loopExportSentinel,[byte[]](77,84,104,100,0,0,0,6))
 $loopExportHash=(Get-FileHash -LiteralPath $loopExportSentinel -Algorithm SHA256).Hash
+$sceneFolder=Join-Path (Split-Path $bank -Parent) 'Loop Scenes'
+New-Item -ItemType Directory -Force $sceneFolder | Out-Null
+$sceneSentinel=Join-Path $sceneFolder ('installer-test-'+[guid]::NewGuid().ToString()+'.gba2loop')
+[IO.File]::WriteAllText($sceneSentinel,'{"format":"gba2.loop.scene","preservation-fixture":true}')
+$sceneHash=(Get-FileHash -LiteralPath $sceneSentinel -Algorithm SHA256).Hash
 $report=[System.Collections.Generic.List[string]]::new()
 function Run-Setup([string]$Exe,[string[]]$SetupArguments) {
     $p=Start-Process -FilePath $Exe -ArgumentList $SetupArguments -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Setup process failed: $($p.ExitCode)" }
 }
 function Check-Installed {
+    if((Get-FileHash -LiteralPath $sceneSentinel).Hash -ne $sceneHash){throw 'Installer changed saved loop scenes.'}
     $built=Join-Path $BuildDirectory 'GBoyAdvance2_artefacts/Release'
     $pairs=@(
         @((Join-Path $built "VST3/G Boy Advance 2.vst3/Contents/$binaryFolder/G Boy Advance 2.vst3"),(Join-Path $vst "Contents/$binaryFolder/G Boy Advance 2.vst3")),
@@ -126,7 +132,8 @@ try {
     if ((Get-FileHash -LiteralPath $appearance).Hash -ne $appearanceHash) { throw 'Uninstall changed launch appearance history.' }
     if ((Get-FileHash -LiteralPath $libraryBank).Hash -ne $libraryBankHash -or (Get-FileHash -LiteralPath $libraryPreferences).Hash -ne $libraryPreferencesHash) { throw 'Uninstall changed the default SoundFont folder or library preferences.' }
     if((Get-FileHash -LiteralPath $loopExportSentinel).Hash -ne $loopExportHash){throw 'Uninstall changed DAW-referenced loop exports.'}
-    $report.Add('PASS persistent Loop Exports preserved')
+    if((Get-FileHash -LiteralPath $sceneSentinel).Hash -ne $sceneHash){throw 'Uninstall changed saved loop scenes.'}
+    $report.Add('PASS persistent Loop Exports and Loop Scenes preserved')
     $report.Add('PASS silent uninstall: product binaries/registry removed, old sample preset, personal audio, SoundFont cache preserved; launch appearance history preserved; default SoundFont library and preferences preserved')
 } finally {
     if($installed -and (Test-Path -LiteralPath (Join-Path $app 'unins000.exe'))) {
@@ -139,6 +146,7 @@ try {
     Remove-Item -LiteralPath $libraryBank -Force
     if($createdLibraryPreferences) { Remove-Item -LiteralPath $libraryPreferences -Force }
     if(Test-Path -LiteralPath $loopExportSentinel){Remove-Item -LiteralPath $loopExportSentinel -Force}
+    if(Test-Path -LiteralPath $sceneSentinel){Remove-Item -LiteralPath $sceneSentinel -Force}
     $report | Set-Content -Encoding utf8 (Join-Path $logs 'installer-acceptance.txt')
 }
 $report | Write-Host

@@ -87,7 +87,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Loop-Generator-UI-smoke-x64
-          path: build/ui-snapshots/Loop-*.png
+          path: |
+            build/ui-snapshots/Loop-*.png
+            build/ui-snapshots/Performance-*.png
           if-no-files-found: error
       - name: Run engine and integration tests
         run: ctest --test-dir build -C Release --output-on-failure
@@ -113,6 +115,8 @@ jobs:
           }
           python scripts/compare-performance.py build/performance
           if($LASTEXITCODE -ne 0){throw 'Reference comparison failed.'}
+          ./build/Release/gba2-profile-benchmark.exe build/performance/optional-profiles.csv
+          if($LASTEXITCODE -ne 0){throw 'Optional-profile benchmark failed.'}
           git diff --exit-code 3ff7a781651586abe0f2e671e039ba6bde8f744d -- Source/dsp/ParameterList.inc Source/FactoryData.h Presets Source/UiSkins.h ":(exclude)Presets/factory-levels.json"
           if($LASTEXITCODE -ne 0){throw 'Factory sounds, parameter IDs or skins changed.'}
       - name: Package portable archive and installer

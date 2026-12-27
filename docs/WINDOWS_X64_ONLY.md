@@ -1,3 +1,5 @@
+> Historical 0.22.0 architecture transition. Current 0.23.0 runtime changes are documented in [RELEASE_0_23_0.md](RELEASE_0_23_0.md); Windows distribution remains x64 only.
+
 # Windows x64-only distribution
 
 At the owner's request, current Windows releases support 64-bit x64 only.

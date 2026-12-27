@@ -26,6 +26,7 @@ public:
     View view() const;
     Display display() const;
     juce::var saveState() const;
+    juce::Result offlineSnapshot(juce::var& reference,std::unique_ptr<gba::SoundFont>& playback) const;
     void restore(const juce::var&);
     bool waitUntilIdle(int milliseconds);
     void prepare(double);

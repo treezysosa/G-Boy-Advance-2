@@ -21,7 +21,7 @@ struct EditableSequence {
     std::uint64_t serial=0;
     int barTicks() const noexcept {return ticksPerBeat*4*numerator/denominator;}
     bool finish() {
-        if(notes.empty()||notes.size()>maxNotes||name.size()>512||lengthTicks<=0||lengthTicks>maxTicks||numerator<1||numerator>32||denominator<1||denominator>32||(denominator&(denominator-1))||root<0||root>11||!std::isfinite(sourceTempo)||sourceTempo<1||sourceTempo>1000)return false;
+        if(notes.size()>maxNotes||name.size()>512||lengthTicks<=0||lengthTicks>maxTicks||numerator<1||numerator>32||denominator<1||denominator>32||(denominator&(denominator-1))||root<0||root>11||!std::isfinite(sourceTempo)||sourceTempo<1||sourceTempo>1000)return false;
         for(const auto& n:notes)if(n.tick<0||n.duration<=0||n.tick>lengthTicks-n.duration||n.key>127||n.velocity<1||n.velocity>127)return false;
         std::stable_sort(notes.begin(),notes.end(),[](const auto& a,const auto& b){return a.tick<b.tick;});
         events.clear();events.reserve(notes.size()*2);

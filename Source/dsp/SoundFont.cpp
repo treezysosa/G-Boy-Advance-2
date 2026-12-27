@@ -3,8 +3,10 @@
 #include <atomic>
 #include <cstdlib>
 #include <limits>
+#include <mutex>
 namespace {
 std::atomic<std::uint64_t> sfHeap{0};
+std::atomic<std::uint64_t> sfLoads{0};
 void* sfMalloc(std::size_t n){++sfHeap;return std::malloc(n);}
 void* sfRealloc(void* p,std::size_t n){++sfHeap;return std::realloc(p,n);}
 void sfFree(void* p){if(p)++sfHeap;std::free(p);}
@@ -26,6 +28,11 @@ void sfFree(void* p){if(p)++sfHeap;std::free(p);}
 #endif
 namespace gba {
 struct SoundFont::Impl {
+    struct SharedBank {
+        tsf* root=nullptr;std::vector<Instrument> programs;std::mutex mutex;
+        ~SharedBank(){if(root)tsf_close(root);}
+    };
+    std::shared_ptr<SharedBank> bank;
     tsf* font=nullptr;std::vector<Instrument> programs;
     Effects effects;std::array<SVF,2> filters{};
     Settings target,current;float rate=48000,volume=.72f,phase=0;
@@ -36,7 +43,15 @@ struct SoundFont::Impl {
     int glideCount=0;
     std::array<float,128> buffer{};int previewRemaining=0,selected=0,fade=0;
     float lastL=0,lastR=0,tailL=0,tailR=0,volumeStep=.002f;
-    ~Impl(){if(font)tsf_close(font);}
+    ~Impl(){if(font){std::lock_guard lock(bank->mutex);tsf_close(font);}}
+    static tsf* context(const std::shared_ptr<SharedBank>& bank){
+        // TinySoundFont's shared reference count is non-atomic. Only creation
+        // and destruction take this non-audio lock; rendering never does.
+        std::lock_guard lock(bank->mutex);auto* f=tsf_copy(bank->root);if(!f)return nullptr;
+        if(!tsf_set_max_voices(f,32)){tsf_close(f);return nullptr;}
+        for(int c=0;c<17;++c)if(!tsf_channel_set_presetindex(f,c,0)){tsf_close(f);return nullptr;}
+        return f;
+    }
     void reset() noexcept {
         if(font){for(int i=0;i<font->voiceNum;++i)tsf_voice_kill(&font->voices[i]);
             for(int c=0;c<17;++c){tsf_channel_midi_control(font,c,121,0);tsf_channel_set_sustain(font,c,0);tsf_channel_set_pitchwheel(font,c,8192);}}
@@ -48,6 +63,14 @@ struct SoundFont::Impl {
 SoundFont::SoundFont():impl(std::make_unique<Impl>()){}
 SoundFont::~SoundFont()=default;
 std::uint64_t SoundFont::heapOperations() noexcept{return sfHeap.load();}
+std::uint64_t SoundFont::decodedBanks() noexcept{return sfLoads.load();}
+bool SoundFont::sharesBankWith(const SoundFont& other) const noexcept{return impl->bank&&impl->bank==other.impl->bank;}
+std::unique_ptr<SoundFont> SoundFont::createPlaybackCopy(std::string& error) const {
+    if(!impl->bank){error="No decoded SoundFont is loaded.";return {};}
+    auto copy=std::make_unique<SoundFont>();copy->impl->bank=impl->bank;copy->impl->programs=impl->bank->programs;
+    copy->impl->font=Impl::context(copy->impl->bank);if(!copy->impl->font){error="Could not allocate independent SoundFont playback state.";return {};}
+    copy->prepare(48000);copy->select(0);return copy;
+}
 const std::vector<SoundFont::Instrument>& SoundFont::instruments() const noexcept{return impl->programs;}
 bool SoundFont::load(const void* data,std::size_t bytes,std::string& error){
     std::size_t sampleCount=0;
@@ -71,11 +94,12 @@ bool SoundFont::load(const void* data,std::size_t bytes,std::string& error){
         r.modLfoToVolume=std::clamp(r.modLfoToVolume,-96,96);r.initialFilterQ=std::clamp(r.initialFilterQ,0,960);r.pitch_keytrack=std::clamp(r.pitch_keytrack,-1200,1200);
         r.delayModLFO=std::clamp(r.delayModLFO,0.0f,30.0f);r.delayVibLFO=std::clamp(r.delayVibLFO,0.0f,30.0f);
     }
-    if(!tsf_set_max_voices(f,32)){tsf_close(f);error="Could not allocate SoundFont voices.";return false;}
-    for(int c=0;c<17;++c)if(!tsf_channel_set_presetindex(f,c,0)){tsf_close(f);error="Could not prepare SoundFont MIDI channels.";return false;}
-    if(impl->font)tsf_close(impl->font);
-    impl->font=f;impl->programs.clear();
-    for(int i=0;i<f->presetNum;++i)impl->programs.push_back({tsf_get_presetname(f,i),f->presets[i].bank,f->presets[i].preset});
+    std::unique_ptr<tsf,decltype(&tsf_close)> owned(f,&tsf_close);
+    auto bank=std::make_shared<Impl::SharedBank>();bank->root=owned.release();
+    for(int i=0;i<f->presetNum;++i)bank->programs.push_back({tsf_get_presetname(f,i),f->presets[i].bank,f->presets[i].preset});
+    auto next=std::make_unique<Impl>();next->bank=bank;next->programs=bank->programs;next->rate=impl->rate;next->target=impl->target;
+    next->font=Impl::context(bank);if(!next->font){error="Could not allocate SoundFont playback state.";return false;}
+    impl=std::move(next);++sfLoads;
     prepare(impl->rate);select(0);return true;
 }
 void SoundFont::prepare(double rate){auto& d=*impl;d.rate=float(std::clamp(rate,8000.,192000.));d.effects.prepare(d.rate);d.volumeStep=1-std::exp(-1/(d.rate*.01f));
@@ -105,6 +129,7 @@ void SoundFont::noteOn(int channel,int key,float velocity,bool preview) noexcept
         if(++added>wanted){tsf_voice_kill(&v);continue;}
         // The macro adds a minimum attack without replacing the bank envelope.
         v.ampenv.parameters.attack=std::max(v.ampenv.parameters.attack,d.target[Param::Attack]);tsf_voice_envelope_nextsegment(&v.ampenv,TSF_SEGMENT_NONE,d.rate);
+        if(d.target.soundFontReleaseLimit>0)v.ampenv.parameters.release=std::min(v.ampenv.parameters.release,d.target.soundFontReleaseLimit);
         d.glide[std::size_t(i)]=d.target[Param::Glide]>.0001f&&d.lastKey[std::size_t(c)]>=0?float(d.lastKey[std::size_t(c)]-key):0;
         // This part of TinySoundFont's pitch calculation depends only on the
         // new voice's immutable key/region and prepared output rate. Cache the
@@ -115,7 +140,7 @@ void SoundFont::noteOn(int channel,int key,float velocity,bool preview) noexcept
     }
     d.lastKey[std::size_t(c)]=key;
 }
-void SoundFont::noteOff(int channel,int key) noexcept{if(impl->font&&channel>=1&&channel<=16&&key>=0&&key<=127)tsf_channel_note_off(impl->font,channel-1,key);}
+void SoundFont::noteOff(int channel,int key) noexcept{auto& d=*impl;if(d.font&&channel>=1&&channel<=16&&key>=0&&key<=127){if(d.target.soundFontReleaseLimit>0)for(int i=0;i<d.font->voiceNum;++i){auto& v=d.font->voices[i];if(v.playingPreset>=0&&v.playingChannel==channel-1&&v.playingKey==key)v.ampenv.parameters.release=std::min(v.ampenv.parameters.release,d.target.soundFontReleaseLimit);}tsf_channel_note_off(d.font,channel-1,key);}}
 void SoundFont::controller(int channel,int cc,int value) noexcept{auto& d=*impl;if(!d.font||channel<1||channel>16||cc<0||cc>127)return;value=std::clamp(value,0,127);if(cc==1)d.wheel[std::size_t(channel-1)]=float(value)/127;else if(cc==121)d.wheel[std::size_t(channel-1)]=0;tsf_channel_midi_control(d.font,channel-1,cc,value);}
 void SoundFont::pitchWheel(int channel,int value) noexcept{if(impl->font&&channel>=1&&channel<=16)tsf_channel_set_pitchwheel(impl->font,channel-1,std::clamp(value,0,16383));}
 void SoundFont::programChange(int channel,int value) noexcept{if(impl->font&&channel>=1&&channel<=16&&value>=0&&value<=127)tsf_channel_set_presetnumber(impl->font,channel-1,value,channel==10);}

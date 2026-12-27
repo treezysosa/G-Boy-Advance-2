@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(GBoyAdvance2 VERSION 0.22.0 LANGUAGES C CXX)
+project(GBoyAdvance2 VERSION 0.23.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -81,6 +81,8 @@ if(GBA_BUILD_BENCHMARKS)
         add_executable(gba2-reference-pad-string-benchmark Tests/PadStringBenchmark.cpp)
         target_link_libraries(gba2-reference-pad-string-benchmark PRIVATE gba_reference_dsp)
     endif()
+    add_executable(gba2-profile-benchmark Tests/PerformanceProfileBenchmark.cpp)
+    target_link_libraries(gba2-profile-benchmark PRIVATE gba_soundfont)
     add_executable(gba2-benchmark Tests/Benchmark.cpp)
     target_link_libraries(gba2-benchmark PRIVATE gba_dsp)
     add_executable(gba2-modal-reference-probe Tests/ModalReferenceProbe.cpp)
@@ -136,7 +138,7 @@ juce_add_plugin(GBoyAdvance2
     FORMATS ${GBA_PLUGIN_FORMATS})
 juce_generate_juce_header(GBoyAdvance2)
 target_sources(GBoyAdvance2 PRIVATE
-    Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/PresetManager.cpp Source/SoundFontManager.cpp
+    Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/PresetManager.cpp Source/SoundFontManager.cpp Source/LoopScenes.cpp
     Source/PluginProcessor.h Source/PluginEditor.h Source/UiSkins.h Source/ThemeArt.h Source/PixelText.h Source/PresetManager.h)
 target_compile_definitions(GBoyAdvance2 PUBLIC
     GBA_WINDOWS_SOFTWARE_EDITOR=$<BOOL:${GBA_WINDOWS_SOFTWARE_EDITOR}>
@@ -147,8 +149,8 @@ target_link_libraries(GBoyAdvance2 PRIVATE gba_soundfont gba_dsp juce::juce_audi
 if(BUILD_TESTING)
     juce_add_console_app(gba2-integration PRODUCT_NAME "GBA2 integration tests")
     juce_generate_juce_header(gba2-integration)
-    target_sources(gba2-integration PRIVATE Tests/PluginTests.cpp Tests/LibraryTests.cpp Tests/SoundFontTests.cpp Tests/LoopIntegrationTests.cpp Tests/MidiTransferTests.cpp
-        Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/PresetManager.cpp Source/SoundFontManager.cpp)
+    target_sources(gba2-integration PRIVATE Tests/PluginTests.cpp Tests/LibraryTests.cpp Tests/SoundFontTests.cpp Tests/LoopIntegrationTests.cpp Tests/MidiTransferTests.cpp Tests/WorkflowTests.cpp
+        Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/PresetManager.cpp Source/SoundFontManager.cpp Source/LoopScenes.cpp)
     target_compile_definitions(gba2-integration PRIVATE JucePlugin_Name="G Boy Advance 2"
         GBA_WINDOWS_SOFTWARE_EDITOR=$<BOOL:${GBA_WINDOWS_SOFTWARE_EDITOR}>
         JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0

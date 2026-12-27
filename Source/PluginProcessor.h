@@ -6,6 +6,9 @@
 #include "loops/LoopPlayer.h"
 #include "loops/LoopSelection.h"
 #include "LoopExport.h"
+#include "PerformanceProfile.h"
+#include "loops/EditHistory.h"
+#include "LoopScenes.h"
 
 class GbaProcessor final : public juce::AudioProcessor, private juce::MidiKeyboardStateListener, private juce::Timer {
 public:
@@ -32,6 +35,9 @@ public:
     void getStateInformation(juce::MemoryBlock&) override;
     void setStateInformation(const void*,int) override;
     gba::Settings snapshot() const noexcept;
+    gba::Settings rawSnapshot() const noexcept;
+    PerformanceProfile performanceProfile() const noexcept {return PerformanceProfile::decode(performanceBits.load());}
+    void setPerformanceProfile(PerformanceProfile);
     void applyPreset(const GbaPreset&);
     void setEditorSkin(int);
     void setNewSkinOnLaunch(bool);
@@ -56,8 +62,21 @@ public:
     SoundFontManager romHacks;
     gba::loops::Player loopPlayer;
     LoopExport loopExport;
+    LoopScenes loopScenes;
     juce::Result importLoopMidi(const juce::File&);
     juce::Result shuffleLoopMidi(bool chordBlocks);
+    juce::Result editLoopNote(std::size_t,const gba::loops::Note&,std::uint64_t expectedRevision);
+    juce::Result deleteLoopNote(std::size_t,std::uint64_t expectedRevision);
+    juce::Result undoLoopMidi(bool redo=false);
+    bool canUndoLoopMidi() const;
+    bool canRedoLoopMidi() const;
+    void clearLoopMidiHistory();
+    juce::Result prepareLoopMidi();
+    juce::Result renderLoopWave(std::uint64_t signature);
+    LoopScene captureLoopScene() const;
+    juce::Result saveLoopScene(juce::String name,juce::String tags,juce::String replaceId={});
+    juce::Result loadLoopScene(juce::String id);
+    juce::String currentLoopSceneId() const;
     int randomLoop(int style,int root,int bars);
     void rememberLoop(int clip);
     int loopChoicesRemaining(int style) const;
@@ -82,6 +101,11 @@ private:
     std::uint64_t soundFontRevision=0;
     std::uint64_t loopRevision=0;
     gba::loops::Selection loopSelection;
+    gba::loops::EditHistory midiHistory;
+    juce::String activeLoopSceneId;
+    std::atomic<std::uint32_t> performanceBits{0};
+    std::atomic<std::uint64_t> performanceChanges{0};std::uint64_t shownPerformanceChanges=0;
+    juce::Result commitLoopMidi(gba::loops::EditableSequence,bool remember);
     void enqueue(Command) noexcept;
     void drainCommands() noexcept;
     void midi(const juce::MidiMessage&) noexcept;

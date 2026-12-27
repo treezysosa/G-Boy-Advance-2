@@ -11,6 +11,7 @@ int runLibraryTests();
 int runSoundFontTests();
 int runLoopIntegrationTests();
 int runMidiTransferTests();
+int runWorkflowTests();
 namespace {
 int checks=0;
 struct StateListener final : juce::AudioProcessorListener {
@@ -259,6 +260,7 @@ int main(int argc,char** argv) {
         checks+=runSoundFontTests();
         checks+=runLoopIntegrationTests();
         checks+=runMidiTransferTests();
+        checks+=runWorkflowTests();
         auto processor=std::make_unique<GbaProcessor>(root);auto& p=*processor;
         p.setRateAndBufferSizeDetails(48000,256);p.prepareToPlay(48000,256);
         check(p.getLatencySamples()==16,"Host latency does not match the oversampled effects path");
@@ -431,7 +433,7 @@ int main(int argc,char** argv) {
             editor->keyPressed(juce::KeyPress(juce::KeyPress::F1Key));check(button(*editor,"SAVE AS")==nullptr&&master->isEnabled(),"F1 did not return from browser to main controls");
             auto* select=button(*editor,"SELECT");select->onClick();check(button(*editor,"BACK / SELECT")!=nullptr,"SELECT did not open advanced editor");
             auto* synthTabs=dynamic_cast<juce::TabbedComponent*>(named(*editor,"Advanced tabs"));
-            check(synthTabs&&synthTabs->getNumTabs()==4&&!synthTabs->getTabNames().contains("SAMPLES"),"Sample playback controls remain in the editor");
+            check(synthTabs&&synthTabs->getNumTabs()==5&&!synthTabs->getTabNames().contains("SAMPLES"),"Sample playback controls remain in the editor");
             auto* skin=dynamic_cast<juce::ComboBox*>(named(*editor,"UI skin"));check(skin&&skin->getNumItems()==50,"Fifty-skin selector missing");
             auto* autoSkin=dynamic_cast<juce::ToggleButton*>(named(*editor,"New colour on load"));check(autoSkin!=nullptr,"Launch-colour preference is missing");
             autoSkin->setToggleState(false,juce::dontSendNotification);autoSkin->onClick();p.setEditorSkin(0);juce::MessageManager::getInstance()->runDispatchLoopUntil(60);

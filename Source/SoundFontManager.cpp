@@ -58,6 +58,12 @@ SoundFontManager::Display SoundFontManager::display() const{std::lock_guard lock
 juce::var SoundFontManager::saveState() const{
     std::lock_guard lock(mutex);return switchedOn.load()?reference():juce::var();
 }
+juce::Result SoundFontManager::offlineSnapshot(juce::var& ref,std::unique_ptr<gba::SoundFont>& playback) const {
+    std::lock_guard lock(mutex);ref=juce::var{};playback.reset();if(!switchedOn.load())return juce::Result::ok();
+    if(!current||summary.loading)return juce::Result::fail("Wait for the SoundFont to finish loading.");
+    std::string error;playback=current->synth.createPlaybackCopy(error);if(!playback)return juce::Result::fail(juce::String(error));
+    ref=reference();return juce::Result::ok();
+}
 void SoundFontManager::restore(const juce::var& data){
     if(data.isVoid()){useSoundFont(false);return;}
     const bool valid=validBankReference(data);

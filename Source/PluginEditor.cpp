@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "PerformancePanel.h"
 #include "PixelText.h"
 #include "ThemeArt.h"
 #include "LoopBrowser.h"
@@ -156,6 +157,7 @@ public:
         tabs.addTab("FILTER & ENVELOPES",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Cutoff,P::Resonance,P::FilterType,P::FilterEnv,P::FilterAttack,P::FilterDecay,P::FilterSustain,P::FilterRelease,P::Attack,P::Decay,P::Sustain,P::Release}),true);
         tabs.addTab("MODULATION & VOICES",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Lfo1Rate,P::Lfo1Depth,P::Lfo1Dest,P::Lfo2Rate,P::Lfo2Depth,P::Lfo2Dest,P::Vibrato,P::Tremolo,P::Glide,P::Voices,P::Mode,P::BendRange,P::Velocity}),true);
         tabs.addTab("EFFECTS & MACROS",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Reverb,P::ReverbSize,P::Delay,P::DelayTime,P::DelayFeedback,P::Chorus,P::Phaser,P::Flanger,P::Drive,P::Distortion,P::CrusherBits,P::CrusherRate,P::Wow,P::EqLow,P::EqHigh,P::Width,P::MacroA,P::MacroB,P::MacroC,P::MacroD}),true);
+        tabs.addTab("PERFORMANCE",uiColour(*this,0xff131c61),new PerformancePanel(p),true);
         setWantsKeyboardFocus(true);
     }
     void paint(juce::Graphics& g) override {panel(*this,g,getLocalBounds().toFloat(),14);caption(g,"ADVANCED SYNTHESIS",{20,12,float(getWidth()-210),28},22);}

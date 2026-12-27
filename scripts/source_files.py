@@ -5,6 +5,9 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Source/PerformanceProfile.h', 'Source/PerformancePanel.h', 'Source/MidiNoteEditor.h',
+    'Source/LoopScenes.h', 'Source/LoopScenes.cpp', 'Source/LoopScenesPanel.h', 'Source/loops/EditHistory.h',
+    'Tests/WorkflowTests.cpp', 'Tests/PerformanceProfileBenchmark.cpp', 'docs/RELEASE_0_23_0.md',
     'Source/loops/EditableSequence.h', 'Source/MidiImport.h', 'Source/LoopExport.h', 'Tests/MidiTransferTests.cpp', 'scripts/transcribe-poly-source.py', 'docs/RELEASE_0_22_0.md',
     'docs/RELEASE_0_21_2.md',
     'Source/loops/LoopSelection.h', 'Source/loops/loop-bank.json', 'scripts/compile-loop-bank.py', 'scripts/expand-loop-bank.py', 'scripts/check-loop-bank.py', 'scripts/compare-performance.py',
