@@ -96,7 +96,18 @@ Standalone SHA-256:
 
 Final packaging uses these exact native-tested payloads, checks PE x64 and both
 hashes, and refreshes the installed manuals without recompiling the instrument.
-The final packaging/lifecycle run is recorded after it finishes.
+The final [packaging/lifecycle run 52132481619](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52132481619) passed from
+packaging source `f218c1083571eaf3a3fe766cb8356ec276238395`. It confirmed the
+native-tested payload hashes and PE x64, installed the current manual/release
+notes, upgraded from 0.19.3, reinstalled, launched the standalone process, and
+uninstalled while preserving presets, banks, appearance, exports and scenes.
+
+Final setup SHA-256:
+`058458d2e6560f7552fa958206c94ca18a5e06ad1216a14b206e659199d115ca`
+
+Both installer and portable downloads were extracted locally, their ZIP CRCs
+checked, and their instrument payloads compared byte-for-byte with the full
+native-tested build. Final source-record changes affect documentation only.
 
 The existing offline preset review pack supports level-matched A/B, ratings and
 feedback import/export; SELECT → PERFORMANCE can open an extracted `Listen.html`.
