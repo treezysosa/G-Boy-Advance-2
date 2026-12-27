@@ -2,13 +2,33 @@
 
 > 0.23.1 adds **Detroit / Flint Bounce**: ten original phrases, with C minor / 150 BPM source timing and editable MIDI. There are now 155 selectable takes across 20 styles (160 retained records). [Release notes](RELEASE_0_23_1.md).
 
-> Current workflow: [0.23.0 controls](RELEASE_0_23_0.md). WAV is rendered only on request. MIDI drag/copy is independent. Existing notes can be edited with undo/redo, and complete loop scenes can be saved/search/favorited.
+> Earlier MIDI workflow: [0.23.0 controls](RELEASE_0_23_0.md). WAV is rendered only on request. MIDI drag/copy is independent. Existing notes can be edited with undo/redo, and complete loop scenes can be saved/search/favorited.
 
-# Loop Generator — 0.22.0
+# Loop Generator — 0.24.0
 
 Click the Loop Generator cartridge beside the volume knob, opposite ROM Hacks,
 or press F4. It opens a separate resizable window. Closing the window or plugin
 editor stops audition. The main keyboard continues to play the selected sound.
+
+## Compose new MIDI offline
+
+Choose **Offline composer** in the top mode selector. Pick a genre, scale,
+Melody + chords / Melody only / Chords only, density, complexity and swing.
+Press **GENERATE NEW**. Clicking a piano key creates a fresh composition in that
+tonic. Changing the bar selector in composer mode creates the full 4/8/16 bars
+in 4/4. Genre default chooses major/minor; eight explicit scales are available.
+Lock the displayed seed to reproduce the same request in this engine version.
+
+The composer creates new note data locally. It uses your selected synth preset
+or loaded SoundFont, needs no API/internet/model/GPU, and runs outside audio
+processing. Edit the result, undo/redo a generation including its key and length,
+save a scene, or use the existing MIDI/WAV export controls. Unlocked generation
+checks recent pitch/timing fingerprints; highly constrained settings have fewer
+variations. Musical usefulness and perceptual uniqueness still need listening.
+
+Choose **Source library** to browse the retained factory phrases. Importing a
+MIDI file returns to source/custom editing mode. Source playback can crop/repeat
+existing material; composer mode develops its requested length.
 
 ## Import and edit MIDI
 
@@ -52,8 +72,8 @@ playing. Press PLAY LOOP / STOP LOOP, STOP or Space to control audition.
 
 ## Transfer to a DAW
 
-WAV and MIDI files prepare on a low-priority worker using a snapshot of the
-selected notes, tempo, meter, instrument and settings. The status line shows
+MIDI prepares independently. PREPARE WAV requests a low-priority worker render
+using a snapshot of the selected notes, tempo, meter, instrument and settings. The status line shows
 preparation and readiness. Brief action messages clear after a few seconds.
 
 - Drag FL PLAYLIST / DRAG into the FL Studio Playlist to drop the rendered WAV.
@@ -105,11 +125,10 @@ note transcriptions are unchanged; the retained archive now has 160 records.
 Duplicate checks ignore velocity and pitch transposition and compare four- and
 eight-bar rhythm/pitch sequences. They do not establish perceptual uniqueness.
 
-This is a finite source bank. Four bars crops a factory source, eight plays it
-once and sixteen repeats it twice. Runtime selects, transposes, crops, repeats,
-retimes and plays existing notes. It does not compose unlimited new music or
-call a generation API. No source audio sample is installed; synth/SoundFont
-instruments supply the sound. Runtime works offline.
+Source library mode uses a finite bank: four bars crops a source, eight plays
+it once and sixteen repeats it. Offline composer is the separate mode for new
+note sequences. Both modes use the selected synth/SoundFont for audio and work
+offline; source audio recordings are not installed.
 
 ## Source and validation
 

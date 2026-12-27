@@ -215,6 +215,8 @@ Windows distributions support x64 only; use the x64 installer with a 64-bit DAW 
 
 ## Loop Generator
 
+Choose Offline composer for new local melodies/chords, or Source library for the retained takes. Press GENERATE NEW after choosing genre, scale and settings; the composer develops full 4/8/16-bar sequences in 4/4. Lock a seed to reproduce a request. Generation and composer controls save in projects/scenes; undo/redo includes playback key and length.
+
 Click the matching cartridge to the right of VOLUME, or press F4, for the separate Loop Generator browser. Choose a style, 4/8/16 bars and a piano key; RANDOM MELODY auditions an existing Sound-generated source take through the current preset or SoundFont. SAVE MIDI exports it for your DAW. The bank has 155 selectable existing source takes across 20 styles; four bars crops a take, and sixteen bars repeats an eight-bar take. Loop audition uses MIDI channel 16 and stops when its window closes. Project reload restores choices with playback stopped. [Full controls and limits](LOOP_GENERATOR.md).
 
 ## MIDI workflow and performance (0.23.0)

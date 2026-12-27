@@ -14,7 +14,7 @@ model, GPU, recording or source-loop lookup.
    minor.
 3. Choose Melody + chords, Melody only or Chords only. Set density, complexity
    and swing, then GENERATE NEW. Clicking a piano key composes in that tonic.
-   Changing bar length in composer mode creates the full requested length.
+   Changing bar length in composer mode creates the full requested length in 4/4.
 4. Pick any existing factory preset or currently loaded SoundFont. All notes
    stay editable; undo/redo restores the notes, playback key and region length.
 5. Use SCENES / FAVORITES to save notes, sound, key, tempo and composer controls.
@@ -24,7 +24,7 @@ model, GPU, recording or source-loop lookup.
 
 Unlocked generation uses a fresh 64-bit seed and checks recent pitch/timing
 fingerprints while avoiding an immediate repeat. Lock the displayed 16-character
-seed to reproduce the same key, genre, scale, length and controls. Very constrained
+seed to reproduce the same key, genre, scale, length, controls and engine version. Very constrained
 chord-only settings have fewer variations, so the recent window can relax.
 A finite computer cannot guarantee that every result is unique forever, musically
 useful or perceptually distinct. There is no fixed 155-loop ceiling in this mode.

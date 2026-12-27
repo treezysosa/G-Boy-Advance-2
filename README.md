@@ -9,7 +9,7 @@
 0.22.0 adds supplied MIDI import/drop, existing-note/chord-block shuffles, loop instrument selection and background WAV/MIDI handoff. Drag FL PLAYLIST into a DAW Playlist for audio; hold Alt/Option for MIDI, or drag MIDI TO INSTRUMENT onto a Piano Roll. COPY MIDI FILE copies a file on Windows. Eight new Sound-created polyphonic takes bring the bank to 145 selectable sources across 19 styles. [0.22.0 controls and validation](docs/RELEASE_0_22_0.md).
 
 
-Random cycles through 155 selectable source takes and retains its history in projects. Five older near-duplicates remain compatible with saved projects, giving 160 retained transcriptions. MIDI editing rearranges supplied notes; it does not add an unlimited composition engine. Runtime remains offline. [Controls and limits](docs/LOOP_GENERATOR.md).
+Source library mode cycles through 155 selectable source takes and retains its history in projects. Five older near-duplicates remain compatible with saved projects, giving 160 retained transcriptions. MIDI editing reshapes existing notes; Offline composer creates new note sequences on demand. Runtime remains offline. [Controls and limits](docs/LOOP_GENERATOR.md).
 
 Windows releases now target **64-bit x64 only**. The 32-bit installer, portable download, build options and Windows CI jobs have been retired at the owner's request. All 654 factory sounds, 50 skins and parameter/program identities are preserved; 0.23.0 expands the MIDI workflow and adds optional performance budgets. [x64-only distribution record](docs/WINDOWS_X64_ONLY.md).
 

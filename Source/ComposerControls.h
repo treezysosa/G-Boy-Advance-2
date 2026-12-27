@@ -15,6 +15,7 @@ public:
         locked.setName("Lock composer seed");locked.setButtonText("LOCK");locked.onClick=[this]{applySeed();};scales.onChange=[this]{apply();};parts.onChange=[this]{apply();};
         density.setTooltip("Rhythmic activity; genre and phrase development also shape the result.");complexity.setTooltip("Motif changes, pitch motion and richer voicings. Notes remain in the selected scale.");swing.setTooltip("Delay offbeat eighth-note positions. Changes apply on Generate.");sync();
     }
+    ~ComposerControls() override {seed.onFocusLost=nullptr;seed.onReturnKey=nullptr;message={};}
     void resized() override {
         const int w=getWidth();title.setBounds(0,0,w,18);scales.setBounds(0,22,w,24);parts.setBounds(0,51,w,24);
         juce::Slider* sliders[]{&density,&complexity,&swing};juce::Label* labels[]{&densityLabel,&complexityLabel,&swingLabel};for(int i=0;i<3;++i){labels[i]->setBounds(0,81+i*33,w,12);sliders[i]->setBounds(0,94+i*33,w,19);}
