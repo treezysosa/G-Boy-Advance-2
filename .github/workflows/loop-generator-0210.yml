@@ -1,7 +1,7 @@
 name: Windows 32-bit Loop Generator
 on:
   push:
-    branches: ['feature/loop-generator-0210', 'feature/loop-variety-cpu-0211', 'feature/ohio-loop-bank-0212']
+    branches: ['feature/loop-generator-0210', 'feature/loop-variety-cpu-0211', 'feature/ohio-loop-bank-0212', 'feature/midi-editor-0220']
   workflow_dispatch:
 permissions:
   contents: read

@@ -21,7 +21,8 @@
     "Soul",
     "70s Soul",
     "Boom Bap",
-    "Ohio / Midwest Bounce"
+    "Ohio / Midwest Bounce",
+    "Complex Keys & Chords"
   ],
   "clips": [
     {
@@ -1443,6 +1444,110 @@
       "notes": 11,
       "diatonicDurationRatio": 1.0,
       "transcriptionSha256": "a048bac2c1ebea8c8551db6b160cae32857d9c45d886369a6d47e7d6475caedf"
+    },
+    {
+      "id": "complex-keys-chords-a",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 0,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 65,
+      "maximumObservedPolyphony": 8,
+      "transcriptionSha256": "285e0bff2f64fe6fc39f7947a8cff189bcb399490d41f1614a6d8b1b33b908cf",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-b",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 16,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 81,
+      "maximumObservedPolyphony": 8,
+      "transcriptionSha256": "12af79b4277410a8ae237cccb7ffe9c80299b3c092a30d1a9068a97522811e12",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-c",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 32,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 80,
+      "maximumObservedPolyphony": 8,
+      "transcriptionSha256": "ddfebb71181509c768d13b3becbca14cb839ffb65c8cbdda2619314e61aa923c",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-d",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 48,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 58,
+      "maximumObservedPolyphony": 6,
+      "transcriptionSha256": "c89be2882982a56f59123002178dc49344d95cf8f5e9829e71a5c1001747b682",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-e",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 64,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 58,
+      "maximumObservedPolyphony": 7,
+      "transcriptionSha256": "be31cdf118a4facde80d9153d2b0a5125e51216303a672141acac2189ff1c033",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-f",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 80,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 74,
+      "maximumObservedPolyphony": 9,
+      "transcriptionSha256": "5f249fd9a76e6f0f6d65514a67f1f6fabcc5f03570ce2fe773817ec0f5010217",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-g",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 96,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 71,
+      "maximumObservedPolyphony": 7,
+      "transcriptionSha256": "f048b63ebb3d1a70f5dc50fb3088c6e90d4cfa0e4ad20887d0dd0a229bb8ccd2",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "complex-keys-chords-h",
+      "sourceSha256": "9db45fd78647b2652d4933214c36fe37eed96ae642b96d50b0c39bfde519d9a9",
+      "sourceStartSeconds": 112,
+      "sourceDurationSeconds": 16,
+      "sourceTempo": 120,
+      "notes": 64,
+      "maximumObservedPolyphony": 7,
+      "transcriptionSha256": "28fc9806b9e085fc196e4643e456e99689776baf0dbf3858dc390ca72c4f32fd",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1483,7 +1588,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 137,
+  "selectableTakes": 145,
   "duplicateAudit": {
     "ignores": [
       "velocity",

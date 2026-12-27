@@ -5,6 +5,7 @@
 #include "SoundFontManager.h"
 #include "loops/LoopPlayer.h"
 #include "loops/LoopSelection.h"
+#include "LoopExport.h"
 
 class GbaProcessor final : public juce::AudioProcessor, private juce::MidiKeyboardStateListener, private juce::Timer {
 public:
@@ -54,6 +55,9 @@ public:
     PresetManager presets;
     SoundFontManager romHacks;
     gba::loops::Player loopPlayer;
+    LoopExport loopExport;
+    juce::Result importLoopMidi(const juce::File&);
+    juce::Result shuffleLoopMidi(bool chordBlocks);
     int randomLoop(int style,int root,int bars);
     void rememberLoop(int clip);
     int loopChoicesRemaining(int style) const;

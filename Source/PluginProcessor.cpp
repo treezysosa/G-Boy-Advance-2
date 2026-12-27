@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "MidiImport.h"
 #include "UiSkins.h"
 #include "PluginEditor.h"
 #include "FactoryData.h"
@@ -61,7 +62,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout GbaProcessor::createLayout()
 }
 GbaProcessor::GbaProcessor(juce::File dataRoot)
     : AudioProcessor(BusesProperties().withOutput("Stereo output",juce::AudioChannelSet::stereo(),true)),
-      state(*this,nullptr,"GBA2_STATE",createLayout()),presets(*this,dataRoot),romHacks(presets.userFolder().getParentDirectory()),engine(std::make_unique<gba::SynthEngine>()) {
+      state(*this,nullptr,"GBA2_STATE",createLayout()),presets(*this,dataRoot),romHacks(presets.userFolder().getParentDirectory()),loopExport(presets.userFolder().getParentDirectory()),engine(std::make_unique<gba::SynthEngine>()) {
     for(std::size_t i=0;i<raw.size();++i) raw[i]=state.getRawParameterValue(juce::String(gba::specs[i].id.data()));
     setLatencySamples(gba::SynthEngine::latencySamples);
     keyboard.addListener(this);presets.restoreDefault(false);romHacks.armStartupRecall();loopRevision=loopPlayer.changeRevision();startTimerHz(20);
@@ -144,13 +145,14 @@ void GbaProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffe
     auto* left=buffer.getWritePointer(0);auto* right=buffer.getWritePointer(1);
     const auto render=[&](int begin,int count){if(soundFontMode){if(sf)sf->render(left+begin,right+begin,count);}else engine->render(left+begin,right+begin,count);};
     double hostTempo=0;
-    if(loopPlayer.playing()&&loopPlayer.followsTempo())if(auto* head=getPlayHead())if(const auto position=head->getPosition())if(const auto bpm=position->getBpm())hostTempo=*bpm;
+    if(loopPlayer.followsTempo())if(auto* head=getPlayHead())if(const auto position=head->getPosition())if(const auto bpm=position->getBpm())hostTempo=*bpm;
     const auto& loop=loopPlayer.process(total,hostTempo);int nextLoop=0;
     const auto playLoopUntil=[&](int end){
         while(nextLoop<loop.count&&loop.events[std::size_t(nextLoop)].sample<=end){
             const auto e=loop.events[std::size_t(nextLoop++)];const int at=juce::jlimit(offset,total,e.sample);
             render(offset,at-offset);offset=at;
-            if(e.on)midi(juce::MidiMessage::noteOn(gba::loops::Player::channel,int(e.key),e.velocity));
+            if(e.allOff)midi(juce::MidiMessage::controllerEvent(gba::loops::Player::channel,123,0));
+            else if(e.on)midi(juce::MidiMessage::noteOn(gba::loops::Player::channel,int(e.key),e.velocity));
             else midi(juce::MidiMessage::noteOff(gba::loops::Player::channel,int(e.key)));
         }
     };
@@ -235,6 +237,21 @@ void GbaProcessor::initializeEditorAppearance() {
     editorAppearanceInitialized=true;
 }
 void GbaProcessor::renameCurrentPreset(const juce::String& name) {const juce::ScopedLock lock(metadataLock);activePresetName=name;}
+juce::Result GbaProcessor::importLoopMidi(const juce::File& file) {
+    gba::loops::EditableSequence sequence;auto result=readSuppliedMidi(file,sequence);if(result.failed())return result;
+    const juce::ScopedLock lock(metadataLock);const int root=sequence.root;const double bpm=sequence.sourceTempo;const int bar=sequence.barTicks();const int bars=sequence.lengthTicks<=bar*4?4:sequence.lengthTicks<=bar*8?8:16;
+    if(!loopPlayer.setCustom(std::move(sequence)))return juce::Result::fail("Could not prepare MIDI source.");
+    loopPlayer.play(false);loopPlayer.selectCustom(root,bars);loopPlayer.setTempo(bpm);return juce::Result::ok();
+}
+juce::Result GbaProcessor::shuffleLoopMidi(bool chordBlocks) {
+    const juce::ScopedLock lock(metadataLock);auto source=loopPlayer.selectedSnapshot();const auto recipe=loopPlayer.recipe();
+    const auto random=[](std::uint64_t bound){return std::uint64_t(juce::Random::getSystemRandom().nextInt64())%bound;};
+    bool varied=false;for(const auto& n:source.notes)if(n.key!=source.notes.front().key){varied=true;break;}
+    if(!varied&&!chordBlocks)return juce::Result::fail("All supplied pitches are identical; no different pitches can be shuffled.");
+    if(chordBlocks? !source.shuffleChordBlocks(random):!source.shufflePitches(random))return juce::Result::fail("Could not edit this MIDI source.");
+    if(!juce::String(source.name).endsWith(" (edited)"))source.name=juce::String(source.name).substring(0,150).toStdString()+" (edited)";
+    if(!loopPlayer.setCustom(std::move(source)))return juce::Result::fail("Could not publish edited MIDI.");loopPlayer.selectCustom(recipe.root,recipe.bars);return juce::Result::ok();
+}
 int GbaProcessor::randomLoop(int style,int root,int bars) {
     const juce::ScopedLock lock(metadataLock);
     const int clip=loopSelection.choose(style,loopPlayer.recipe().clip,std::uint64_t(juce::Random::getSystemRandom().nextInt64()));
@@ -250,7 +267,8 @@ void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
     copy.removeProperty("sampleData",nullptr);
     if(auto old=copy.getChildWithName("GBA2_LOOP");old.isValid())copy.removeChild(old,nullptr);
     const auto recipe=loopPlayer.recipe();juce::ValueTree loop("GBA2_LOOP");
-    loop.setProperty("version",2,nullptr);loop.setProperty("clip",juce::String(gba::loops::clips[std::size_t(recipe.clip)].id.data()),nullptr);
+    loop.setProperty("version",3,nullptr);loop.setProperty("clip",juce::String(gba::loops::clips[std::size_t(recipe.clip)].id.data()),nullptr);
+    loop.setProperty("importedActive",recipe.imported,nullptr);if(auto custom=loopPlayer.customSnapshot())loop.addChild(editableMidiState(*custom),-1,nullptr);
     for(std::size_t scope=0;scope<gba::loops::Selection::scopeCount;++scope){
         juce::StringArray ids;for(std::size_t i=0;i<gba::loops::clips.size();++i)if(loopSelection.used[scope][i])ids.add(juce::String(gba::loops::clips[i].id.data()));
         juce::ValueTree history("RANDOM_HISTORY");history.setProperty("style",int(scope)-1,nullptr);history.setProperty("used",ids.joinIntoString(","),nullptr);loop.addChild(history,-1,nullptr);
@@ -278,6 +296,7 @@ void GbaProcessor::setStateInformation(const void* data,int bytes) {
         }
     }
     juce::var rom;if(restored.hasProperty("romHacks")&&juce::JSON::parse(restored.getProperty("romHacks").toString(),rom).failed())return;
+    gba::loops::EditableSequence imported;const auto midiSource=restored.getChildWithName("GBA2_LOOP").getChildWithName("MIDI_SOURCE");if(midiSource.isValid()&&!readEditableMidiState(midiSource,imported))return;
     const juce::ScopedLock lock(metadataLock);
     romHacks.restore(rom);romHacks.waitUntilIdle(30000);
     loopPlayer.play(false);
@@ -290,7 +309,9 @@ void GbaProcessor::setStateInformation(const void* data,int bytes) {
     }
     const auto clipId=loop.getProperty("clip").toString();
     for(std::size_t i=0;i<gba::loops::clips.size();++i)if(clipId==gba::loops::clips[i].id.data())loopClip=int(i);
-    loopPlayer.select(loopClip,int(loop.getProperty("root",0)),int(loop.getProperty("bars",4)));
+    loopPlayer.clearCustom();if(midiSource.isValid())loopPlayer.setCustom(std::move(imported));
+    if(bool(loop.getProperty("importedActive",false))&&midiSource.isValid())loopPlayer.selectCustom(int(loop.getProperty("root",0)),int(loop.getProperty("bars",4)));
+    else loopPlayer.select(loopClip,int(loop.getProperty("root",0)),int(loop.getProperty("bars",4)));
     loopPlayer.setTempo(double(loop.getProperty("tempo",120)));loopPlayer.setFollowTempo(bool(loop.getProperty("followTempo",true)));
     removedSamplePlayback=removed;
     pendingProgram.store(-1);state.replaceState(restored);

@@ -6,6 +6,7 @@
 #include <tuple>
 #include <vector>
 #include <limits>
+#include <thread>
 extern std::atomic<bool> trackAllocations;
 extern std::atomic<int> allocations;
 
@@ -56,6 +57,18 @@ int main(){try {
         }
         Selection resumed=picker;for(int i=0;i<size*2;++i){rng=rng*6364136223846793005ULL+1;check(picker.choose(family,current,rng)==resumed.choose(family,current,rng),"Selection history did not survive copying/restoration");}
     }
+    // Edit and publish existing source material without audio-thread allocation.
+    auto edit=copyFactorySequence(clips[0]);const auto prior=edit.notes;
+    std::uint64_t editSeed=73;auto nextIndex=[&](std::uint64_t bound){editSeed=editSeed*6364136223846793005ULL+1;return editSeed%bound;};
+    check(edit.shufflePitches(nextIndex),"Existing-pitch edit failed");std::multiset<int> originalKeys,editedKeys;
+    for(const auto& n:prior)originalKeys.insert(n.key);for(const auto& n:edit.notes)editedKeys.insert(n.key);check(originalKeys==editedKeys,"Pitch edit invented or removed notes");
+    for(std::size_t i=0;i<prior.size();++i)check(prior[i].tick==edit.notes[i].tick&&prior[i].duration==edit.notes[i].duration&&prior[i].velocity==edit.notes[i].velocity,"Pitch shuffle changed source timing/dynamics");
+    check(edit.shuffleChordBlocks(nextIndex),"Existing block edit failed");
+    Player edited;check(edited.setCustom(edit),"Editable source publication failed");edited.selectCustom(edit.root,8);edited.prepare(48000);edited.play(true);
+    int customOns=0;allocations=0;trackAllocations=true;for(int i=0;i<1000;++i){const auto& b=edited.process(257,120);for(int j=0;j<b.count;++j)if(b.events[std::size_t(j)].on)++customOns;}trackAllocations=false;
+    check(customOns>0&&allocations==0,"Imported playback is silent or allocated on audio");edited.play(false);const auto& release=edited.process(64);bool panic=false;for(int i=0;i<release.count;++i)panic|=release.events[std::size_t(i)].allOff;check(panic,"Stopping supplied MIDI did not clear overlapping same-key holds");
+    std::atomic<bool> publishing{true};std::thread publisher([&]{for(int i=0;i<2000;++i){auto s=edit;s.name="Existing source edit "+std::to_string(i);edited.setCustom(std::move(s));}publishing=false;});
+    edited.play(true);while(publishing.load())edited.process(64,120);publisher.join();check(edited.customSnapshot()!=nullptr,"Concurrent source replacement lost its owner");
     Player p;p.prepare(48000);p.play(true);std::set<int> held;
     for(int n=0;n<10000&&held.empty();++n){const auto& out=p.process(64);for(int i=0;i<out.count;++i){const auto e=out.events[std::size_t(i)];if(e.on)held.insert(e.key);else held.erase(e.key);}}
     check(!held.empty(),"Source preview never played a note");p.play(false);const auto& stop=p.process(64);for(int i=0;i<stop.count;++i){const auto e=stop.events[std::size_t(i)];check(!e.on&&e.sample==0,"Stopping injected a new note");held.erase(e.key);}check(held.empty(),"Stop stranded a loop note");

@@ -1,4 +1,7 @@
-# G BOY ADVANCE 2 — 0.21.2
+# G BOY ADVANCE 2 — 0.22.0
+
+0.22.0 adds supplied MIDI import/drop, existing-note/chord-block shuffles, loop instrument selection and background WAV/MIDI handoff. Drag FL PLAYLIST into a DAW Playlist for audio; hold Alt/Option for MIDI, or drag MIDI TO INSTRUMENT onto a Piano Roll. COPY MIDI FILE copies a file on Windows. Eight new Sound-created polyphonic takes bring the bank to 145 selectable sources across 19 styles. [0.22.0 controls and validation](docs/RELEASE_0_22_0.md).
+
 
 0.21.2 adds eight original Ohio / Midwest Bounce melody takes to the Loop Generator, bringing it to 137 selectable takes across 18 styles. Their Sound-generated sources use sparse syncopated piano hooks and contrasting darker and spacious phrases at 150 BPM. Runtime uses the selected synth/SoundFont sound and DAW/manual tempo. [0.21.2 build record](docs/RELEASE_0_21_2.md).
 

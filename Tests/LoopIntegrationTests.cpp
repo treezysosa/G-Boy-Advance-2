@@ -69,7 +69,20 @@ int runLoopIntegrationTests(){
         juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),point,juce::ModifierKeys::leftButtonModifier,1,0,0,0,0,keys,keys,now,point,now,1,false);
         keys->mouseDown(event);keys->mouseUp(event);ensure(p->loopPlayer.recipe().root==6&&p->loopPlayer.playing(),"Piano key did not select F sharp and audition the melody");
 #endif
-        picture(*content,"Loop-Generator-0212.png");picture(*editor,"Loop-Cartridges-0212.png");
+        auto* drop=dynamic_cast<juce::FileDragAndDropTarget*>(content);ensure(drop!=nullptr,"MIDI drop target missing");
+        juce::MemoryBlock supplied;ensure(writeExistingLoopMidi({int(gba::loops::clips.size())-1,0,8},120,supplied),"Supplied source MIDI preparation failed");const auto dropped=folder.getChildFile("Supplied chords.mid");ensure(dropped.replaceWithData(supplied.getData(),supplied.getSize()),"Supplied MIDI write failed");
+        ensure(drop->isInterestedInFileDrag({dropped.getFullPathName()}),"MIDI drag target rejected .mid");drop->filesDropped({dropped.getFullPathName()},300,160);ensure(p->loopPlayer.recipe().imported&&p->loopPlayer.customSnapshot()!=nullptr,"Dropping MIDI did not select editable source");
+        auto* shuffle=button(*content,"SHUFFLE NOTES");ensure(shuffle!=nullptr,"Shuffle Notes control missing");const auto importedKeys=p->loopPlayer.customSnapshot();shuffle->onClick();const auto movedKeys=p->loopPlayer.customSnapshot();std::multiset<int> aKeys,bKeys;for(const auto& n:importedKeys->notes)aKeys.insert(n.key);for(const auto& n:movedKeys->notes)bKeys.insert(n.key);ensure(aKeys==bKeys,"UI shuffle inserted new pitches");
+        const auto limit=juce::Time::getMillisecondCounterHiRes()+30000;while(!p->loopExport.view().ready&&juce::Time::getMillisecondCounterHiRes()<limit)juce::MessageManager::getInstance()->runDispatchLoopUntil(25);
+        const auto transfer=p->loopExport.view();ensure(transfer.ready&&transfer.wav.existsAsFile()&&transfer.midi.existsAsFile(),"UI background transfer never became ready");
+        ensure(button(*content,"FL PLAYLIST / DRAG")&&button(*content,"MIDI TO INSTRUMENT"),"WAV/MIDI drag controls missing");
+#if JUCE_WINDOWS
+        ensure(LoopExport::copyMidiFile(transfer.midi,popup->getPeer()->getNativeHandle()),"Windows MIDI file clipboard copy failed");
+        ensure(OpenClipboard(static_cast<HWND>(popup->getPeer()->getNativeHandle()))!=FALSE,"Could not inspect MIDI clipboard");const auto data=GetClipboardData(CF_HDROP);ensure(data!=nullptr,"Clipboard does not contain a MIDI file list");wchar_t copied[32768]{};const auto length=DragQueryFileW(static_cast<HDROP>(data),0,copied,32768);CloseClipboard();ensure(length>0&&juce::File(juce::String(copied))==transfer.midi,"Clipboard path does not match exported MIDI");
+#endif
+        auto* instrument=dynamic_cast<juce::ComboBox*>(named(*content,"Loop instrument"));ensure(instrument&&instrument->getNumItems()>=654,"Loop instrument selector is missing presets");
+        instrument->setSelectedId(2,juce::sendNotificationSync);ensure(p->romHacks.enabled()&&p->romHacks.view().selected==1,"Loop instrument selector did not choose loaded SoundFont");instrument->setSelectedId(100000,juce::sendNotificationSync);ensure(!p->romHacks.enabled(),"Loop instrument selector did not switch back to synth");
+        picture(*content,"Loop-Generator-0220.png");picture(*editor,"Loop-Cartridges-0220.png");
         for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
         popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&!popup->isVisible(),"Closing the loop browser left hidden playback running");loop->onClick();ensure(window()==popup&&popup->isVisible(),"Reopening created a duplicate loop browser");
         const int beforeClose=p->loopChoicesRemaining(style->getSelectedId()-2);popup->closeButtonPressed();loop->onClick();ensure(p->loopChoicesRemaining(style->getSelectedId()-2)==beforeClose,"Closing the loop window reset its shuffle history");

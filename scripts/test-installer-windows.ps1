@@ -47,6 +47,11 @@ $libraryPreferences=Join-Path (Split-Path $bank -Parent) 'soundfont-library.json
 $createdLibraryPreferences=-not (Test-Path -LiteralPath $libraryPreferences)
 if($createdLibraryPreferences) { [IO.File]::WriteAllText($libraryPreferences,'{"format":"gba2.soundfont-library","version":1,"rememberLast":false}') }
 $libraryPreferencesHash=(Get-FileHash -LiteralPath $libraryPreferences -Algorithm SHA256).Hash
+$loopExportFolder=Join-Path (Split-Path $bank -Parent) 'Loop Exports'
+New-Item -ItemType Directory -Force $loopExportFolder | Out-Null
+$loopExportSentinel=Join-Path $loopExportFolder ('installer-test-'+[guid]::NewGuid().ToString()+'.mid')
+[IO.File]::WriteAllBytes($loopExportSentinel,[byte[]](77,84,104,100,0,0,0,6))
+$loopExportHash=(Get-FileHash -LiteralPath $loopExportSentinel -Algorithm SHA256).Hash
 $report=[System.Collections.Generic.List[string]]::new()
 function Run-Setup([string]$Exe,[string[]]$SetupArguments) {
     $p=Start-Process -FilePath $Exe -ArgumentList $SetupArguments -Wait -PassThru
@@ -111,6 +116,7 @@ try {
         if($standalone.HasExited) { throw 'Installed standalone exited during launch smoke test.' }
         $report.Add('PASS installed standalone process survived 3-second launch smoke test (audio device untested)')
     } finally {
+    if(Test-Path -LiteralPath $loopExportSentinel){Remove-Item -LiteralPath $loopExportSentinel -Force}
         if(-not $standalone.HasExited) { Stop-Process -Id $standalone.Id -Force }
     }
     # Opening the standalone may legitimately update lastSkin. Uninstall must
@@ -128,6 +134,8 @@ if ((Test-Path -LiteralPath $vst) -or (Test-Path -LiteralPath (Join-Path $app 'G
     if ((Get-FileHash -LiteralPath $sfSentinel).Hash -ne $sfSentinelHash) { throw 'Uninstall changed the SoundFont cache.' }
     if ((Get-FileHash -LiteralPath $appearance).Hash -ne $appearanceHash) { throw 'Uninstall changed launch appearance history.' }
     if ((Get-FileHash -LiteralPath $libraryBank).Hash -ne $libraryBankHash -or (Get-FileHash -LiteralPath $libraryPreferences).Hash -ne $libraryPreferencesHash) { throw 'Uninstall changed the default SoundFont folder or library preferences.' }
+    if((Get-FileHash -LiteralPath $loopExportSentinel).Hash -ne $loopExportHash){throw 'Uninstall changed DAW-referenced loop exports.'}
+    $report.Add('PASS persistent Loop Exports preserved')
     $report.Add('PASS silent uninstall: product binaries/registry removed, old sample preset, personal audio, SoundFont cache preserved; launch appearance history preserved; default SoundFont library and preferences preserved')
 } finally {
     if($installed -and (Test-Path -LiteralPath (Join-Path $app 'unins000.exe'))) {
