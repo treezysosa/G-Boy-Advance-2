@@ -1,0 +1,83 @@
+name: Package tested workflow release x64
+on:
+  push:
+    branches: ['release/midi-workflow-0230']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runtime matches the tested source
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin 4d7934a2e6fb065000759d28c60fbb20df95f32b
+          if($LASTEXITCODE -ne 0){throw 'Tested runtime fetch failed.'}
+          git diff --exit-code 4d7934a2e6fb065000759d28c60fbb20df95f32b -- Source Tests CMakeLists.txt Presets
+          if($LASTEXITCODE -ne 0){throw 'Runtime differs from the native-tested candidate.'}
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Source package verification failed.'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          run-id: 52130130270
+          github-token: ${{ github.token }}
+          path: build/tested-portable
+      - name: Stage the exact tested binaries
+        shell: pwsh
+        run: |
+          $source='build/tested-portable';$target='build/GBoyAdvance2_artefacts/Release'
+          New-Item -ItemType Directory -Force "$target/VST3","$target/Standalone" | Out-Null
+          Copy-Item -Recurse -LiteralPath "$source/G Boy Advance 2.vst3" -Destination "$target/VST3"
+          Copy-Item -LiteralPath "$source/G Boy Advance 2.exe" -Destination "$target/Standalone"
+          $vst="$target/VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3"
+          $exe="$target/Standalone/G Boy Advance 2.exe"
+          $expected=@{
+            $vst='D0527F183C8D4139ABD8A23E50440C913D728472ECACAD2146E558060219E4E5'
+            $exe='3F5FECECA9B3003CA195A6FA2E82C358D00A2C24600F918E45EB2188D9D8FBA3'
+          }
+          $report=@()
+          foreach($file in @($vst,$exe)) {
+            $bytes=[IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $file))
+            $pe=[BitConverter]::ToInt32($bytes,60)
+            if([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664){throw 'Payload is not x64.'}
+            $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            if($hash -ne $expected[$file]){throw 'Payload hash differs from the tested native build.'}
+            $report += ($hash+'  '+$file)
+          }
+          $report | Set-Content build/tested-payload-sha256.txt
+          $report | Write-Host
+      - name: Package with current manuals
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 43254175776
+          github-token: ${{ github.token }}
+          path: build/previous-installer
+      - name: Validate final installer lifecycle and retained scenes
+        shell: pwsh
+        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          path: dist/G-Boy-Advance-2-Setup-x64.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          path: dist/G Boy Advance 2-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Workflow-release-validation
+          path: |
+            build/validation-logs/**
+            build/tested-payload-sha256.txt
+            dist/G-Boy-Advance-2-Source.zip

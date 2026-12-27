@@ -1,6 +1,6 @@
 # G BOY ADVANCE 2 — 0.23.0
 
-0.23.0 adds on-demand WAV rendering with independent MIDI handoff, an editable piano roll with undo/redo, searchable favorite loop scenes and optional 8/12-voice Older PC profiles. SoundFont exports reuse decoded bank data. [Controls and current validation](docs/RELEASE_0_23_0.md).
+0.23.0 adds on-demand WAV rendering with independent MIDI handoff, an editable piano roll with undo/redo, searchable favorite loop scenes and optional 8/12-voice Older PC profiles. SoundFont exports reuse decoded bank data. [Controls and current validation](docs/RELEASE_0_23_0.md). Windows x64: all 13 suites, pluginval 10, Steinberg 47 and the installer lifecycle passed; Original-profile comparison audio is bit-identical. Optional 8-voice/light-effects budgets measured roughly 60–65% lower callback cost in dense 24-note test chords; results vary and these settings change the sound.
 
 0.22.0 adds supplied MIDI import/drop, existing-note/chord-block shuffles, loop instrument selection and background WAV/MIDI handoff. Drag FL PLAYLIST into a DAW Playlist for audio; hold Alt/Option for MIDI, or drag MIDI TO INSTRUMENT onto a Piano Roll. COPY MIDI FILE copies a file on Windows. Eight new Sound-created polyphonic takes bring the bank to 145 selectable sources across 19 styles. [0.22.0 controls and validation](docs/RELEASE_0_22_0.md).
 

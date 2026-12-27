@@ -48,7 +48,7 @@ Macro knobs are parameter proxies: reassigning one binds it to a different exist
 
 Vocal patches combine harmonic excitation, unvoiced noise, three interpolated vowel resonances, breath, detuned choir excitation, vibrato, and optional syllabic motion. They sing synthesized vowel-like timbres at the MIDI pitch. They do not speak words, reproduce languages, or imitate performers. Style names describe broad production textures.
 
-Retro sounds are original oscillators and mathematical patches. There are no game ROMs, ripped sounds, sample banks, recorded vocals, sample loading, or network services.
+Retro sounds are original oscillators and mathematical patches. These built-in retro sounds use no game ROMs, ripped sounds, recorded vocals or external banks. Optional user SoundFonts are loaded separately through ROM Hacks; runtime uses no network service.
 
 ## Projects and troubleshooting
 
@@ -133,7 +133,7 @@ Shared master volume, filter, minimum attack, glide, vibrato, bend/sustain and e
 
 ## Regional hip-hop bank (0.14.0)
 
-Press START and select Hip-Hop - Detroit, Hip-Hop - West Coast or Hip-Hop - Florida. Detroit contains 60 built-in synthesis presets, including 30 piano-tagged sounds; West Coast and Florida each contain 40. Search combines region and instrument tags: try Detroit piano, West Coast bass, Florida bell or vox. A previews the selected sound; the piano and MIDI play it normally. The original regional designs have Afterglow alternates that change active synthesis/envelope controls; the twenty additional Detroit pianos are individual designs. No SoundFont import or external sound bank is required.
+Press START and select Detroit, West Coast or Florida. Detroit contains 60 built-in synthesis presets, including 30 piano-tagged sounds; West Coast and Florida each contain 40. Search combines region and instrument tags: try Detroit piano, West Coast bass, Florida bell or vox. A previews the selected sound; the piano and MIDI play it normally. The original regional designs have Afterglow alternates that change active synthesis/envelope controls; the twenty additional Detroit pianos are individual designs. No SoundFont import or external sound bank is required.
 
 Detroit emphasizes offbeat keys, icy bells, short plucks, dark layers and vowel stabs. West Coast adds warm electric-style keys, elastic bass and whistle-like leads. Florida adds club plucks, dark chimes, sustained oscillator bass and airy formants. These are original broad production-inspired patches; vox are synthesized melodic vowels, without recorded artists or phrases.
 
@@ -207,8 +207,18 @@ Choose a fixed appearance with NEW COLOUR ON LOAD disabled, or leave it enabled 
 
 ## Windows 32-bit and Mac builds (0.20.0)
 
-Use the Windows x86 installer with a 32-bit DAW; it installs to the 32-bit Common Files VST3 location and has a separate uninstaller from x64. Both Windows architectures share user preset/SoundFont data. The Mac universal installer contains Intel and Apple Silicon VST3, AU and standalone bundles, with a deployment target of macOS 11. The Mac user library is normally `~/Library/Application Support/Treezy Audio/G Boy Advance 2`; Presets, SoundFonts and SoundFont Library remain separate subfolders. Existing Windows paths to external SF2 files need importing/relinking on Mac. Mac bundles are ad-hoc signed and have not been Developer ID notarized. [Installation and exact validation limits](PLATFORMS_0_20_0.md).
+Windows distributions support x64 only; use the x64 installer with a 64-bit DAW such as FL64.exe. The retired 32-bit edition is not included. The existing Mac source targets Intel and Apple Silicon VST3, AU and standalone bundles, with a deployment target of macOS 11; native Mac builds remain unverified. The Mac user library is normally `~/Library/Application Support/Treezy Audio/G Boy Advance 2`; Presets, SoundFonts and SoundFont Library remain separate subfolders. Existing Windows paths to external SF2 files need importing/relinking on Mac. The Mac packaging script uses ad-hoc signing; Developer ID signing and notarization remain pending. [Installation and exact validation limits](PLATFORMS_0_20_0.md).
 
 ## Loop Generator
 
-Click the matching cartridge to the right of VOLUME, or press F4, for the separate Loop Generator browser. Choose a style, 4/8/16 bars and a piano key; RANDOM MELODY auditions an existing Sound-generated source take through the current preset or SoundFont. SAVE MIDI exports it for your DAW. The bank has two eight-bar takes per style; four bars crops a take, and sixteen bars repeats it. Loop audition uses MIDI channel 16 and stops when its window closes. Project reload restores choices with playback stopped. [Full controls and limits](LOOP_GENERATOR.md).
+Click the matching cartridge to the right of VOLUME, or press F4, for the separate Loop Generator browser. Choose a style, 4/8/16 bars and a piano key; RANDOM MELODY auditions an existing Sound-generated source take through the current preset or SoundFont. SAVE MIDI exports it for your DAW. The bank has 145 selectable existing source takes across 19 styles; four bars crops a take, and sixteen bars repeats an eight-bar take. Loop audition uses MIDI channel 16 and stops when its window closes. Project reload restores choices with playback stopped. [Full controls and limits](LOOP_GENERATOR.md).
+
+## MIDI workflow and performance (0.23.0)
+
+Opening the Loop Generator or changing a sound prepares MIDI only. Drag MIDI TO INSTRUMENT onto another Piano Roll, Alt-drag FL PLAYLIST for MIDI, or COPY MIDI FILE. Click PREPARE WAV to request audio; when WAV ready, drag FL PLAYLIST into the Playlist. CANCEL WAV stops the render while MIDI remains available.
+
+Select an existing note in the piano roll. Drag to move, drag its right edge to resize, or use start, length, pitch and velocity fields. Delete removes it. UNDO MIDI / REDO MIDI retain 32 steps; Ctrl/Cmd+Z, Ctrl/Cmd+Y and Shift+Z work. Import, scene load and project load start fresh histories.
+
+SCENES / FAVORITES saves notes, selected sound, root, bar length, tempo/follow mode and the performance profile. Search names/tags/sounds, mark favorites, rename, update or delete. Files live in `%APPDATA%\Treezy Audio\G Boy Advance 2\Loop Scenes`; they reference external SoundFonts without embedding them. Loading a scene stops playback.
+
+SELECT → PERFORMANCE offers Original patch, maximum 12 voices/layers and maximum 8 voices/layers. Lighter effects and 0.65-second releases are separate opt-in choices that change the sound. Original patch restores untouched patch parameters. Caps affect new notes, and the profile saves in projects/scenes. Requested exports reuse loaded SoundFont bank data with independent playback state.

@@ -49,12 +49,54 @@ Local checks: 618,193 SoundFont checks passed, including independent bank copies
 concurrent render/copy lifetimes, no additional decoding and allocation-free
 processing. Scene JSON/file tests and Linux syntax checks also passed.
 
-Native Windows compilation, integration controls, validators, exact original
-profile audio comparison, optional-profile measurements and installer lifecycle
-are required before this is distributed as a tested binary. Results will be
-recorded here after those jobs finish. A universal 50% CPU gain is not promised:
-optional profiles reduce workload by changing voice/effect budgets, and results
-vary by patch, bank, chord, buffer and computer.
+The native Windows x64 run [52130130270](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52130130270) passed at runtime source
+`4d7934a2e6fb065000759d28c60fbb20df95f32b`:
+
+- 10/10 Linux core suites and 13/13 Windows suites.
+- 1,727 loop integration checks plus 82 new workflow checks: real controls,
+  exact undo/redo, empty clips, stale edits, scenes, state reload and shared-bank
+  exports. Native editor, scene and Performance screenshots were inspected.
+- Pluginval strictness 10 and the separate official Steinberg validator:
+  47 passed, 0 failed. Synthetic FL64-named host tests are not FL Studio itself.
+- 14,327,808 float samples from 846 comparison scenes were **bit-identical** to
+  the reference with Original settings. The matched callback measurements showed
+  no meaningful Original-profile gain (synth +0.90% cost, SF2 -0.05% cost).
+- Actual 0.19.3 → 0.23.0 installation, reinstall, standalone process launch and
+  uninstall, including retained presets, banks, appearance, exports and scenes.
+
+## Optional budget measurements
+
+Native Windows Release, 48 kHz/256 frames, the same **24 requested held notes**,
+32-voice Original limit, three passes; table values are median mean callback
+microseconds. The optional profiles also enable lighter effects and shorter
+releases. They change the sound and steal notes; this is not an audio-equivalent
+optimization comparison. Each measured output was finite and audible.
+
+| Fixture | Original | Maximum 12 | Maximum 8 | 8-voice cost reduction |
+|---|---:|---:|---:|---:|
+| Analog Soul Pad | 390.91 | 199.94 | 146.90 | 62.4% |
+| Warm Tape Pad | 403.06 | 203.27 | 148.26 | 63.2% |
+| Cinematic Strings | 235.75 | 121.87 | 94.97 | 59.7% |
+| Dream Strings | 906.51 | 461.79 | 319.06 | 64.8% |
+| Original mathematical SF2 fixture | 86.26 | 39.50 | 34.36 | 60.2% |
+
+These runner measurements do not promise a universal 50% gain. A patch already
+using eight voices can gain less; results vary with bank layers, effects, chord,
+buffer, sample rate and computer. Reproduce with `GBA_BUILD_BENCHMARKS=ON` and
+`gba2-profile-benchmark output.csv`. The benchmark fixtures are test data and
+are not installed as instruments.
+
+## Payload provenance
+
+VST3 DLL SHA-256:
+`d0527f183c8d4139abd8a23e50440c913d728472ecacad2146e558060219e4e5`
+
+Standalone SHA-256:
+`3f5fececa9b3003ca195a6fa2e82c358d00a2c24600f918e45eb2188d9d8fba3`
+
+Final packaging uses these exact native-tested payloads, checks PE x64 and both
+hashes, and refreshes the installed manuals without recompiling the instrument.
+The final packaging/lifecycle run is recorded after it finishes.
 
 The existing offline preset review pack supports level-matched A/B, ratings and
 feedback import/export; SELECT → PERFORMANCE can open an extracted `Listen.html`.
