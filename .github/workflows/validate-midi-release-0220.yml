@@ -1,0 +1,115 @@
+name: Validate 0.22.0 installer retention
+on:
+  push:
+    branches: ['support/midi-release-0220']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retest-x64-installer:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify runtime and C++ tests match the fully tested revision
+        run: git diff --exit-code 145b3fb58280d3f96c7475483c76b7d123026e42 -- Source Tests Presets CMakeLists.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Windows-x64
+          run-id: 52054142957
+          github-token: ${{ github.token }}
+          path: native-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 43254175776
+          github-token: ${{ github.token }}
+          path: previous-x64
+      - name: Test unchanged x64 installer with corrected marker lifetime
+        shell: pwsh
+        run: |
+          ./scripts/test-installer-windows.ps1 -BuildDirectory native-x64/build -Installer native-x64/dist/G-Boy-Advance-2-Setup-x64.exe -PreviousInstaller previous-x64/G-Boy-Advance-2-Setup-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          path: native-x64/dist/G-Boy-Advance-2-Setup-x64.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Retested-x64-installer-and-portable
+          path: |
+            native-x64/dist/G-Boy-Advance-2-Windows-x64.zip
+            native-x64/build/validation-logs/**
+          if-no-files-found: error
+  validate-x86-binaries:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify runtime and C++ tests match the original full audit
+        run: git diff --exit-code 145b3fb58280d3f96c7475483c76b7d123026e42 -- Source Tests Presets CMakeLists.txt
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.6
+          path: Dependencies/JUCE
+      - uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          ref: cc2adc90382dded9e347caf74e4532f1458715db
+          submodules: recursive
+          path: Dependencies/vst3sdk
+      - name: Build native x86 runtime and matching GUI and VST3 host tests
+        run: |
+          cmake -S . -B build-x86 -G "Visual Studio 17 2022" -A Win32 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE" -DBUILD_TESTING=ON
+          cmake --build build-x86 --config Release --parallel 2 --target GBoyAdvance2_VST3 GBoyAdvance2_Standalone gba2-integration gba2-host-tests
+      - name: Validate rebuilt DLL with MIDI transfer and actual VST3 host suites
+        run: ctest --test-dir build-x86 -C Release -R "plugin-state-and-presets|vst3-host-acceptance|vst3-fl-hostname-acceptance" --output-on-failure
+      - name: Validate actual x86 DLL with Steinberg
+        shell: pwsh
+        run: ./scripts/validate-steinberg-windows.ps1 -Architecture x86 -BuildDirectory build-x86
+      - name: Package x86 installer and portable bundle
+        shell: pwsh
+        run: |
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Source packaging failed.'}
+          ./scripts/package-windows.ps1 -Architecture x86 -BuildDirectory build-x86 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 43254175776
+          github-token: ${{ github.token }}
+          path: previous-x64
+      - name: Test corrected x86 retention check and x64 coexistence
+        shell: pwsh
+        run: |
+          $previous='previous-x64/G-Boy-Advance-2-Setup-x64.exe'
+          $p=Start-Process -FilePath (Resolve-Path $previous) -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if($p.ExitCode -ne 0){throw 'Pinned x64 installation failed.'}
+          $old=Join-Path ${env:CommonProgramFiles} 'VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3'
+          $hash=(Get-FileHash $old).Hash
+          ./scripts/test-installer-windows.ps1 -Architecture x86 -BuildDirectory build-x86
+          if((Get-FileHash $old).Hash -ne $hash){throw 'x86 install/uninstall changed the existing x64 DLL.'}
+          'PASS x86 coexistence preserves x64 DLL hash' | Add-Content build-x86/validation-logs/installer-acceptance.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x86
+          path: dist/G-Boy-Advance-2-Setup-x86.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Retested-x86-runtime-and-validation
+          path: |
+            dist/*.zip
+            dist/*.exe
+            build-x86/Testing/Temporary/LastTest.log
+            build-x86/validation-logs/**
+            build-x86/GBoyAdvance2_artefacts/Release/VST3/**
+            build-x86/GBoyAdvance2_artefacts/Release/Standalone/**
+          if-no-files-found: warn

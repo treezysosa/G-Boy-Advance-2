@@ -116,7 +116,6 @@ try {
         if($standalone.HasExited) { throw 'Installed standalone exited during launch smoke test.' }
         $report.Add('PASS installed standalone process survived 3-second launch smoke test (audio device untested)')
     } finally {
-    if(Test-Path -LiteralPath $loopExportSentinel){Remove-Item -LiteralPath $loopExportSentinel -Force}
         if(-not $standalone.HasExited) { Stop-Process -Id $standalone.Id -Force }
     }
     # Opening the standalone may legitimately update lastSkin. Uninstall must
@@ -147,7 +146,7 @@ if ((Test-Path -LiteralPath $vst) -or (Test-Path -LiteralPath (Join-Path $app 'G
     if($createdAppearance) { Remove-Item -LiteralPath $appearance -Force }
     Remove-Item -LiteralPath $libraryBank -Force
     if($createdLibraryPreferences) { Remove-Item -LiteralPath $libraryPreferences -Force }
-    Remove-Item -LiteralPath $loopExportSentinel -Force
+    if(Test-Path -LiteralPath $loopExportSentinel){Remove-Item -LiteralPath $loopExportSentinel -Force}
     $report | Set-Content -Encoding utf8 (Join-Path $logs 'installer-acceptance.txt')
 }
 $report | Write-Host
