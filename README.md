@@ -2,6 +2,8 @@
 
 0.24.0 adds a **local MIDI composition engine**: choose Offline composer in Loop Generator, set genre/key/scale and 4/8/16 bars, then GENERATE NEW. Melody/chords, density, complexity, swing and reproducible seeds work without an API or internet. Notes use the selected factory preset or SoundFont and remain editable/exportable. [Controls and validation](docs/RELEASE_0_24_0.md).
 
+The 0.24.0 Windows x64 build passed all **14 Windows / 11 core suites**, 405 native composer integration checks, pluginval strictness 10, Steinberg 47/47 and installer upgrade/reinstall/uninstall checks. Actual FL Studio/hardware acceptance and human listening remain owner checks; binaries are unsigned and distribution licensing remains deferred.
+
 0.23.1 adds ten original **Detroit / Flint Bounce** MIDI phrases: clipped minor-key piano, sparse chord accents and offbeat replies, transcribed from newly generated Sound source audio. Select the new style in Loop Generator and try 150 BPM. [Controls and validation](docs/RELEASE_0_23_1.md).
 
 0.23.0 adds on-demand WAV rendering with independent MIDI handoff, an editable piano roll with undo/redo, searchable favorite loop scenes and optional 8/12-voice Older PC profiles. SoundFont exports reuse decoded bank data. [Controls and current validation](docs/RELEASE_0_23_0.md). Windows x64: all 13 suites, pluginval 10, Steinberg 47 and the installer lifecycle passed; Original-profile comparison audio is bit-identical. Optional 8-voice/light-effects budgets measured roughly 60–65% lower callback cost in dense 24-note test chords; results vary and these settings change the sound.

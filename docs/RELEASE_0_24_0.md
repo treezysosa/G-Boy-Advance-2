@@ -54,8 +54,76 @@ unverified. Binaries are unsigned; licensing remains deferred.
 
 ## Validation
 
-The earlier local core sweep passed 709,253 checks across 6,480 settings
-combinations and 1,000 distinct seeds. The GitHub build also checks velocities,
-native UI controls, full project/scene persistence, undo/redo, finite/audible synth
-and SoundFont playback, MIDI/WAV handoff and unchanged stable identities.
-Native results and payload hashes are recorded after those jobs finish.
+The [completed Windows/core run](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52182152624)
+built runtime commit `6c0c43535fb7ddb049e345d2e7fc2642d9933594` with Visual Studio
+2022 x64 and JUCE 8.0.6. Both jobs passed:
+
+- **11/11 independent core suites and 14/14 Windows suites.** The composer sweep
+  passed 1,159,011 checks across 6,480 settings combinations, 449,758 notes and
+  1,000 distinct seeds. Its worst measured core request was 130.2 microseconds
+  on that runner; this is not a timing guarantee for other computers.
+- **405 native composer integration checks:** generation, exact locked-seed
+  notes/velocities, fresh requests, key/length undo/redo, project and scene
+  persistence, legacy scenes, synth/SoundFont audio, MIDI/WAV exports and actual
+  UI mode/scale/parts/sliders/seed/key/length controls. Both 940x790 and minimum
+  860x810 Windows captures were inspected without overlapping controls.
+- Fixed a scene-load precision error: a valid minimum envelope parameter could
+  round just below its double-precision bound in JSON. Bounds now use the
+  engine's canonical float precision. Every parameter's minimum and maximum
+  passes JSON roundtrip checks; the previously failing minimum also passed
+  200 local file roundtrips.
+- **pluginval strictness 10 and Steinberg 47/47** passed against the actual VST3.
+  Separate native test hosts passed editor/audio lifecycle checks; those test
+  hosts do not establish FL Studio compatibility.
+- The Original performance profile retained **bit-identical output in 846
+  reference scenes / 14,327,808 float samples**. Matched callback costs varied
+  about +1.0% for synth and +0.2% for SF2 on this runner. No general CPU speedup
+  is claimed by this composition update.
+- Installer tests passed a 0.19.3-to-0.24.0 upgrade, default VST3 placement,
+  same-version reinstall, installed diagnostic hashes, standalone launch and
+  uninstall while retaining user presets, SoundFonts, loop exports/scenes and
+  appearance preferences. The launch check did not test an audio device.
+
+The same 1,159,011 composer checks also passed local AddressSanitizer and
+UndefinedBehaviorSanitizer execution. LeakSanitizer was disabled because the
+container does not support it. The factory comparison screened 213,531 pairs
+among all 654 sounds and reported no objective duplicate/review pairs; human
+listening remains pending.
+
+## Download integrity and installation
+
+The tested payload SHA-256 values are:
+
+```text
+62356d69024741845e4e8ba27b9ec0c8a632460cf45858a56fdf32655fe7664c  G-Boy-Advance-2-Setup-x64.exe
+3a1728ce123946e03436995efaab75eb0c90297219bedbff76c8233be0bfcf6c  VST3 DLL
+408c4a3886aa34cddf0b17e62432e952c18976e8eebc9bf96505aee86046c7a1  G Boy Advance 2.exe
+```
+
+The packaged `release-verification.json` records the runtime commit and payload
+hashes. Its `sourceZipSha256` identifies the original CI build source ZIP. The
+final source download adds these validation notes only; its archive hash is in
+the versioned SHA256SUMS file alongside the Windows downloads.
+
+Close FL Studio and the standalone, extract the installer ZIP completely, then
+run **G-Boy-Advance-2-Setup-x64.exe**. Open FL64.exe, rescan and use a new plugin
+instance. The installer updates the entire bundle at
+`C:\Program Files\Common Files\VST3\G Boy Advance 2.vst3\`.
+
+Source is on branch `feature/offline-composer-0240`. On Windows, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+```
+
+This requires Visual Studio 2022 C++, a Windows SDK, Git and CMake 3.24+; the first
+build fetches pinned JUCE unless a local checkout is supplied. Full offline
+configuration and packaging commands are in README.md. Build outputs are
+`build/GBoyAdvance2_artefacts/Release/VST3/G Boy Advance 2.vst3/` and
+`build/GBoyAdvance2_artefacts/Release/Standalone/G Boy Advance 2.exe`.
+
+User data remains under `%APPDATA%\Treezy Audio\G Boy Advance 2\`: synthesis
+patches in `Presets`, imported bank copies in `SoundFonts`, and saved compositions
+in `Loop Scenes`. Back up this folder and external bank libraries with projects.
+Actual FL Studio 20.8.3/device handoff, musical listening, native macOS testing,
+signing and the owner's distribution licensing decision remain outstanding.
