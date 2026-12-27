@@ -1,3 +1,5 @@
+> Historical platform record. Current Windows releases are x64 only; old Win32 commands below apply only to the archived revision and are no longer supported. See [current Windows distribution](WINDOWS_X64_ONLY.md).
+
 # 0.20.0 — Windows 32-bit and universal macOS
 
 Windows x86 and x64 0.20.0 builds and automated validation passed. Universal Mac source, build, packaging and validation scripts are implemented; Mac compilation is not yet verified. GitHub failed to allocate the first Intel runner before any steps executed ("The job was not acquired by Runner of type hosted even after multiple attempts"). Retries using macOS 15 and macOS 26 Apple Silicon pools have also queued without a runner. No Mac binary or DAW compatibility is claimed without its native build and validation.

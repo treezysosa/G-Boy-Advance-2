@@ -1,8 +1,9 @@
-param([string]$Installer='', [string]$BuildDirectory='', [string]$PreviousInstaller='', [ValidateSet('x64','x86')][string]$Architecture='x64', [string]$PreviousVersion='0.19.3')
+param([string]$Installer='', [string]$BuildDirectory='', [string]$PreviousInstaller='', [ValidateSet('x64')][string]$Architecture='x64', [string]$PreviousVersion='0.19.3')
 $ErrorActionPreference='Stop'
+$Architecture='x64'
 $root=Split-Path $PSScriptRoot -Parent
 if (-not $Installer) { $Installer=Join-Path $root "dist/G-Boy-Advance-2-Setup-$Architecture.exe" }
-if (-not $BuildDirectory) { $BuildDirectory=Join-Path $root $(if($Architecture -eq 'x86'){'build-x86'}else{'build'}) }
+if (-not $BuildDirectory) { $BuildDirectory=Join-Path $root 'build' }
 if(-not [IO.Path]::IsPathRooted($BuildDirectory)){$BuildDirectory=Join-Path $root $BuildDirectory}
 $currentVersion=[regex]::Match((Get-Content (Join-Path $root 'CMakeLists.txt') -Raw),'project\(GBoyAdvance2\s+VERSION\s+(\d+\.\d+\.\d+)').Groups[1].Value
 $Installer=(Resolve-Path -LiteralPath $Installer).Path
@@ -10,14 +11,9 @@ $logs=Join-Path $BuildDirectory 'validation-logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $app=Join-Path $BuildDirectory 'installer-acceptance-app'
 $common=${env:CommonProgramFiles};$binaryFolder='x86_64-win'
-if($Architecture -eq 'x86'){$common=[Environment]::GetFolderPath('CommonProgramFilesX86');if(-not $common){$common=${env:CommonProgramFiles}};$binaryFolder='x86-win'}
 $vst=Join-Path $common 'VST3/G Boy Advance 2.vst3' 
 # Refuse to touch an existing installation; run this on a disposable Windows VM.
 $key='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{2C50A781-6FD5-4B9C-BC20-C0CF1C2D8CA2}_is1'
-if($Architecture -eq 'x86') {
-    $key='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8D4F54E2-73EA-4672-A4C2-8179069EEA31}_is1'
-    if([Environment]::Is64BitOperatingSystem){$key=$key.Replace('SOFTWARE\Microsoft','SOFTWARE\WOW6432Node\Microsoft')}
-}
 if ((Test-Path -LiteralPath $vst) -or (Test-Path -LiteralPath $app) -or (Test-Path $key)) {
     throw 'Installer acceptance requires a clean VM with no G Boy Advance 2 installation.'
 }
@@ -123,11 +119,7 @@ try {
     $appearanceHash=(Get-FileHash -LiteralPath $appearance -Algorithm SHA256).Hash
     Run-Setup (Join-Path $app 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=`"$(Join-Path $logs 'uninstall.txt')`"")
     $installed=$false
-    if($Architecture -eq 'x86') {
-    $key='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8D4F54E2-73EA-4672-A4C2-8179069EEA31}_is1'
-    if([Environment]::Is64BitOperatingSystem){$key=$key.Replace('SOFTWARE\Microsoft','SOFTWARE\WOW6432Node\Microsoft')}
-}
-if ((Test-Path -LiteralPath $vst) -or (Test-Path -LiteralPath (Join-Path $app 'G Boy Advance 2.exe')) -or (Test-Path $key)) { throw 'Uninstall left product binaries or registry entry.' }
+    if ((Test-Path -LiteralPath $vst) -or (Test-Path -LiteralPath (Join-Path $app 'G Boy Advance 2.exe')) -or (Test-Path $key)) { throw 'Uninstall left product binaries or registry entry.' }
     if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $sentinelHash) { throw 'Uninstall changed user preset data.' }
     if ((Get-FileHash -LiteralPath $audioSentinel).Hash -ne $audioSentinelHash) { throw 'Uninstall changed personal audio data.' }
     if ((Get-FileHash -LiteralPath $sfSentinel).Hash -ne $sfSentinelHash) { throw 'Uninstall changed the SoundFont cache.' }

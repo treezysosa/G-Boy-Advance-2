@@ -1,3 +1,5 @@
+> Windows distribution is now x64 only. The earlier x86 validation below is historical evidence, not an available current download. See [x64-only distribution](WINDOWS_X64_ONLY.md).
+
 # 0.22.0 — MIDI editing and DAW handoff
 
 The loop window imports supplied .mid/.midi note files, supports polyphony and

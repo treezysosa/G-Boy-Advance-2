@@ -10,27 +10,21 @@
 #ifndef TargetArch
   #define TargetArch "x64"
 #endif
-#if TargetArch == "x86"
-  #define AppGuid "{{8D4F54E2-73EA-4672-A4C2-8179069EEA31}"
-  #define ProgramFolder "{autopf32}"
-  #define CommonFolder "{commoncf32}"
-  #define AppSuffix " (32-bit)"
-#else
-  #define AppGuid "{{2C50A781-6FD5-4B9C-BC20-C0CF1C2D8CA2}"
-  #define ProgramFolder "{autopf}"
-  #define CommonFolder "{commoncf64}"
-  #define AppSuffix ""
+#if TargetArch != "x64"
+  #error Only 64-bit x64 Windows releases are supported
 #endif
+#define AppGuid "{{2C50A781-6FD5-4B9C-BC20-C0CF1C2D8CA2}"
+#define ProgramFolder "{autopf}"
+#define CommonFolder "{commoncf64}"
+#define AppSuffix ""
 [Setup]
 AppId={#AppGuid}
 AppName=G Boy Advance 2{#AppSuffix}
 AppVersion={#AppVersion}
 AppPublisher=Treezy Audio
 DefaultDirName={#ProgramFolder}\Treezy Audio\G Boy Advance 2
-#if TargetArch == "x64"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-#endif
 PrivilegesRequired=admin
 OutputDir={#Output}
 OutputBaseFilename=G-Boy-Advance-2-Setup-{#TargetArch}

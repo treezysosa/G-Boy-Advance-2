@@ -5,7 +5,9 @@
 
 Random cycles through 145 selectable source takes and retains its history in projects. Five older near-duplicates remain compatible with saved projects, giving 150 retained transcriptions. MIDI editing rearranges supplied notes; it does not add an unlimited composition engine. Runtime remains offline. [Controls and limits](docs/LOOP_GENERATOR.md).
 
-Windows 0.22.0 x64 and x86 passed native compilation, all 13 source-audit suites and Steinberg's 47 validator checks; x64 also passed pluginval strictness 10. Corrected installer retention checks passed for both architectures, including x64 upgrade and x86/x64 coexistence. The final x86 package was rebuilt from identical C++ code and passed its three GUI/actual-VST3 suites and matching validator again. See the [0.22.0 build record](docs/RELEASE_0_22_0.md) for exact sources and evidence. Universal macOS VST3/AU/standalone support is implemented, but compilation remains pending while GitHub cannot allocate a Mac runner. The Mac target includes Intel and Apple Silicon, with minimum deployment macOS 11. [Platform builds, evidence and installation](docs/PLATFORMS_0_20_0.md). All 654 factory sounds, 50 skins and parameter/program identities are retained. Native hardware and named DAW acceptance are separate from automated validation.
+Windows releases now target **64-bit x64 only**. The 32-bit installer, portable download, build options and Windows CI jobs have been retired at the owner's request. The tested 64-bit VST3/standalone runtime, all 654 factory sounds, 50 skins, MIDI features and parameter/program identities are unchanged. [x64-only distribution record](docs/WINDOWS_X64_ONLY.md).
+
+The x64 runtime previously passed all 13 suites, pluginval strictness 10 and Steinberg's 47 checks. Architecture and packaging changes are checked separately; named DAW and hardware acceptance remain owner work. Existing macOS source targets are 64-bit Intel/Apple Silicon; native Mac compilation remains unverified. Historical release documents retain their original platform evidence.
 
 ## Previous CPU update
 

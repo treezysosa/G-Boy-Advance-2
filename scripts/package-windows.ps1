@@ -1,11 +1,12 @@
-param([string]$Configuration='Release',[string]$Iscc='ISCC.exe',[ValidateSet('x64','x86')][string]$Architecture='x64',[string]$BuildDirectory='')
+param([string]$Configuration='Release',[string]$Iscc='ISCC.exe',[ValidateSet('x64')][string]$Architecture='x64',[string]$BuildDirectory='')
 $ErrorActionPreference='Stop'
+$Architecture='x64'
 $root=Split-Path $PSScriptRoot -Parent
 # CMake is the single release-version source for plugin and installer.
 $project=Get-Content -LiteralPath (Join-Path $root 'CMakeLists.txt') -Raw
 $version=[regex]::Match($project,'(?m)^project\(GBoyAdvance2\s+VERSION\s+(\d+\.\d+\.\d+)').Groups[1].Value
 if (-not $version) { throw 'Cannot read the product version from CMakeLists.txt.' }
-if(-not $BuildDirectory){$BuildDirectory=if($Architecture -eq 'x86'){'build-x86'}else{'build'}}
+if(-not $BuildDirectory){$BuildDirectory='build'}
 $artifacts=Join-Path $root "$BuildDirectory/GBoyAdvance2_artefacts/$Configuration"
 $vst=Join-Path $artifacts 'VST3\G Boy Advance 2.vst3'
 $standalone=Join-Path $artifacts 'Standalone\G Boy Advance 2.exe'

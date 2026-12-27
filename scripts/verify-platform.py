@@ -13,13 +13,13 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--platform',choices=['windows-x86','macos'],required=True)
+parser.add_argument('--platform',choices=['windows-x64','macos'],required=True)
 parser.add_argument('--build',type=Path,required=True)
 parser.add_argument('--installed',action='store_true')
 args=parser.parse_args()
 build=args.build.resolve();logs=build/'validation-logs';logs.mkdir(exist_ok=True)
 suite=(build/'Testing/Temporary/LastTest.log').read_text(encoding='utf-8-sig')
-expected=13 if args.platform=='windows-x86' else 12
+expected=13 if args.platform=='windows-x64' else 12
 assert suite.count('Test Passed.')==expected and 'Test Failed.' not in suite
 factory=json.loads((ROOT/'Presets/factory.json').read_text())['presets']
 assert len(factory)==654 and len({p['category'] for p in factory})==20
@@ -27,13 +27,13 @@ assert len(re.findall(r'\{"[a-z]+","[^"]+"',(ROOT/'Source/UiSkins.h').read_text(
 version=re.search(r'project\(GBoyAdvance2 VERSION ([0-9.]+)',(ROOT/'CMakeLists.txt').read_text())[1]
 report={'platform':args.platform,'version':version,'suitesPassed':expected,'factoryPresets':654,'skins':50,'binaries':[],
         'limits':'Native automated tests and validators; owner DAW, hardware and interactive installation remain acceptance work.'}
-if args.platform=='windows-x86':
+if args.platform=='windows-x64':
     folder=build/'GBoyAdvance2_artefacts/Release'
-    paths=[folder/'VST3/G Boy Advance 2.vst3/Contents/x86-win/G Boy Advance 2.vst3',folder/'Standalone/G Boy Advance 2.exe']
+    paths=[folder/'VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3',folder/'Standalone/G Boy Advance 2.exe']
     for path in paths:
         raw=path.read_bytes();offset=struct.unpack_from('<I',raw,0x3c)[0]
-        assert raw[:2]==b'MZ' and raw[offset:offset+4]==b'PE\0\0' and struct.unpack_from('<H',raw,offset+4)[0]==0x14c
-        report['binaries'].append({'path':str(path.relative_to(ROOT)),'machine':'x86','sha256':hashlib.sha256(raw).hexdigest()})
+        assert raw[:2]==b'MZ' and raw[offset:offset+4]==b'PE\0\0' and struct.unpack_from('<H',raw,offset+4)[0]==0x8664
+        report['binaries'].append({'path':str(path.relative_to(ROOT)),'machine':'x64','sha256':hashlib.sha256(raw).hexdigest()})
     assert '47 tests passed, 0 tests failed' in (logs/'steinberg-validator.txt').read_text(encoding='utf-8-sig')
     report['steinbergPassed']=47
 else:

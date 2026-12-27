@@ -1,12 +1,13 @@
-param([string]$SdkPath='', [string]$Vst3Path='', [ValidateSet('x64','x86')][string]$Architecture='x64', [string]$BuildDirectory='build')
+param([string]$SdkPath='', [string]$Vst3Path='', [ValidateSet('x64')][string]$Architecture='x64', [string]$BuildDirectory='build')
 $ErrorActionPreference='Stop'
+$Architecture='x64'
 $root=Split-Path $PSScriptRoot -Parent
 if (-not $SdkPath) { $SdkPath=Join-Path $root 'Dependencies/vst3sdk' }
 if (-not $Vst3Path) { $Vst3Path=Join-Path $root "$BuildDirectory/GBoyAdvance2_artefacts/Release/VST3/G Boy Advance 2.vst3" }
 $SdkPath=(Resolve-Path -LiteralPath $SdkPath).Path
 $Vst3Path=(Resolve-Path -LiteralPath $Vst3Path).Path
 $build=Join-Path $root "$BuildDirectory/steinberg-validator"
-$platform=if($Architecture -eq 'x86'){'Win32'}else{'x64'}
+$platform='x64'
 $logs=Join-Path $root "$BuildDirectory/validation-logs"
 New-Item -ItemType Directory -Force $logs | Out-Null
 # Official SDK v3.7.12_build_20, build-time validation only; never bundled.

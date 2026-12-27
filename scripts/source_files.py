@@ -8,7 +8,7 @@ REQUIRED = {
     'Source/loops/EditableSequence.h', 'Source/MidiImport.h', 'Source/LoopExport.h', 'Tests/MidiTransferTests.cpp', 'scripts/transcribe-poly-source.py', 'docs/RELEASE_0_22_0.md',
     'docs/RELEASE_0_21_2.md',
     'Source/loops/LoopSelection.h', 'Source/loops/loop-bank.json', 'scripts/compile-loop-bank.py', 'scripts/expand-loop-bank.py', 'scripts/check-loop-bank.py', 'scripts/compare-performance.py',
-    'Source/LoopBrowser.h', 'Source/LoopMidi.h', '.github/workflows/loop-generator-0210.yml', 'Source/loops/LoopBank.h', 'Source/loops/LoopPlayer.h', 'Source/loops/LoopTypes.h',
+    'Source/LoopBrowser.h', 'Source/LoopMidi.h', '.github/workflows/windows-x64-only.yml', 'Source/loops/LoopBank.h', 'Source/loops/LoopPlayer.h', 'Source/loops/LoopTypes.h',
     'Tests/LoopTests.cpp', 'Tests/LoopIntegrationTests.cpp', 'docs/LOOP_SOURCES.json', 'docs/LOOP_GENERATOR.md', 'scripts/transcribe-loop-sources.py',
     'docs/PLATFORMS_0_20_0.md', 'scripts/build-macos.sh', 'scripts/package-macos.sh', 'scripts/validate-macos.sh',
     'scripts/verify-platform.py', 'scripts/run-macos-carried-tests.py', '.github/workflows/platform-ports-0200.yml',
