@@ -29,7 +29,13 @@ incorrect DAW launcher, without providing a 32-bit plugin.
 
 The dedicated Windows profile check verifies x86 rejection, real JUCE x64
 configuration, the exact previously validated payload, x64 packaging and the
-installer's upgrade/reinstall/launch/uninstall retention behavior. New validation
-results are recorded after execution. The previous full x64 audio/VST3 test
+installer's upgrade/reinstall/launch/uninstall retention behavior. The native Windows check [passed](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52059157087) from
+`de1c021081c1b4e1e038170e154ae1d73f63a223`: all four PowerShell entry points,
+direct Win32 configuration and x86 installer preprocessing reject the retired
+target; real JUCE x64 configuration succeeds. Packaging retains the exact DLL
+and standalone hashes above. Upgrade from 0.19.3, reinstall, diagnostics,
+standalone liveness and uninstall preserve user presets, SoundFont data, skin
+history and Loop Exports. No new audio/DAW test is claimed for an unchanged
+runtime. The repackaged x64 setup SHA256 is `5af6b93ffd1926c83ce278dbb9bf177e05526b56b8e3e9222c984ff77c73c81d`. The previous full x64 audio/VST3 test
 record remains in RELEASE_0_22_0.md. Historical source/release documents and old
 GitHub build records retain their original facts.
