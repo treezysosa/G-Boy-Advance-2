@@ -13,6 +13,7 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 #endif
 
 // Render an existing MIDI performance with the chosen instrument on a worker.

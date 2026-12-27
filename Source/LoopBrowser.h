@@ -112,7 +112,7 @@ private:
     juce::ListBox takes;juce::TextButton random{"RANDOM MELODY"},play{"PLAY LOOP"},stop{"STOP"},save{"SAVE MIDI"};
     juce::TextButton loadMidi{"LOAD MIDI"},useImported{"USE IMPORTED"},shuffleNotes{"SHUFFLE NOTES"},shuffleChords{"SHUFFLE CHORDS"},copyMidi{"COPY MIDI FILE"},exports{"EXPORTS FOLDER"};
     TransferButton playlist{"FL PLAYLIST / DRAG"},dragMidi{"MIDI TO INSTRUMENT"};
-    juce::Label exportStatus;juce::String userNotice;std::uint64_t exportHash=0,soundRevision=~std::uint64_t(0),presetRevision=~std::uint64_t(0);juce::StringArray instrumentIds;bool updatingInstrument=false,cachedSfEnabled=false;int cachedSfSelected=0;
+    juce::Label exportStatus;juce::String userNotice;double noticeUntil=0;std::uint64_t exportHash=0,soundRevision=~std::uint64_t(0),presetRevision=~std::uint64_t(0);juce::StringArray instrumentIds;bool updatingInstrument=false,cachedSfEnabled=false;int cachedSfSelected=0;
     juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;int shownRoot=-1,shownClip=-1,shownBars=-1,shownStyle=-99,shownRemaining=-1;bool wasPlaying=false;
     std::unique_ptr<juce::FileChooser> chooser;
     int getNumRows() override{return int(listed.size());}
@@ -138,7 +138,7 @@ private:
         tempo.setValue(processor.loopPlayer.manualTempo(),juce::dontSendNotification);follow.setToggleState(processor.loopPlayer.followsTempo(),juce::dontSendNotification);
         const int shownId=r.imported?-2:r.clip;
         if(shownClip!=shownId){updating=true;if(r.imported)takes.deselectAllRows();else for(std::size_t i=0;i<listed.size();++i)if(listed[i]==r.clip)takes.selectRow(int(i));updating=false;}
-        syncInstruments();prepareTransfer();const auto transfer=processor.loopExport.view();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);
+        syncInstruments();prepareTransfer();const auto transfer=processor.loopExport.view();if(juce::Time::getMillisecondCounterHiRes()>=noticeUntil)userNotice.clear();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);
         const int family=style.getSelectedId()-2,remaining=processor.loopChoicesRemaining(family);
         if(shownStyle!=family||shownRemaining!=remaining){
             help.setText(juce::String(int(listed.size()))+" source takes / "+juce::String(remaining)+" unused. Drop MIDI anywhere here; shuffles use existing notes only.\nDrag WAV to Playlist; Alt/Option drags MIDI. Imported meter is preserved; 4/8/16 bars crops or repeats the source.",juce::dontSendNotification);
@@ -148,7 +148,7 @@ private:
         shownClip=shownId;shownBars=r.bars;wasPlaying=playing;
     }
     void timerCallback() override {if(isShowing())refresh();}
-    void notice(const juce::String& message){userNotice=message;exportStatus.setText(message,juce::dontSendNotification);}
+    void notice(const juce::String& message){userNotice=message;noticeUntil=juce::Time::getMillisecondCounterHiRes()+4500;exportStatus.setText(message,juce::dontSendNotification);}
     void loadMidiFile(const juce::File& file){auto result=processor.importLoopMidi(file);notice(result.wasOk()?"MIDI loaded. PLAY auditions the selected bars with the chosen instrument.":result.getErrorMessage());refresh();}
     void chooseMidi(){chooser=std::make_unique<juce::FileChooser>("Import MIDI notes",juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),"*.mid;*.midi");juce::Component::SafePointer<LoopBrowserPanel> safe(this);chooser->launchAsync(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,[safe](const juce::FileChooser& c){if(safe&&c.getResult()!=juce::File())safe->loadMidiFile(c.getResult());});}
     void syncInstruments(){

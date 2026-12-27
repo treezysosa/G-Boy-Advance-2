@@ -69,6 +69,11 @@ int main(){try {
     check(customOns>0&&allocations==0,"Imported playback is silent or allocated on audio");edited.play(false);const auto& release=edited.process(64);bool panic=false;for(int i=0;i<release.count;++i)panic|=release.events[std::size_t(i)].allOff;check(panic,"Stopping supplied MIDI did not clear overlapping same-key holds");
     std::atomic<bool> publishing{true};std::thread publisher([&]{for(int i=0;i<2000;++i){auto s=edit;s.name="Existing source edit "+std::to_string(i);edited.setCustom(std::move(s));}publishing=false;});
     edited.play(true);while(publishing.load())edited.process(64,120);publisher.join();check(edited.customSnapshot()!=nullptr,"Concurrent source replacement lost its owner");
+    // Cropping an existing source can leave only silence. Even an oversized
+    // host block must bound the repeated channel-reset events at its wraps.
+    auto silentCrop=copyFactorySequence(clips[0]);for(auto& n:silentCrop.notes)n.tick+=32*ticksPerBeat;silentCrop.lengthTicks=64*ticksPerBeat;silentCrop.numerator=1;silentCrop.denominator=32;
+    Player cropped;check(cropped.setCustom(silentCrop),"Silent cropped source publication failed");cropped.prepare(48000);cropped.selectCustom(silentCrop.root,4);cropped.play(true);
+    const auto& bounded=cropped.process(std::numeric_limits<int>::max(),240);check(!cropped.playing()&&bounded.count<=int(bounded.events.size()),"Silent imported wraps exceeded the event budget");check(bounded.count==129&&bounded.events[128].allOff,"Overflow did not release every imported note");
     Player p;p.prepare(48000);p.play(true);std::set<int> held;
     for(int n=0;n<10000&&held.empty();++n){const auto& out=p.process(64);for(int i=0;i<out.count;++i){const auto e=out.events[std::size_t(i)];if(e.on)held.insert(e.key);else held.erase(e.key);}}
     check(!held.empty(),"Source preview never played a note");p.play(false);const auto& stop=p.process(64);for(int i=0;i<stop.count;++i){const auto e=stop.events[std::size_t(i)];check(!e.on&&e.sample==0,"Stopping injected a new note");held.erase(e.key);}check(held.empty(),"Stop stranded a loop note");

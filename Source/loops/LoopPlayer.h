@@ -64,7 +64,7 @@ public:
         const auto packed=selection.load();const auto next=decode(packed);
         const bool want=requested.load();
         const auto sourceSerial=next.imported&&editable?editable->serial:0;
-        if(packed!=applied||want!=wasPlaying||sourceSerial!=appliedSource){release(0);phase=elapsed=0;eventIndex=0;applied=packed;appliedSource=sourceSerial;current=next;wasPlaying=want;}
+        if(packed!=applied||want!=wasPlaying||sourceSerial!=appliedSource){if(!release(0))return block;phase=elapsed=0;eventIndex=0;applied=packed;appliedSource=sourceSerial;current=next;wasPlaying=want;}
         if(next.imported&&!editable){requested=false;wasPlaying=false;displayedPosition=0;return block;}
         const double bpm=follow.load()&&std::isfinite(hostTempo)&&hostTempo>=40&&hostTempo<=240?hostTempo:tempo.load();
         lastTempo.store(bpm);if(!want||samples<=0){displayedPosition=0;return block;}
@@ -81,7 +81,7 @@ public:
             const double distance=std::max(0.0,std::ceil((nextBeat-phase)/step-1e-7));
             if(distance>=samples-offset){const auto amount=samples-offset;phase+=amount*step;elapsed+=amount*step;offset=samples;break;}
             const int advance=int(distance);phase+=advance*step;elapsed+=advance*step;offset+=advance;
-            if(!has){release(offset);phase-=window;if(phase<0)phase=0;eventIndex=0;}
+            if(!has){if(!release(offset))break;phase-=window;if(phase<0)phase=0;eventIndex=0;}
             else {
                 const auto e=events[eventIndex++];
                 int transpose=(current.root-sourceRoot+12)%12;if(transpose>6)transpose-=12;
@@ -89,9 +89,7 @@ public:
                 if(!append({offset,std::uint8_t(key),e.velocity,e.on})) {
                     // Oversized host blocks cannot overrun the fixed event buffer
                     // or strand a loop-owned note. No heap work on this path.
-                    block.count=0;for(int k=0;k<128;++k)block.events[std::size_t(block.count++)]={0,std::uint8_t(k),0,false};
-                    if(current.imported)block.events[std::size_t(block.count++)]={0,0,0,false,true};
-                    held.fill(false);requested=false;wasPlaying=false;break;
+                    stopOverflow();break;
                 }
                 held[std::size_t(key)]=e.on;
             }
@@ -103,7 +101,8 @@ private:
         return {std::clamp(int(value&65535),0,int(clips.size())-1),int((value>>16)&15)%12,((value>>20)&3)==2?16:((value>>20)&3)==1?8:4,(value&65535)==65535};
     }
     bool append(Event e) noexcept {if(block.count>=int(block.events.size())-129)return false;block.events[std::size_t(block.count++)]=e;return true;}
-    void release(int sample) noexcept {for(int k=0;k<128;++k)if(held[std::size_t(k)]){block.events[std::size_t(block.count++)]={sample,std::uint8_t(k),0,false};held[std::size_t(k)]=false;}if(current.imported)block.events[std::size_t(block.count++)]={sample,0,0,false,true};}
+    void stopOverflow() noexcept {block.count=0;for(int k=0;k<128;++k)block.events[std::size_t(block.count++)]={0,std::uint8_t(k),0,false};if(current.imported)block.events[std::size_t(block.count++)]={0,0,0,false,true};held.fill(false);requested=false;wasPlaying=false;}
+    bool release(int sample) noexcept {const int needed=int(std::count(held.begin(),held.end(),true))+(current.imported?1:0);if(block.count+needed>int(block.events.size())){stopOverflow();return false;}for(int k=0;k<128;++k)if(held[std::size_t(k)]){block.events[std::size_t(block.count++)]={sample,std::uint8_t(k),0,false};held[std::size_t(k)]=false;}if(current.imported)block.events[std::size_t(block.count++)]={sample,0,0,false,true};return true;}
     mutable std::mutex sourceMutex;
     std::shared_ptr<const EditableSequence> customOwner;
     std::vector<std::shared_ptr<const EditableSequence>> retired;
