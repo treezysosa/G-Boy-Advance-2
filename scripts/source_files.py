@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'scripts/append-poly-loop-bank.py', 'docs/RELEASE_0_23_1.md',
     '.github/workflows/package-workflow-0230.yml',
     'Source/PerformanceProfile.h', 'Source/PerformancePanel.h', 'Source/MidiNoteEditor.h',
     'Source/LoopScenes.h', 'Source/LoopScenes.cpp', 'Source/LoopScenesPanel.h', 'Source/loops/EditHistory.h',

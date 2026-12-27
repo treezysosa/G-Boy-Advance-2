@@ -1,3 +1,5 @@
+> 0.23.1 adds **Detroit / Flint Bounce**: ten original phrases, with C minor / 150 BPM source timing and editable MIDI. There are now 155 selectable takes across 20 styles (160 retained records). [Release notes](RELEASE_0_23_1.md).
+
 > Current workflow: [0.23.0 controls](RELEASE_0_23_0.md). WAV is rendered only on request. MIDI drag/copy is independent. Existing notes can be edited with undo/redo, and complete loop scenes can be saved/search/favorited.
 
 # Loop Generator — 0.22.0
@@ -75,15 +77,15 @@ Audio is stereo 24-bit WAV at the current supported 44.1–96 kHz rate, with fix
 DSP latency compensated. Exports contain the selected loop duration, up to
 180 seconds and 16384 repeated notes; they do not append effect tails. The
 renderer captures loop notes and preset settings, without live keyboard or
-controller gestures. SoundFont rendering requires the cached bank to exist;
+controller gestures. SoundFont rendering reuses loaded bank data; project/scene reload requires its cache;
 rights to export/share a user-loaded bank depend on its licence.
 
 ## Factory source library
 
-There are 145 selectable original Sound-created eight-bar performances across
-19 styles: Hip Hop, Detroit Hip Hop, Milwaukee Hip Hop, Atlanta Trap, Trap,
+There are 155 selectable original Sound-created eight-bar performances across
+20 styles: Hip Hop, Detroit Hip Hop, Milwaukee Hip Hop, Atlanta Trap, Trap,
 West Coast Hip Hop, Florida Hip Hop, Pop, Funk, Disco, Country, Rock, Indie Rock,
-City Pop, Soul, 70s Soul, Boom Bap, Ohio / Midwest Bounce, and Complex Keys & Chords.
+City Pop, Soul, 70s Soul, Boom Bap, Ohio / Midwest Bounce, Complex Keys & Chords, and Detroit / Flint Bounce.
 The eight new Complex Keys & Chords takes contain observed melody and changing
 polyphonic harmony. Development-only Basic Pitch analysis transcribed that
 original Sound piano performance; no model or Python runtime is bundled.
@@ -96,8 +98,8 @@ not clear that history. Projects save the history and restore playback stopped.
 A new independent plugin instance starts its own history.
 
 Five older near-duplicate takes remain available to saved projects but are
-excluded from the browser and Random. All 142 prior source records, indices and
-note transcriptions are unchanged; the retained archive now has 150 records.
+excluded from the browser and Random. All 150 prior source records, indices and
+note transcriptions are unchanged; the retained archive now has 160 records.
 Duplicate checks ignore velocity and pitch transposition and compare four- and
 eight-bar rhythm/pitch sequences. They do not establish perceptual uniqueness.
 
@@ -121,7 +123,7 @@ nor Sound. No transcription tool fills missing notes.
 provenance and phrase diversity. Keep old source IDs/transcriptions immutable;
 assign a new ID when adding a different performance.
 
-The playback suite covers all 150 sources, 4/8/16 bars, twelve roots, three sample
+The playback suite covers all 160 sources, 4/8/16 bars, twelve roots, three sample
 rates, multiple tempos, partition invariance, note release and bounded,
 allocation-free processing. Editable-source ownership is tested concurrently
 with playback. Native checks cover MIDI parsing/state, rendered WAV/MIDI,

@@ -22,7 +22,8 @@
     "70s Soul",
     "Boom Bap",
     "Ohio / Midwest Bounce",
-    "Complex Keys & Chords"
+    "Complex Keys & Chords",
+    "Detroit / Flint Bounce"
   ],
   "clips": [
     {
@@ -1548,6 +1549,146 @@
       "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
       "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
       "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-a",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 0.0,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 18,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "16a39ee250830e889cf0d9a63061deba28045f315c278b86471440ee613b3c71",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-b",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 12.8,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 45,
+      "maximumObservedPolyphony": 3,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "6ddb35856bf0ddae74e805b3f8accfa89e423957ed92089130b3e6cbcb9d2534",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-c",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 25.6,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 36,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "3c77cb25a084450c42b734b1ef0a56dc7a96bc46a4915c085898958c9b08edd5",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-d",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 38.400000000000006,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 15,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "8496ff9b2a51cadd22c59a975565d719b93cc6d82f93a84833673f292c0e613e",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-e",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 51.2,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 36,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "6ab90e4a5ab0d0f5fcb785c10192418759de6d893a3d01b2f53fa9aac856ebe3",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-f",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 64.0,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 38,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "1f0a9a2f01f998c2cbea2ee5219db7117a1fcc0d1c5d89c0b907c589cd9fef68",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-g",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 76.80000000000001,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 21,
+      "maximumObservedPolyphony": 3,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "5c17b4bcf70b82ebc3b18414be4533acce8de45b35dd46fd362853d793ce0fdf",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-h",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 89.60000000000001,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 16,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "86df7a96cda726419495dfbf1a322b307dc6635cdfa1c1addf4871e7be70b3de",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-i",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 102.4,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 25,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "737dddd86be20a5e4dd8d9b5e5c95af955da6167104d7a8e7dee7491e7b5524e",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "detroit-flint-bounce-j",
+      "sourceSha256": "2b5dd9632088de9e0725a5e61a203e796c5ac75da98d2f52089111ea85f8ad59",
+      "sourceStartSeconds": 115.2,
+      "sourceDurationSeconds": 12.8,
+      "sourceTempo": 150.0,
+      "notes": 22,
+      "maximumObservedPolyphony": 2,
+      "diatonicDurationRatio": 1.0,
+      "transcriptionSha256": "3ebc389144009cfc2d48b834bbd31abcb38919f9ee3248515acaeb578d2e473a",
+      "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
+      "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+      "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1588,7 +1729,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 145,
+  "selectableTakes": 155,
   "duplicateAudit": {
     "ignores": [
       "velocity",

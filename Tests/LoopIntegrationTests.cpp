@@ -39,6 +39,19 @@ int runLoopIntegrationTests(){
             p->loopPlayer.play(false);render(*p,200);ensure(render(*p,4)<.00001f,"New Ohio melody left a note held after Stop");
         }
         ensure(ohioTakes==8,"Ohio bank is missing original source takes");
+        // Appended original Detroit/Flint transcriptions reach real processor
+        // audio through both an unchanged factory sound and the loaded SF2 bank.
+        auto piano=std::find_if(p->presets.all().begin(),p->presets.all().end(),[](const auto& patch){return patch.name=="Detroit Brick Hammer Piano";});
+        ensure(piano!=p->presets.all().end(),"Detroit piano fixture missing");p->presets.load(piano->id);int flintTakes=0;
+        for(std::size_t i=0;i<gba::loops::clips.size();++i)if(gba::loops::styles[std::size_t(gba::loops::clips[i].style)]=="Detroit / Flint Bounce"){
+            ++flintTakes;p->romHacks.useSoundFont(false);p->loopPlayer.select(int(i),0,8);p->loopPlayer.play(true);ensure(render(*p,500)>.001f,"New Flint take produced no factory piano audio");
+            p->loopPlayer.play(false);render(*p,20);p->romHacks.useSoundFont(true);p->loopPlayer.play(true);ensure(render(*p,500)>.001f,"New Flint take produced no SoundFont audio");
+            p->loopPlayer.play(false);render(*p,400);ensure(render(*p,4)<.00001f,"New Flint take left a SoundFont note held");
+        }
+        ensure(flintTakes==10,"Detroit / Flint bank is incomplete");p->romHacks.useSoundFont(false);p->presets.restoreDefault(false);
+        // Preserve the short test envelope/FX setup for subsequent transfer tests.
+        for(const char* id:{"fx.reverb","fx.delay","fx.chorus","fx.flanger","fx.phaser","fx.wow","fx.saturation","fx.distortion"})set(*p,id,0);
+        set(*p,"amp.attack",.001f);set(*p,"amp.release",.01f);set(*p,"amp.sustain",.8f);set(*p,"filter.cutoff",18000);
         // History is owned by each processor, serialized by stable take IDs.
         for(int family=-1;family<int(gba::loops::styles.size());++family){
             const int initial=p->loopChoicesRemaining(family);ensure(initial>=6,"Expanded style bank is missing takes");
@@ -84,7 +97,7 @@ int runLoopIntegrationTests(){
 #endif
         auto* instrument=dynamic_cast<juce::ComboBox*>(named(*content,"Loop instrument"));ensure(instrument&&instrument->getNumItems()>=654,"Loop instrument selector is missing presets");
         instrument->setSelectedId(2,juce::sendNotificationSync);ensure(p->romHacks.enabled()&&p->romHacks.view().selected==1,"Loop instrument selector did not choose loaded SoundFont");instrument->setSelectedId(100000,juce::sendNotificationSync);ensure(!p->romHacks.enabled(),"Loop instrument selector did not switch back to synth");
-        picture(*content,"Loop-Generator-0230.png");picture(*editor,"Loop-Cartridges-0230.png");
+        picture(*content,"Loop-Generator-0231.png");picture(*editor,"Loop-Cartridges-0231.png");
         for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
         popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&!popup->isVisible(),"Closing the loop browser left hidden playback running");loop->onClick();ensure(window()==popup&&popup->isVisible(),"Reopening created a duplicate loop browser");
         const int beforeClose=p->loopChoicesRemaining(style->getSelectedId()-2);popup->closeButtonPressed();loop->onClick();ensure(p->loopChoicesRemaining(style->getSelectedId()-2)==beforeClose,"Closing the loop window reset its shuffle history");
