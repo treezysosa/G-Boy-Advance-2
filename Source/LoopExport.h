@@ -71,7 +71,10 @@ private:
         for(const auto& n:notes.notes){events.push_back({frame(n.tick),n.key,n.velocity,true});events.push_back({frame(n.tick+n.duration),n.key,0,false});}
         std::stable_sort(events.begin(),events.end(),[](const auto& a,const auto& b){if(a.frame!=b.frame)return a.frame<b.frame;return !a.on&&b.on;});
         juce::TemporaryFile temp(waveFile);auto stream=temp.getFile().createOutputStream();if(!stream)return fail("Could not create WAV output.");
-        juce::WavAudioFormat format;juce::StringPairArray metadata;metadata.set("acid tempo",juce::String(bpm));metadata.set("acid num beats",juce::String(double(notes.endTick)/gba::loops::ticksPerBeat));metadata.set("acid numerator",juce::String(notes.numerator));metadata.set("acid denominator",juce::String(notes.denominator));
+        juce::WavAudioFormat format;juce::StringPairArray metadata;
+        // ACID's beat count is integral. Do not write misleading loop metadata
+        // for a region containing a fractional number of quarter-note beats.
+        if(notes.endTick%gba::loops::ticksPerBeat==0){metadata.set(juce::WavAudioFormat::acidTempo,juce::String(bpm));metadata.set(juce::WavAudioFormat::acidBeats,juce::String(notes.endTick/gba::loops::ticksPerBeat));metadata.set(juce::WavAudioFormat::acidNumerator,juce::String(notes.numerator));metadata.set(juce::WavAudioFormat::acidDenominator,juce::String(notes.denominator));}
         std::unique_ptr<juce::AudioFormatWriter> writer(format.createWriterFor(stream.get(),rate,2,24,metadata,0));if(!writer)return fail("Could not initialize the WAV encoder.");stream.release();
         juce::AudioBuffer<float> audio(2,512);const auto total=frame(notes.endTick);const int latency=gba::SynthEngine::latencySamples;std::size_t event=0;juce::int64 cursor=0,written=0;
         while(cursor<total+latency){

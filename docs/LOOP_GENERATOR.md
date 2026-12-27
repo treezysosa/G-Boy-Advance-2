@@ -1,44 +1,130 @@
 # Loop Generator — 0.22.0
 
-0.21.2 appends eight original Ohio / Midwest Bounce takes. The bank has 137 selectable melodies across 18 styles; all 134 previous transcriptions and their IDs remain unchanged. Sources for the new bank were created at 150 BPM; playback follows the DAW/manual tempo. See docs/RELEASE_0_21_2.md for the new native build record. Mac compilation and owner DAW/hardware acceptance remain pending.
+Click the Loop Generator cartridge beside the volume knob, opposite ROM Hacks,
+or press F4. It opens a separate resizable window. Closing the window or plugin
+editor stops audition. The main keyboard continues to play the selected sound.
 
-The Loop Generator cartridge mirrors ROM Hacks across the volume knob. Both use the same vector component and current skin. Click the cartridge or press F4 to open a separate resizable browser. Closing that browser or the plugin editor stops loop audition.
+## Import and edit MIDI
 
-Select a style and 4, 8 or 16 bars. RANDOM MELODY chooses another existing source take and starts playback. Click a key on the browser's one-octave piano to choose its tonic and audition another take in that key. The source's major/minor character appears beside KEY. The main piano continues to play the instrument normally.
+Drop a `.mid` or `.midi` file anywhere in the loop window, or click LOAD MIDI.
+Select 4, 8 or 16 bars and press PLAY LOOP. Short sources repeat; long sources
+are cropped to the selected length. The source's time signature is preserved.
+Imported note positions, durations and velocities are retained; tracks merge
+into the one instrument selected for playback. The first tempo, time signature
+and key signature are read. Controller/program automation is not imported.
 
-PLAY LOOP / STOP LOOP and STOP control audition. The selected synth preset or SoundFont instrument supplies the sound; no generated audio samples are bundled or played. Preset changes, volume and the instrument's global synthesis/effect controls act on playback. Release and effect tails can remain after Stop. Loop notes use MIDI channel 16; use channels 1–15 for independent live playing during audition.
+SHUFFLE NOTES permutes only pitches already present among the existing note
+positions, preserving timing, duration and velocity. SHUFFLE CHORDS moves
+simultaneous-note groups among existing onset positions; notes extending past
+the source end are trimmed. These operations also work on an editable copy of a
+factory take. They rearrange existing material and do not compose new pitches.
+A single repeated pitch or single chord cannot provide a varied rearrangement.
 
-DAW TEMPO uses the host BPM when available, falling back to the manual 40–240 BPM slider. Audition is free-running, without host transport/seek synchronization. SAVE MIDI writes the selected source melody, transposition and length to a standard MIDI file on channel 1. Put that MIDI on a DAW track playing G Boy Advance 2 for arrangement-aligned playback. The file contains notes and tempo, without patch audio.
+USE IMPORTED returns to the last editable source. Choosing a factory take
+selects its immutable original. Reimport an external MIDI file to restore its
+original notes. Clicking the piano when imported MIDI is selected transposes
+that source; when a factory source is selected it chooses another take in the
+clicked key. Files without a key signature show a relative MIDI SHIFT.
 
-The bank contains 137 selectable original Sound-generated eight-bar piano performances, transcribed to note events, six to eight per style: Hip Hop, Detroit Hip Hop, Milwaukee Hip Hop, Atlanta Trap, Trap, West Coast Hip Hop, Florida Hip Hop, Pop, Funk, Disco, Country, Rock, Indie Rock, City Pop, Soul, 70s Soul Boom Bap and Ohio / Midwest Bounce.
+Accepted input is standard format-0/1 musical-PPQ MIDI, at most 4 MiB, 4096
+note-ons and 1024 quarter notes. SMPTE/format-2 files, incomplete note pairs and
+unsupported meters are rejected. Imported/edited notes and metadata are embedded
+in DAW project state, so the original MIDI file is not needed for project reload.
 
-Five older near-duplicate takes remain playable through their original saved-project IDs, but are excluded from the browser and Random. All 34 original take IDs, indices and note transcriptions are preserved. The total source archive contains 142 transcriptions. Duplicate checks ignore velocity and pitch transposition, compare quantized rhythm/pitch sequences, and cover both four- and eight-bar phrases. These checks do not establish human perceptual uniqueness.
+## Choose the sound and tempo
 
-Random uses a separate unused-take history for each style and for All Styles. It selects every available take in that scope before starting a new cycle, avoiding an immediate repeat at cycle boundaries. Manual take selection counts as used. Changing key or length, hiding/reopening the browser and saving/reloading a project do not clear the history. The browser shows the available and unused counts. A new independent plugin instance starts its own history.
+The instrument dropdown selects factory/user synth presets or an instrument
+from the currently loaded SoundFont. It changes the sound used by both the loop
+and the main keyboard. Chords use that instrument's current voice limit and
+mono/poly behavior. Preset changes, volume and global synthesis/effects apply
+to audition. Release and effect tails can remain after Stop.
 
-This is a finite melody bank: Random selects existing takes, rather than composing unlimited new music inside the plugin. Four bars crops the source to its first four bars; eight bars plays the complete source phrase; sixteen bars repeats the eight-bar phrase twice. Piano-key selection transposes the existing notes. Sound created the source music; runtime code selects, transposes, crops, repeats, retimes and plays its transcriptions. Runtime remains offline, without Sound credentials or a network connection.
+DAW TEMPO follows the host BPM when available; otherwise the manual 40–240 BPM
+slider applies. Audition is free-running, without host transport/seek alignment.
+Loop notes use MIDI channel 16; channels 1–15 can be used for independent live
+playing. Press PLAY LOOP / STOP LOOP, STOP or Space to control audition.
 
-Project state saves the stable take ID, root, bar length, manual tempo and DAW-tempo preference and used take IDs per selection scope. Reloading restores those choices with playback stopped. Existing 64 parameter IDs, 754 program slots, 654 factory presets and 50 skins remain unchanged. Loop recipes do not replace synthesis-only user presets.
+## Transfer to a DAW
 
-`docs/LOOP_SOURCES.json` records source WAV hashes, section boundaries, transcription hashes, note counts and numerical source-key checks. Original WAV/continuation pairs are retained privately and are not runtime dependencies. The development transcription tool requires NumPy and SciPy; building and running the plugin do not.
+WAV and MIDI files prepare on a low-priority worker using a snapshot of the
+selected notes, tempo, meter, instrument and settings. The status line shows
+preparation and readiness. Brief action messages clear after a few seconds.
 
-The independent loop tests cover playback of all 142 retained sources, repeated shuffle cycles, all styles, twelve roots, three rates, multiple tempos, buffer partition invariance, note release, bounded storage and allocation-free playback. JUCE integration checks cover history persistence, browser reopening, MIDI export, synth/SF2 playback and all 50 skins. See the release record for executed checks and native CI evidence. Source clips received numerical pitch/key and duplicate checks; human listening and owner DAW/hardware acceptance remain pending.
+- Drag FL PLAYLIST / DRAG into the FL Studio Playlist to drop the rendered WAV.
+  Hold Alt/Option during the drag for MIDI instead.
+- Drag MIDI TO INSTRUMENT onto the target Piano Roll to use another instrument.
+- COPY MIDI FILE uses the Windows file clipboard. Paste the file into a folder,
+  or use MIDI drag for another instrument. Ordinary Ctrl+V note pasting into
+  FL Studio uses a different clipboard format and is not provided. Other
+  source-build platforms copy the path; use MIDI drag there.
+- SAVE MIDI opens a file dialog for a standard channel-1 MIDI note file, including
+  tempo and meter. It has no patch audio or program changes.
+- EXPORTS FOLDER opens the persistent export directory.
 
-Maintain existing take IDs and transcriptions when extending the bank; give a changed melody a new ID so saved projects retain their original source. `Source/loops/loop-bank.json` is the structured transcription source. `scripts/compile-loop-bank.py` generates the header; `scripts/check-loop-bank.py` verifies hashes and phrase diversity. The development import tool only transcribes existing authorized Sound WAVs and requires NumPy/SciPy. It never fills missing notes. Runtime builds need neither Python nor Sound.
+Playlist handoff uses dragging, not one-click timeline insertion. Actual host
+file-drop behavior still requires owner verification in the target DAW.
 
-Windows x64 and x86 0.21.1 each passed all 13 suites, 1,654 Loop Generator integration checks, 7,815 total JUCE integration checks and actual VST3 host suites of 887/888 checks. Each matching Steinberg validator passed 47 checks; x64 also passed pluginval strictness 10. The independent DSP job passed all 10 suites. Windows x64 reference comparison matched all 14,327,808 float samples across 846 scenes exactly. Installer lifecycle and user-data retention checks passed for both architectures, with x64 upgrade and x86/x64 coexistence coverage. See [the release record](RELEASE_0_21_1.md) for the exact source, evidence links and CPU limits.
+Windows exports live at
+`%APPDATA%\Treezy Audio\G Boy Advance 2\Loop Exports\`.
+They are deliberately retained after plugin shutdown and uninstall because a
+DAW project may reference the WAV. Users manage this folder's disk usage.
 
-Windows x64 and x86 0.21.2 builds each passed all 13 suites, 1,690 Loop Generator integration checks and matching Steinberg validation. The x64 build also passed pluginval strictness 10. Installer upgrade/reinstall/coexistence and data-retention checks passed. [0.21.2 evidence and original source preview details](RELEASE_0_21_2.md).
+Audio is stereo 24-bit WAV at the current supported 44.1–96 kHz rate, with fixed
+DSP latency compensated. Exports contain the selected loop duration, up to
+180 seconds and 16384 repeated notes; they do not append effect tails. The
+renderer captures loop notes and preset settings, without live keyboard or
+controller gestures. SoundFont rendering requires the cached bank to exist;
+rights to export/share a user-loaded bank depend on its licence.
 
+## Factory source library
 
-0.22.0 adds LOAD MIDI and drag-and-drop of .mid/.midi files into the loop window. It imports note positions, durations and velocities from format-0/1 PPQ MIDI, merges tracks for the chosen instrument, and reads the first tempo/meter/key signature. It accepts up to 4 MiB, 4096 note-ons and 1024 quarter notes. SMPTE/format-2 files, incomplete note pairs and unsupported meter are rejected. Controller/program automation is not imported. The selected 4/8/16 bars crops or repeats the supplied source; its original notes and metadata are retained in project state.
+There are 145 selectable original Sound-created eight-bar performances across
+19 styles: Hip Hop, Detroit Hip Hop, Milwaukee Hip Hop, Atlanta Trap, Trap,
+West Coast Hip Hop, Florida Hip Hop, Pop, Funk, Disco, Country, Rock, Indie Rock,
+City Pop, Soul, 70s Soul, Boom Bap, Ohio / Midwest Bounce, and Complex Keys & Chords.
+The eight new Complex Keys & Chords takes contain observed melody and changing
+polyphonic harmony. Development-only Basic Pitch analysis transcribed that
+original Sound piano performance; no model or Python runtime is bundled.
 
-SHUFFLE NOTES permutes only existing pitches among existing note positions, retaining timing/duration/velocity. SHUFFLE CHORDS rearranges simultaneous-note blocks among existing onsets, clipping notes at the source end. Neither operation invents pitches or composes missing content. These edits can also be applied to an editable copy of an existing Sound source; factory source data stays unchanged. USE IMPORTED returns to the most recent editable source. To restore an external original, import its MIDI again. Choosing a factory take selects the immutable factory source.
+RANDOM MELODY, or Enter, chooses an unused take and starts playback. Random
+keeps separate histories for each style and All Styles, visits every available
+take before repeating a cycle, and avoids an immediate repeat across cycles.
+Manual selection counts as used. Key/length changes and browser reopening do
+not clear that history. Projects save the history and restore playback stopped.
+A new independent plugin instance starts its own history.
 
-The instrument dropdown selects synth/user presets or an instrument from the currently loaded SoundFont. It changes the sound used by loop playback and the main keyboard. Imported polyphonic notes use the selected instrument's existing voice limit and mono/poly behavior.
+Five older near-duplicate takes remain available to saved projects but are
+excluded from the browser and Random. All 142 prior source records, indices and
+note transcriptions are unchanged; the retained archive now has 150 records.
+Duplicate checks ignore velocity and pitch transposition and compare four- and
+eight-bar rhythm/pitch sequences. They do not establish perceptual uniqueness.
 
-WAV/MIDI files are prepared on a low-priority worker, using a snapshot of the selected notes, tempo, meter, instrument and settings. FL PLAYLIST / DRAG exports audio by native file drag; Alt/Option drags MIDI instead. MIDI TO INSTRUMENT always drags MIDI. Drag onto the FL Studio Playlist or target Piano Roll. This is not one-click timeline insertion. COPY MIDI FILE uses the Windows file clipboard; it does not claim FL Studio's ordinary Ctrl+V note-paste behavior. On other source-build platforms the copy control copies the path; use MIDI drag for transfer.
+This is a finite source bank. Four bars crops a factory source, eight plays it
+once and sixteen repeats it twice. Runtime selects, transposes, crops, repeats,
+retimes and plays existing notes. It does not compose unlimited new music or
+call a generation API. No source audio sample is installed; synth/SoundFont
+instruments supply the sound. Runtime works offline.
 
-Rendered audio is stereo 24-bit WAV at the current 44.1–96 kHz rate, with fixed DSP latency compensated. A selected export is limited to 180 seconds/16384 repeated notes. It renders loop notes only, without live keyboard/controller performances. EXPORTS FOLDER reveals the persistent application-data Loop Exports directory. These files are deliberately retained after closing/uninstalling so a DAW can reference them; users manage their storage. Imported/edited MIDI itself is embedded in project state, not dependent on the original file path. SoundFont exports still require the referenced bank to exist and depend on that bank's usage licence.
+## Source and validation
 
-The source archive now contains 150 transcriptions, 145 selectable, including eight new Complex Keys & Chords takes. The original Sound piano recording has both melody and changing harmony. Development-only Basic Pitch analysis transcribed its observed polyphonic notes. The Python model is not included in or required by the plugin. Human listening remains separate from pitch/timing/polyphony checks. See RELEASE_0_22_0.md for executed validation.
+`docs/LOOP_SOURCES.json` records source WAV/model/transcription hashes, section
+boundaries, note counts and numerical checks. Original WAV/continuation pairs
+remain private and are not runtime dependencies. The monophonic transcription
+tool needs NumPy/SciPy during development; the new polyphonic analysis also
+uses Basic Pitch's ONNX model. Building/running the plugin needs neither Python
+nor Sound. No transcription tool fills missing notes.
+
+`Source/loops/loop-bank.json` is the canonical structured transcription file;
+`compile-loop-bank.py` generates its header and `check-loop-bank.py` checks
+provenance and phrase diversity. Keep old source IDs/transcriptions immutable;
+assign a new ID when adding a different performance.
+
+The playback suite covers all 150 sources, 4/8/16 bars, twelve roots, three sample
+rates, multiple tempos, partition invariance, note release and bounded,
+allocation-free processing. Editable-source ownership is tested concurrently
+with playback. Native checks cover MIDI parsing/state, rendered WAV/MIDI,
+Windows file copying, synth/SF2 playback, instrument selection and all 50 skins.
+See [the 0.22.0 release record](RELEASE_0_22_0.md) for executed build results.
+Human listening, physical devices, owner DAW acceptance and Mac compilation are
+separate checks. The existing 64 parameter IDs, 754 program slots and 654 factory
+patches remain stable. Licensing/signing decisions remain deferred by the owner.
