@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Stage verified x64 downloads after the installer lifecycle succeeds."""
+from pathlib import Path
+import hashlib,json,os,re,shutil,struct,zipfile
+ROOT=Path(__file__).resolve().parents[1]
+DIST=ROOT/'dist'
+def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def machine(p):
+    data=p.read_bytes();assert data[:2]==b'MZ'
+    at=struct.unpack_from('<I',data,60)[0]
+    assert data[at:at+4]==b'PE\0\0' and struct.unpack_from('<H',data,at+4)[0]==0x8664
+def main():
+    version=re.search(r'project\(GBoyAdvance2\s+VERSION\s+(\d+\.\d+\.\d+)',(ROOT/'CMakeLists.txt').read_text())[1]
+    portable=DIST/'G Boy Advance 2-x64'
+    dll=portable/'G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3'
+    exe=portable/'G Boy Advance 2.exe'
+    machine(dll);machine(exe)
+    assert dll.read_bytes()==(ROOT/'build/GBoyAdvance2_artefacts/Release/VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3').read_bytes()
+    assert exe.read_bytes()==(ROOT/'build/GBoyAdvance2_artefacts/Release/Standalone/G Boy Advance 2.exe').read_bytes()
+    for z in DIST.glob('*.zip'):
+        with zipfile.ZipFile(z) as f:assert f.testzip() is None
+    setup=DIST/'G-Boy-Advance-2-Setup-x64.exe'
+    record={'version':version,'sourceCommit':os.environ.get('GITHUB_SHA','local'),'vst3Sha256':sha(dll),'standaloneSha256':sha(exe),'setupSha256':sha(setup),'sourceZipSha256':sha(DIST/'G-Boy-Advance-2-Source.zip'),'architecture':'x64','installerLifecycle':'passed before this script'}
+    (DIST/'release-verification.json').write_text(json.dumps(record,indent=2)+'\n')
+    stage=DIST/'Installer-x64';stage.mkdir(exist_ok=True)
+    shutil.copy2(setup,stage/setup.name)
+    guide="""G BOY ADVANCE 2 — Windows 64-bit
+
+Close FL Studio and the standalone, extract this ZIP completely, then run
+G-Boy-Advance-2-Setup-x64.exe. Use FL64.exe, rescan plugins and open a new instance.
+The VST3 installs to C:\\Program Files\\Common Files\\VST3\\G Boy Advance 2.vst3\\.
+Existing user presets, SoundFonts, loop scenes and exports are retained.
+
+LOCAL COMPOSITION
+Open Loop Generator, choose Offline composer, pick a genre, key, scale and
+4/8/16 bars, then press GENERATE NEW. Density, complexity, swing and melody/chord
+parts apply on Generate. Click a piano key to generate in that tonic. Lock the
+16-character seed to reproduce the same request. Unlocked Generate creates
+fresh local note data; no API, internet, account, model or GPU is required.
+
+Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
+and save a scene. MIDI drag/copy is available without audio rendering.
+PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
+mode retains the existing 155 takes. Composer fills all 4/8/16 bars itself.
+
+For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
+Dense chords and layered SoundFonts still cost CPU during playback.
+
+See RELEASE_0_24_0.md for controls and limits. Actual FL Studio/hardware handoff
+and human listening remain owner checks. Binaries are unsigned; distribution
+licensing remains deferred by the owner.
+"""
+    for folder in [stage,portable]:
+        (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
+        shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
+    shutil.copy2(ROOT/'docs/RELEASE_0_24_0.md',stage/'RELEASE_0_24_0.md')
+    sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
+    (stage/'SHA256SUMS.txt').write_text(sums)
+    print(json.dumps(record,indent=2))
+if __name__=='__main__':main()

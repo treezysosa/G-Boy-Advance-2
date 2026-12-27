@@ -8,8 +8,8 @@
 #include <vector>
 
 namespace gba::loops {
-// An editable transcription of supplied MIDI or an existing Sound performance.
-// Editing only rearranges existing notes; this is not a composition engine.
+// Editable notes from MIDI imports, source performances or the local Composer.
+// The editor reshapes existing notes; new composition lives in Composer.h.
 struct EditableSequence {
     static constexpr int maxNotes=4096,maxTicks=1024*ticksPerBeat;
     std::string name;
@@ -18,10 +18,11 @@ struct EditableSequence {
     int lengthTicks=32*ticksPerBeat,numerator=4,denominator=4,root=0;
     bool minor=false,keyKnown=false;
     double sourceTempo=120;
+    int origin=0,scaleId=0; // 0 imported, 1 library, 2 locally composed.
     std::uint64_t serial=0;
     int barTicks() const noexcept {return ticksPerBeat*4*numerator/denominator;}
     bool finish() {
-        if(notes.size()>maxNotes||name.size()>512||lengthTicks<=0||lengthTicks>maxTicks||numerator<1||numerator>32||denominator<1||denominator>32||(denominator&(denominator-1))||root<0||root>11||!std::isfinite(sourceTempo)||sourceTempo<1||sourceTempo>1000)return false;
+        if(origin<0||origin>2||scaleId<0||scaleId>8||notes.size()>maxNotes||name.size()>512||lengthTicks<=0||lengthTicks>maxTicks||numerator<1||numerator>32||denominator<1||denominator>32||(denominator&(denominator-1))||root<0||root>11||!std::isfinite(sourceTempo)||sourceTempo<1||sourceTempo>1000)return false;
         for(const auto& n:notes)if(n.tick<0||n.duration<=0||n.tick>lengthTicks-n.duration||n.key>127||n.velocity<1||n.velocity>127)return false;
         std::stable_sort(notes.begin(),notes.end(),[](const auto& a,const auto& b){return a.tick<b.tick;});
         events.clear();events.reserve(notes.size()*2);
@@ -34,7 +35,8 @@ struct EditableSequence {
         const auto before=keys;
         for(std::size_t i=keys.size();i>1;--i)std::swap(keys[i-1],keys[std::size_t(random(std::uint64_t(i)))]);
         if(keys==before&&keys.size()>1)std::rotate(keys.begin(),keys.begin()+1,keys.end());
-        for(std::size_t i=0;i<notes.size();++i)notes[i].key=keys[i];return finish();
+        for(std::size_t i=0;i<notes.size();++i)notes[i].key=keys[i];
+        return finish();
     }
     template<class Random> bool shuffleChordBlocks(Random& random) {
         std::vector<std::vector<Note>> groups;std::vector<int> positions;
@@ -45,6 +47,6 @@ struct EditableSequence {
 };
 
 inline EditableSequence copyFactorySequence(const Clip& clip) {
-    EditableSequence s;s.name=std::string(clip.name);s.notes.assign(clip.notes.begin(),clip.notes.end());s.root=clip.root;s.minor=clip.minor;s.keyKnown=true;s.finish();return s;
+    EditableSequence s;s.name=std::string(clip.name);s.notes.assign(clip.notes.begin(),clip.notes.end());s.root=clip.root;s.minor=clip.minor;s.keyKnown=true;s.origin=1;s.scaleId=clip.minor?1:2;s.finish();return s;
 }
 }

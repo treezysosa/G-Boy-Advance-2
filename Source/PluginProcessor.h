@@ -9,6 +9,7 @@
 #include "PerformanceProfile.h"
 #include "loops/EditHistory.h"
 #include "LoopScenes.h"
+#include "ComposerState.h"
 
 class GbaProcessor final : public juce::AudioProcessor, private juce::MidiKeyboardStateListener, private juce::Timer {
 public:
@@ -71,6 +72,9 @@ public:
     bool canUndoLoopMidi() const;
     bool canRedoLoopMidi() const;
     void clearLoopMidiHistory();
+    ComposerState composerState() const;
+    juce::Result setComposerState(ComposerState);
+    juce::Result composeLoop(int root,int bars,bool play=true);
     juce::Result prepareLoopMidi();
     juce::Result renderLoopWave(std::uint64_t signature);
     LoopScene captureLoopScene() const;
@@ -102,6 +106,8 @@ private:
     std::uint64_t loopRevision=0;
     gba::loops::Selection loopSelection;
     gba::loops::EditHistory midiHistory;
+    ComposerState composition;
+    std::array<std::uint64_t,64> recentCompositions{};std::size_t recentCompositionCount=0;
     juce::String activeLoopSceneId;
     std::atomic<std::uint32_t> performanceBits{0};
     std::atomic<std::uint64_t> performanceChanges{0};std::uint64_t shownPerformanceChanges=0;

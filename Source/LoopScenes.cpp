@@ -3,7 +3,7 @@
 namespace {
 bool integer(const juce::var& v){return v.isInt()||v.isInt64();}
 juce::var midiJson(const gba::loops::EditableSequence& s){
-    auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("name",juce::String(s.name));o->setProperty("length",s.lengthTicks);o->setProperty("numerator",s.numerator);o->setProperty("denominator",s.denominator);o->setProperty("root",s.root);o->setProperty("minor",s.minor);o->setProperty("keyKnown",s.keyKnown);o->setProperty("sourceTempo",s.sourceTempo);
+    auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("name",juce::String(s.name));o->setProperty("length",s.lengthTicks);o->setProperty("numerator",s.numerator);o->setProperty("denominator",s.denominator);o->setProperty("root",s.root);o->setProperty("minor",s.minor);o->setProperty("keyKnown",s.keyKnown);o->setProperty("sourceTempo",s.sourceTempo);o->setProperty("origin",s.origin);o->setProperty("scale",s.scaleId);
     juce::Array<juce::var> notes;for(const auto& n:s.notes){juce::Array<juce::var> row;row.add(n.tick);row.add(n.duration);row.add(int(n.key));row.add(int(n.velocity));notes.add(juce::var(row));}o->setProperty("notes",juce::var(notes));return result;
 }
 bool readMidi(const juce::var& v,gba::loops::EditableSequence& s){
@@ -12,6 +12,7 @@ bool readMidi(const juce::var& v,gba::loops::EditableSequence& s){
     const auto* notes=v["notes"].getArray();if(notes->size()>gba::loops::EditableSequence::maxNotes)return false;
     s.name=v["name"].toString().toStdString();s.lengthTicks=int(v["length"]);s.numerator=int(v["numerator"]);s.denominator=int(v["denominator"]);s.root=int(v["root"]);s.minor=bool(v["minor"]);s.keyKnown=bool(v["keyKnown"]);
     if(!v["sourceTempo"].isDouble()&&!integer(v["sourceTempo"]))return false;s.sourceTempo=double(v["sourceTempo"]);
+    if(v.getDynamicObject()->hasProperty("origin")){if(!v["origin"].isInt()||!v["scale"].isInt())return false;s.origin=int(v["origin"]);s.scaleId=int(v["scale"]);}
     for(const auto& row:*notes){const auto* a=row.getArray();if(!a||a->size()!=4)return false;for(const auto& n:*a)if(!integer(n)||juce::int64(n)<0||juce::int64(n)>gba::loops::EditableSequence::maxTicks)return false;const int key=int((*a)[2]),vel=int((*a)[3]);if(key>127||vel<1||vel>127)return false;s.notes.push_back({int((*a)[0]),int((*a)[1]),std::uint8_t(key),std::uint8_t(vel)});}
     return s.finish();
 }
@@ -19,7 +20,7 @@ bool bankReference(const juce::var& v){return v.isVoid()||(v.isObject()&&v["form
 }
 bool LoopScenes::validId(const juce::String& id){return id.length()==32&&juce::Uuid(id).toString()==id;}
 juce::var LoopScenes::encode(const LoopScene& s){
-    auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("format","gba2.loop-scene");o->setProperty("version",1);o->setProperty("id",s.id);o->setProperty("name",s.name);o->setProperty("tags",s.tags);o->setProperty("instrument",s.instrument);o->setProperty("favorite",s.favorite);o->setProperty("presetId",s.presetId);o->setProperty("presetName",s.presetName);o->setProperty("presetCategory",s.presetCategory);o->setProperty("tempo",s.tempo);o->setProperty("followTempo",s.followTempo);o->setProperty("root",s.recipe.root);o->setProperty("bars",s.recipe.bars);o->setProperty("performance",int(s.performance));o->setProperty("midi",midiJson(s.source));o->setProperty("soundFont",s.soundFont);
+    auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("format","gba2.loop-scene");o->setProperty("version",1);o->setProperty("id",s.id);o->setProperty("name",s.name);o->setProperty("tags",s.tags);o->setProperty("instrument",s.instrument);o->setProperty("favorite",s.favorite);o->setProperty("presetId",s.presetId);o->setProperty("presetName",s.presetName);o->setProperty("presetCategory",s.presetCategory);o->setProperty("tempo",s.tempo);o->setProperty("followTempo",s.followTempo);o->setProperty("root",s.recipe.root);o->setProperty("bars",s.recipe.bars);o->setProperty("performance",int(s.performance));o->setProperty("midi",midiJson(s.source));o->setProperty("soundFont",s.soundFont);o->setProperty("composer",composerStateJson(s.composer));
     auto* params=new juce::DynamicObject();for(std::size_t i=0;i<gba::parameterCount;++i)params->setProperty(juce::Identifier(gba::specs[i].id.data()),double(s.settings.values[i]));o->setProperty("parameters",juce::var(params));return result;
 }
 juce::Result LoopScenes::decode(const juce::var& v,LoopScene& result){
@@ -32,7 +33,7 @@ juce::Result LoopScenes::decode(const juce::var& v,LoopScene& result){
     if(s.recipe.root<0||s.recipe.root>11||(s.recipe.bars!=4&&s.recipe.bars!=8&&s.recipe.bars!=16)||!PerformanceProfile::valid(s.performance)||!std::isfinite(s.tempo)||s.tempo<40||s.tempo>240)return bad("Scene playback settings are outside supported limits.");
     const auto* params=v["parameters"].getDynamicObject();if(!params||params->getProperties().size()!=int(gba::parameterCount))return bad("Scene parameter list is incomplete.");
     for(std::size_t i=0;i<gba::parameterCount;++i){const auto& spec=gba::specs[i];const auto value=params->getProperty(juce::Identifier(spec.id.data()));if((!value.isDouble()&&!integer(value))||!std::isfinite(double(value))||double(value)<spec.min||double(value)>spec.max)return bad("A scene parameter is invalid.");s.settings.set(gba::Param(i),float(value));}
-    if(!readMidi(v["midi"],s.source)||!bankReference(v["soundFont"]))return bad("Invalid scene MIDI or SoundFont reference.");s.soundFont=v["soundFont"];result=std::move(s);return juce::Result::ok();
+    if(!readMidi(v["midi"],s.source)||!bankReference(v["soundFont"])||!readComposerState(v["composer"],s.composer))return bad("Invalid scene MIDI or SoundFont reference.");s.soundFont=v["soundFont"];result=std::move(s);return juce::Result::ok();
 }
 bool LoopScenes::nameExists(juce::String name,juce::String except) const {for(const auto& e:entries)if(e.id!=except&&e.name.equalsIgnoreCase(name))return true;return false;}
 void LoopScenes::remember(const LoopScene& s){std::erase_if(entries,[&](const auto& e){return e.id==s.id;});entries.push_back({s.id,s.name,s.tags,s.instrument,s.favorite});std::sort(entries.begin(),entries.end(),[](const auto& a,const auto& b){const int order=a.name.compareIgnoreCase(b.name);return order==0?a.id<b.id:order<0;});}

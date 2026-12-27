@@ -1,8 +1,10 @@
+> 0.24.0: Loop Generator → **Offline composer** → genre, scale, melody/chords, density/complexity/swing → **GENERATE NEW**. Click a piano key to compose in that tonic. [Composer guide](RELEASE_0_24_0.md).
+
 > 0.23.1: Loop Generator adds **Detroit / Flint Bounce**, ten original eight-bar phrases. Try the Detroit Brick Hammer Piano sound and 150 BPM. [Release notes](RELEASE_0_23_1.md).
 
 > 0.23.0: [MIDI editor, saved scenes, requested WAV export and Older PC profile](RELEASE_0_23_0.md). SELECT → PERFORMANCE is the fifth advanced tab.
 
-> Current version: **0.23.1**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
+> Current version: **0.24.0**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
 
 
 

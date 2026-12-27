@@ -245,7 +245,7 @@ juce::Result GbaProcessor::importLoopMidi(const juce::File& file) {
     gba::loops::EditableSequence sequence;auto result=readSuppliedMidi(file,sequence);if(result.failed())return result;
     const juce::ScopedLock lock(metadataLock);const int root=sequence.root;const double bpm=sequence.sourceTempo;const int bar=sequence.barTicks();const int bars=sequence.lengthTicks<=bar*4?4:sequence.lengthTicks<=bar*8?8:16;
     if(!loopPlayer.setCustom(std::move(sequence)))return juce::Result::fail("Could not prepare MIDI source.");
-    midiHistory.clear();loopPlayer.play(false);loopPlayer.selectCustom(root,bars);loopPlayer.setTempo(bpm);return juce::Result::ok();
+    midiHistory.clear();composition.enabled=false;++performanceChanges;loopPlayer.play(false);loopPlayer.selectCustom(root,bars);loopPlayer.setTempo(bpm);return juce::Result::ok();
 }
 juce::Result GbaProcessor::shuffleLoopMidi(bool chordBlocks) {
     const juce::ScopedLock lock(metadataLock);auto source=loopPlayer.selectedSnapshot();
@@ -261,7 +261,7 @@ juce::Result GbaProcessor::commitLoopMidi(gba::loops::EditableSequence source,bo
     if(!source.finish())return juce::Result::fail("The edited note data is outside supported limits.");
     const auto previous=loopPlayer.selectedSnapshot();const auto recipe=loopPlayer.recipe();
     if(!loopPlayer.setCustom(std::move(source)))return juce::Result::fail("Could not publish edited MIDI.");
-    if(remember)midiHistory.remember(previous);loopPlayer.selectCustom(recipe.root,recipe.bars);return juce::Result::ok();
+    if(remember)midiHistory.remember(previous,recipe.root,recipe.bars);loopPlayer.selectCustom(recipe.root,recipe.bars);return juce::Result::ok();
 }
 juce::Result GbaProcessor::editLoopNote(std::size_t index,const gba::loops::Note& note,std::uint64_t expected){
     const juce::ScopedLock lock(metadataLock);if(loopPlayer.changeRevision()!=expected)return juce::Result::fail("The source changed during the edit. Select the note again.");
@@ -273,10 +273,36 @@ juce::Result GbaProcessor::deleteLoopNote(std::size_t index,std::uint64_t expect
     const juce::ScopedLock lock(metadataLock);if(loopPlayer.changeRevision()!=expected)return juce::Result::fail("The source changed during the edit. Select the note again.");
     auto source=loopPlayer.selectedSnapshot();if(index>=source.notes.size())return juce::Result::fail("Select a note first.");source.notes.erase(source.notes.begin()+std::ptrdiff_t(index));return commitLoopMidi(std::move(source),true);
 }
-juce::Result GbaProcessor::undoLoopMidi(bool redo){const juce::ScopedLock lock(metadataLock);gba::loops::EditableSequence source;const auto current=loopPlayer.selectedSnapshot();if(!(redo?midiHistory.redo(current,source):midiHistory.undo(current,source)))return juce::Result::fail(redo?"No MIDI edit to redo.":"No MIDI edit to undo.");return commitLoopMidi(std::move(source),false);}
+juce::Result GbaProcessor::undoLoopMidi(bool redo){const juce::ScopedLock lock(metadataLock);gba::loops::EditableSequence source;const auto current=loopPlayer.selectedSnapshot();const auto recipe=loopPlayer.recipe();int root=recipe.root,bars=recipe.bars;if(!(redo?midiHistory.redo(current,recipe.root,recipe.bars,source,root,bars):midiHistory.undo(current,recipe.root,recipe.bars,source,root,bars)))return juce::Result::fail(redo?"No MIDI edit to redo.":"No MIDI edit to undo.");auto result=commitLoopMidi(std::move(source),false);if(result.wasOk())loopPlayer.selectCustom(root,bars);return result;}
 bool GbaProcessor::canUndoLoopMidi() const {const juce::ScopedLock lock(metadataLock);return midiHistory.canUndo();}
 bool GbaProcessor::canRedoLoopMidi() const {const juce::ScopedLock lock(metadataLock);return midiHistory.canRedo();}
 void GbaProcessor::clearLoopMidiHistory(){const juce::ScopedLock lock(metadataLock);midiHistory.clear();}
+ComposerState GbaProcessor::composerState() const {const juce::ScopedLock lock(metadataLock);return composition;}
+juce::Result GbaProcessor::setComposerState(ComposerState next){
+    if(!gba::loops::Composer::valid(next.options)||next.lastStyle<0||next.lastStyle>=int(gba::loops::Composer::styles.size())||next.lastScale<1||next.lastScale>=int(gba::loops::Composer::scaleNames.size()))return juce::Result::fail("Invalid composer settings.");
+    const juce::ScopedLock lock(metadataLock);composition=next;++performanceChanges;return juce::Result::ok();
+}
+juce::Result GbaProcessor::composeLoop(int root,int bars,bool play){
+    // Control thread only; publish immutable completed note data to the player.
+    const juce::ScopedLock lock(metadataLock);auto next=composition;next.options.root=root;next.options.bars=bars;
+    if(!gba::loops::Composer::valid(next.options))return juce::Result::fail("Choose a valid composer key, genre and 4/8/16-bar length.");
+    gba::loops::EditableSequence notes;std::uint64_t hash=0;bool prepared=false;
+    for(int attempt=0;attempt<64;++attempt){
+        if(!next.options.lockSeed)next.options.seed=std::uint64_t(juce::Random::getSystemRandom().nextInt64())^(next.generations+1)*0x9e3779b97f4a7c15ULL;
+        if(!gba::loops::Composer::compose(next.options,notes,next.lastStyle,next.lastScale))return juce::Result::fail("Could not compose valid MIDI.");
+        hash=gba::loops::Composer::fingerprint(notes);
+        const auto end=recentCompositions.begin()+std::ptrdiff_t(recentCompositionCount);
+        const bool duplicate=std::find(recentCompositions.begin(),end,hash)!=end;
+        const bool previous=recentCompositionCount>0&&hash==recentCompositions[recentCompositionCount-1];
+        // Constrained chord-only requests may have fewer than 64 outcomes.
+        if(next.options.lockSeed||!duplicate||(attempt>=32&&!previous)){prepared=true;break;}
+    }
+    if(!prepared)return juce::Result::fail("Try more complexity or another scale to find a different phrase.");
+    notes.sourceTempo=loopPlayer.effectiveTempo();auto result=commitLoopMidi(std::move(notes),true);if(result.failed())return result;
+    next.enabled=true;++next.generations;composition=next;++performanceChanges;activeLoopSceneId.clear();
+    if(recentCompositionCount==recentCompositions.size()){std::move(recentCompositions.begin()+1,recentCompositions.end(),recentCompositions.begin());--recentCompositionCount;}
+    recentCompositions[recentCompositionCount++]=hash;loopPlayer.selectCustom(root,bars);loopPlayer.play(play);return juce::Result::ok();
+}
 juce::Result GbaProcessor::prepareLoopMidi(){return loopExport.prepareMidi(loopPlayer.selectedSnapshot(),loopPlayer.recipe(),loopPlayer.effectiveTempo());}
 juce::Result GbaProcessor::renderLoopWave(std::uint64_t signature){
     const auto view=loopExport.view();if(view.signature==signature&&(view.busy||view.ready))return juce::Result::ok();
@@ -285,7 +311,7 @@ juce::Result GbaProcessor::renderLoopWave(std::uint64_t signature){
     auto result=romHacks.offlineSnapshot(job.soundFont,job.playback);if(result.failed())return result;loopExport.request(std::move(job),signature);return juce::Result::ok();
 }
 LoopScene GbaProcessor::captureLoopScene() const {
-    const juce::ScopedLock lock(metadataLock);LoopScene scene;scene.source=loopPlayer.selectedSnapshot();scene.recipe=loopPlayer.recipe();scene.settings=rawSnapshot();scene.performance=performanceBits.load();scene.tempo=loopPlayer.manualTempo();scene.followTempo=loopPlayer.followsTempo();scene.soundFont=romHacks.saveState();scene.presetId=activePresetId;scene.presetName=activePresetName;scene.presetCategory=activePresetCategory;const auto sf=romHacks.display();scene.instrument=sf.enabled?sf.fileName+" / "+sf.instrument:activePresetCategory+" / "+activePresetName;return scene;
+    const juce::ScopedLock lock(metadataLock);LoopScene scene;scene.composer=composition;scene.source=loopPlayer.selectedSnapshot();scene.recipe=loopPlayer.recipe();scene.settings=rawSnapshot();scene.performance=performanceBits.load();scene.tempo=loopPlayer.manualTempo();scene.followTempo=loopPlayer.followsTempo();scene.soundFont=romHacks.saveState();scene.presetId=activePresetId;scene.presetName=activePresetName;scene.presetCategory=activePresetCategory;const auto sf=romHacks.display();scene.instrument=sf.enabled?sf.fileName+" / "+sf.instrument:activePresetCategory+" / "+activePresetName;return scene;
 }
 juce::Result GbaProcessor::saveLoopScene(juce::String name,juce::String tags,juce::String replaceId){
     if(romHacks.view().loading)return juce::Result::fail("Wait for the SoundFont to finish loading before saving a scene.");
@@ -301,17 +327,17 @@ juce::Result GbaProcessor::loadLoopScene(juce::String id){
     const juce::ScopedLock lock(metadataLock);loopPlayer.play(false);scene.source.name=scene.name.toStdString();
     if(!loopPlayer.setCustom(std::move(scene.source)))return juce::Result::fail("Could not prepare this scene's MIDI.");
     GbaPreset sound;sound.id=scene.presetId;sound.name=scene.presetName;sound.category=scene.presetCategory;sound.settings=scene.settings;applyPreset(sound);
-    performanceBits.store(scene.performance);++performanceChanges;romHacks.restore(scene.soundFont);midiHistory.clear();activeLoopSceneId=id;
+    performanceBits.store(scene.performance);++performanceChanges;romHacks.restore(scene.soundFont);midiHistory.clear();composition=scene.composer;recentCompositionCount=0;activeLoopSceneId=id;
     loopPlayer.selectCustom(scene.recipe.root,scene.recipe.bars);loopPlayer.setTempo(scene.tempo);loopPlayer.setFollowTempo(scene.followTempo);panicRequested=true;return juce::Result::ok();
 }
 juce::String GbaProcessor::currentLoopSceneId() const {const juce::ScopedLock lock(metadataLock);return activeLoopSceneId;}
 int GbaProcessor::randomLoop(int style,int root,int bars) {
     const juce::ScopedLock lock(metadataLock);
-    midiHistory.clear();
+    midiHistory.clear();composition.enabled=false;++performanceChanges;
     const int clip=loopSelection.choose(style,loopPlayer.recipe().clip,std::uint64_t(juce::Random::getSystemRandom().nextInt64()));
     loopPlayer.select(clip,root,bars);loopPlayer.play(true);return clip;
 }
-void GbaProcessor::rememberLoop(int clip) {const juce::ScopedLock lock(metadataLock);midiHistory.clear();loopSelection.remember(clip);}
+void GbaProcessor::rememberLoop(int clip) {const juce::ScopedLock lock(metadataLock);midiHistory.clear();composition.enabled=false;++performanceChanges;loopSelection.remember(clip);}
 int GbaProcessor::loopChoicesRemaining(int style) const {const juce::ScopedLock lock(metadataLock);return loopSelection.remaining(style);}
 void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
     const juce::ScopedLock lock(metadataLock);
@@ -320,6 +346,7 @@ void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
     copy.setProperty("newSkinOnLaunch",newSkinOnLaunch.load(),nullptr);
     copy.setProperty("performanceProfile",int(performanceBits.load()),nullptr);
     copy.setProperty("loopSceneId",activeLoopSceneId,nullptr);
+    copy.setProperty("offlineComposer",juce::JSON::toString(composerStateJson(composition)),nullptr);
     copy.removeProperty("sampleData",nullptr);
     if(auto old=copy.getChildWithName("GBA2_LOOP");old.isValid())copy.removeChild(old,nullptr);
     const auto recipe=loopPlayer.recipe();juce::ValueTree loop("GBA2_LOOP");
@@ -354,7 +381,9 @@ void GbaProcessor::setStateInformation(const void* data,int bytes) {
     }
     juce::var rom;if(restored.hasProperty("romHacks")&&juce::JSON::parse(restored.getProperty("romHacks").toString(),rom).failed())return;
     gba::loops::EditableSequence imported;const auto midiSource=restored.getChildWithName("GBA2_LOOP").getChildWithName("MIDI_SOURCE");if(midiSource.isValid()&&!readEditableMidiState(midiSource,imported))return;
+    ComposerState restoredComposer;if(restored.hasProperty("offlineComposer")){juce::var json;if(juce::JSON::parse(restored.getProperty("offlineComposer").toString(),json).failed()||!readComposerState(json,restoredComposer))return;}
     const juce::ScopedLock lock(metadataLock);
+    composition=restoredComposer;recentCompositionCount=0;
     performanceBits.store(std::uint32_t(performance));++performanceChanges;midiHistory.clear();
     activeLoopSceneId=restored.getProperty("loopSceneId").toString().substring(0,128);
     romHacks.restore(rom);romHacks.waitUntilIdle(30000);

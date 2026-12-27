@@ -134,10 +134,12 @@ jobs:
       - name: Exercise install, upgrade, reinstall, standalone launch and uninstall
         shell: pwsh
         run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe
+      - name: Prepare verified installer download and SHA-256 records
+        run: python scripts/bundle-verified-windows.py
       - uses: actions/upload-artifact@v4
         with:
           name: G-Boy-Advance-2-Installer-x64
-          path: dist/G-Boy-Advance-2-Setup-x64.exe
+          path: dist/Installer-x64/**
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -161,6 +163,7 @@ jobs:
             build/validation-logs/**
             build/performance/*.json
             build/performance/*.csv
+            dist/release-verification.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

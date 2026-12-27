@@ -1,4 +1,6 @@
-# G BOY ADVANCE 2 — 0.23.1
+# G BOY ADVANCE 2 — 0.24.0
+
+0.24.0 adds a **local MIDI composition engine**: choose Offline composer in Loop Generator, set genre/key/scale and 4/8/16 bars, then GENERATE NEW. Melody/chords, density, complexity, swing and reproducible seeds work without an API or internet. Notes use the selected factory preset or SoundFont and remain editable/exportable. [Controls and validation](docs/RELEASE_0_24_0.md).
 
 0.23.1 adds ten original **Detroit / Flint Bounce** MIDI phrases: clipped minor-key piano, sparse chord accents and offbeat replies, transcribed from newly generated Sound source audio. Select the new style in Loop Generator and try 150 BPM. [Controls and validation](docs/RELEASE_0_23_1.md).
 
@@ -23,7 +25,7 @@ CPU optimization build: faster exact phase wrapping and wavetable indexing, and 
 
 SELECT → SKIN selects an appearance. NEW COLOUR ON LOAD includes all 50 skins; disable it for a fixed project color. Existing skins, saved projects, user presets and SoundFont libraries are preserved. All 654 factory parameter sets are retained.
 
-[Earlier appearance update](docs/RELEASE_0_19_2.md) · [Source branch](https://github.com/treezysosa/G-Boy-Advance-2/tree/feature/detroit-flint-0231). The 0.19.2 Windows x64 compilation, 50-skin state/render checks, pluginval strictness 10 and Steinberg validator passed. The installer passed the 0.19.1 upgrade, reinstall, launch and uninstall checks with user data preserved. Pattern artwork uses the existing static UI cache. Prepared binaries are unsigned; the owner deferred licensing.
+[Earlier appearance update](docs/RELEASE_0_19_2.md) · [Source branch](https://github.com/treezysosa/G-Boy-Advance-2/tree/feature/offline-composer-0240). The 0.19.2 Windows x64 compilation, 50-skin state/render checks, pluginval strictness 10 and Steinberg validator passed. The installer passed the 0.19.1 upgrade, reinstall, launch and uninstall checks with user data preserved. Pattern artwork uses the existing static UI cache. Prepared binaries are unsigned; the owner deferred licensing.
 
 ![Ten new native Windows UI skins](docs/images/skins-0192.jpg)
 
@@ -34,12 +36,12 @@ Native Windows JUCE component renders of the ten added skins. All 50 main/advanc
 Install Visual Studio 2022 with **Desktop development with C++**, a Windows SDK, CMake 3.24+, and Git. In PowerShell:
 
 ```powershell
-git clone --branch feature/detroit-flint-0231 https://github.com/treezysosa/G-Boy-Advance-2.git
+git clone --branch feature/offline-composer-0240 https://github.com/treezysosa/G-Boy-Advance-2.git
 cd G-Boy-Advance-2
 powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 ```
 
-You can also use [Build and validate in GitHub Actions](https://github.com/treezysosa/G-Boy-Advance-2/actions?query=branch%3Afeature%2Fdetroit-flint-0231). Factory/vocal and retro audition files are separate test outputs and are never installed or loaded by the instrument.
+You can also use [Build and validate in GitHub Actions](https://github.com/treezysosa/G-Boy-Advance-2/actions?query=branch%3Afeature%2Foffline-composer-0240). Factory/vocal and retro audition files are separate test outputs and are never installed or loaded by the instrument.
 
 The first local build downloads the pinned JUCE 8.0.6 source. For an offline build, supply an existing checkout:
 

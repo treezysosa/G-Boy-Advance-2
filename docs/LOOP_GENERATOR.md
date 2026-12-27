@@ -1,3 +1,5 @@
+> 0.24.0 adds **Offline composer** and GENERATE NEW: local genre/scale-based melodies and chords, complete 4/8/16-bar composition, reproducible seeds, editing and exports. The source-library mode remains available. [Controls and limits](RELEASE_0_24_0.md).
+
 > 0.23.1 adds **Detroit / Flint Bounce**: ten original phrases, with C minor / 150 BPM source timing and editable MIDI. There are now 155 selectable takes across 20 styles (160 retained records). [Release notes](RELEASE_0_23_1.md).
 
 > Current workflow: [0.23.0 controls](RELEASE_0_23_0.md). WAV is rendered only on request. MIDI drag/copy is independent. Existing notes can be edited with undo/redo, and complete loop scenes can be saved/search/favorited.
