@@ -30,12 +30,14 @@ jobs:
             if($LASTEXITCODE -eq 0 -or $message -notmatch 'Architecture' -or $message -notmatch 'x86' -or $message -notmatch 'x64'){throw "Script did not reject x86: $name"}
           }
           'PASS all four Windows scripts reject x86 before side effects'
+          $global:LASTEXITCODE=0
       - name: Reject direct Win32 CMake configuration
         shell: pwsh
         run: |
           $message=(& cmake -S . -B profile-win32 -G 'Visual Studio 17 2022' -A Win32 -DGBA_BUILD_PLUGIN=OFF 2>&1 | Out-String)
           if($LASTEXITCODE -eq 0 -or $message -notmatch 'Windows builds require 64-bit x64'){throw 'Win32 configure did not reach the architecture guard.'}
           'PASS CMake rejects Win32 before configuring any plugin dependencies'
+          $global:LASTEXITCODE=0
       - uses: actions/checkout@v4
         with:
           repository: juce-framework/JUCE
@@ -64,6 +66,7 @@ jobs:
           $message=(& 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /DAppVersion=0.22.0 /DTargetArch=x86 packaging/installer.iss 2>&1 | Out-String)
           if($LASTEXITCODE -eq 0 -or $message -notmatch 'Only 64-bit x64 Windows releases'){throw 'Installer did not reject the obsolete target.'}
           'PASS installer compiler rejects x86'
+          $global:LASTEXITCODE=0
       - name: Package only x64, preserving the tested runtime bytes
         shell: pwsh
         run: |
