@@ -50,6 +50,8 @@ MIDI, and changing instruments does not regenerate it.
 Imported MIDI and older edited library loops without a variation reference keep
 their existing notes when changing key/length; they are not replaced by a fresh
 source performance.
+The selected genre, including All Styles, survives scene loads and editor
+reopening. Selecting a take or changing variation length retains that scope.
 
 ## Phrase-based Offline composer
 
@@ -86,13 +88,56 @@ are retained. Window/source preferences add optional project/scene metadata;
 older state defaults to fresh variations and a pinned window. Audio files are
 not embedded in scene/preset files. Windows releases remain x64 only.
 
-Local C++ checks currently pass 1,385,740 assertions: 6,480 composer settings
-combinations, 1,000 composer seeds, all 5,760 take/key/length variation combinations,
-100 distinct variations in each genre, harmonic anchors, recurring motifs,
-tonic endings, bounded notes and unchanged original source data. Native Windows
-results and payload hashes will be added after the complete build finishes.
-Actual FL Studio 20.8.3 file handoff, human listening and device-specific CPU
-acceptance remain owner work. Binaries are unsigned; licensing remains deferred.
+The [completed native/core CI run](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52201656610)
+built runtime commit `0d2012eb8ad91f6567316e52f743ad40a5d4a3b6` with Visual Studio
+2022 x64 and pinned JUCE 8.0.6. Both jobs passed:
+
+- **14/14 Windows suites and 11/11 independent core suites.** The composer and
+  source-variation sweep passed **1,385,740 assertions**: 6,480 composer control
+  combinations, 449,068 generated notes, 1,000 composer seeds, all 5,760
+  take/key/length variation combinations and 100 distinct source variations in
+  each genre. It checks harmonic anchors, recurring motifs, tonic endings,
+  limited wide leaps, bounded MIDI and unchanged original source data.
+- **602 native composer/workflow checks** cover all genres in both modes,
+  fresh requests, locked seeds, source/original switching, focus/window pinning,
+  valid/invalid Unicode and uppercase MIDI file drops on both windows, project
+  and scene persistence, old edited loops, genre/All Styles recall, editor
+  reopen, source-row selection, key/length changes and synth/SoundFont exports.
+  The complete JUCE integration suite passed 8,692 checks. Final normal/minimum
+  Windows captures were inspected, including the corrected plain-text drop hint.
+- **pluginval strictness 10 and Steinberg 47/47** passed on the actual VST3.
+  Native test hosts passed 887 and 888 checks respectively, including editor
+  lifecycle and concurrent audio. Those test hosts do not establish FL Studio
+  compatibility.
+- **846 reference audio scenes / 14,327,808 float samples remained bit-identical**
+  in the Original profile. Matched callback measurements on this runner varied
+  about +1.05% for synth cost and -1.69% for SF2 cost; these small runner-dependent
+  changes do not establish a general speedup. The largest measured core
+  composition request was 144.3 microseconds on this runner, not a timing promise.
+- The installer passed a **0.19.3-to-0.25.0 upgrade**, default VST3 placement,
+  same-version reinstall, installed diagnostic hashes, standalone launch and
+  uninstall with user presets, SoundFont caches/preferences, appearance history,
+  loop exports and loop scenes preserved. Launch testing did not test an audio
+  device.
+
+The same 1,385,740 local checks also passed AddressSanitizer and
+UndefinedBehaviorSanitizer. LeakSanitizer was disabled because the container
+does not support it. Actual FL Studio 20.8.3 file handoff and wrapper behavior,
+human listening and device-specific CPU acceptance remain owner work. Native
+macOS remains unverified. Binaries are unsigned; licensing remains deferred.
+
+The exact tested payload SHA-256 values are:
+
+```text
+97eeb5464a73d5dcbf2950a170f9117f8f471c4b11d0ce8f22a769525073217b  G-Boy-Advance-2-Setup-x64.exe
+7bd391e08186bc06a899fd240796a1fa8ef84e6cee8369030ba85b308428f888  VST3 DLL
+4efdbb22a6f9f51dd44e49d68dba6bde6e3e073b91982008f3f53a4309636c87  G Boy Advance 2.exe
+```
+
+`release-verification.json` identifies the tested runtime commit and payloads.
+Its source ZIP hash is the original CI build source archive. The final source
+download adds these validation notes and README results only; versioned
+SHA256SUMS records its hash alongside the final Windows download hashes.
 
 ## Build and install
 

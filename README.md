@@ -2,6 +2,8 @@
 
 0.25.0 adds MIDI file drops on the main plugin and Loop Generator with a **KEEP ON TOP** option. Source library defaults to **FRESH VARIATIONS**, with original takes still available. Offline composer develops recurring motifs over planned chord movement, smoother voicings and tonic endings. Both modes offer the same 20 genres. [Controls and validation](docs/RELEASE_0_25_0.md).
 
+The 0.25.0 x64 build passed **14 Windows / 11 core suites**, 602 native composer/workflow checks, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. Actual FL Studio/hardware handoff and human listening remain owner checks; binaries are unsigned and licensing remains deferred.
+
 0.24.0 adds a **local MIDI composition engine**: choose Offline composer in Loop Generator, set genre/key/scale and 4/8/16 bars, then GENERATE NEW. Melody/chords, density, complexity, swing and reproducible seeds work without an API or internet. Notes use the selected factory preset or SoundFont and remain editable/exportable. [Controls and validation](docs/RELEASE_0_24_0.md).
 
 The 0.24.0 Windows x64 build passed all **14 Windows / 11 core suites**, 405 native composer integration checks, pluginval strictness 10, Steinberg 47/47 and installer upgrade/reinstall/uninstall checks. Actual FL Studio/hardware acceptance and human listening remain owner checks; binaries are unsigned and distribution licensing remains deferred.
