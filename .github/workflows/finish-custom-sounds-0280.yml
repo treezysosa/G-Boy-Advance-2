@@ -1,0 +1,124 @@
+name: Finish Custom Sounds release x64
+on:
+  push:
+    branches: ['release/custom-sounds-0280']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GBA_TESTED_RUNTIME_COMMIT: 6b158442cd0f9560eba778232111783aed842e66
+      GBA_RUNTIME_VALIDATION_RUN: 52398504955
+      GBA_PRIVATE_VALIDATION_RUN: 52398509232
+      GBA_HOSTED_VALIDATION_RUN: 52401542426
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runtime matches the tested source
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin 6b158442cd0f9560eba778232111783aed842e66
+          if($LASTEXITCODE -ne 0){throw 'Tested runtime fetch failed.'}
+          git diff --exit-code 6b158442cd0f9560eba778232111783aed842e66 -- Source CMakeLists.txt Presets
+          if($LASTEXITCODE -ne 0){throw 'Runtime differs from the native-tested candidate.'}
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Source package verification failed.'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          run-id: 52398504955
+          github-token: ${{ github.token }}
+          path: build/tested-portable
+      - uses: actions/download-artifact@v4
+        with:
+          name: Custom-Sounds-private-validation
+          run-id: 52398509232
+          github-token: ${{ github.token }}
+          path: build/private-validation
+      - uses: actions/download-artifact@v4
+        with:
+          name: Custom-Sounds-private-validation
+          run-id: 52401542426
+          github-token: ${{ github.token }}
+          path: build/hosted-validation
+      - name: Require successful native and private-instrument runs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach($id in @('52398504955','52398509232')) {
+            $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);'X-GitHub-Api-Version'='2022-11-28'}
+            $run=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/'+$id)
+            if($run.conclusion -ne 'success' -or $run.head_sha -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Native validation is incomplete or belongs to another source revision.'}
+          }
+          $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);'X-GitHub-Api-Version'='2022-11-28'}
+          $hostRun=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/52401542426')
+          if($hostRun.conclusion -ne 'success' -or $hostRun.head_sha -ne '8ab9d31d12d56726e53cdc69590795c277876053'){throw 'Actual VST3 instrument acceptance is incomplete or has another harness revision.'}
+          $hosted=Get-Content -Raw build/hosted-validation/build/maize-report/hosted-result.json | ConvertFrom-Json
+          if(!$hosted.normalHostPassed -or !$hosted.flFilenameHostPassed -or $hosted.runtimeCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Actual VST3 instrument acceptance failed.'}
+          $private=Get-Content -Raw build/private-validation/build/maize-report/custom-integration.json | ConvertFrom-Json
+          if(!$private.passed -or $private.exitCode -ne 0 -or $private.sourceCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Private instrument integration proof is invalid.'}
+      - name: Stage the exact tested binaries
+        shell: pwsh
+        run: |
+          $source='build/tested-portable';$target='build/GBoyAdvance2_artefacts/Release'
+          New-Item -ItemType Directory -Force "$target/VST3","$target/Standalone" | Out-Null
+          Copy-Item -Recurse -LiteralPath "$source/G Boy Advance 2.vst3" -Destination "$target/VST3"
+          Copy-Item -LiteralPath "$source/G Boy Advance 2.exe" -Destination "$target/Standalone"
+          $vst="$target/VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3"
+          $exe="$target/Standalone/G Boy Advance 2.exe"
+          $record=Get-Content -Raw "$source/release-verification.json" | ConvertFrom-Json
+          if($record.sourceCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT -or $record.version -ne '0.28.0' -or $record.architecture -ne 'x64'){throw 'Portable payload comes from another source build.'}
+          $expected=@{$vst=$record.vst3Sha256.ToUpperInvariant();$exe=$record.standaloneSha256.ToUpperInvariant()}
+          $report=@()
+          foreach($file in @($vst,$exe)) {
+            $bytes=[IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $file))
+            $pe=[BitConverter]::ToInt32($bytes,60)
+            if([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664){throw 'Payload is not x64.'}
+            $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            if($hash -ne $expected[$file]){throw 'Payload hash differs from the tested native build.'}
+            $report += ($hash+'  '+$file)
+          }
+          $report | Set-Content build/tested-payload-sha256.txt
+          $report | Write-Host
+      - name: Package with current manuals
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 43254175776
+          github-token: ${{ github.token }}
+          path: build/previous-installer
+      - name: Validate final installer lifecycle and retained scenes
+        shell: pwsh
+        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe
+      - name: Bundle verified downloads and runtime/source identities
+        run: python scripts/bundle-verified-windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          path: dist/Installer-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          path: dist/G Boy Advance 2-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Custom-Sounds-release-validation
+          path: |
+            build/validation-logs/**
+            build/private-validation/build/maize-report/*.json
+            build/private-validation/build/maize-report/*.txt
+            build/hosted-validation/build/maize-report/hosted-*.json
+            build/hosted-validation/build/maize-report/hosted-*.txt
+            dist/release-verification.json
+            dist/*.zip
+            build/tested-payload-sha256.txt
+            dist/G-Boy-Advance-2-Source.zip

@@ -1,3 +1,5 @@
+# G BOY ADVANCE 2 user manual
+
 ## Custom Sounds — Maize instruments (Windows x64)
 
 Open **START → Custom Sounds**. Configure the exported player DLL supplied with your library, then import or drop `.mse` instruments. Imported files are copied into `%APPDATA%\Treezy Audio\G Boy Advance 2\Custom Sounds`. Use LOAD, EDIT PLAYER and SAVE AS to play and keep custom variants. Project/scene recall needs this cache; back it up with your projects. The Loop Generator instrument menu and WAV export support the selected custom sound. [Full setup and limitations](RELEASE_0_28_0.md).
@@ -22,7 +24,6 @@ Open **START → Custom Sounds**. Configure the exported player DLL supplied wit
 
 Older 0.12.0 projects restore their synthesis parameters and skin, show `SYNTH ONLY:` in the display and a removal notice in START, and discard embedded audio from newly saved state. Sample sounds no longer play. Original project, audio and preset files are left unchanged; preserve the original project if its sample content is still needed. Sample-containing presets are rejected/skipped. Schema 1 synthesis `.gba2preset` import/export continues to work.
 
-# G BOY ADVANCE 2 user manual
 
 ## Playing
 

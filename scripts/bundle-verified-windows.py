@@ -21,6 +21,7 @@ def main():
         with zipfile.ZipFile(z) as f:assert f.testzip() is None
     setup=DIST/'G-Boy-Advance-2-Setup-x64.exe'
     record={'version':version,'sourceCommit':os.environ.get('GITHUB_SHA','local'),'vst3Sha256':sha(dll),'standaloneSha256':sha(exe),'setupSha256':sha(setup),'sourceZipSha256':sha(DIST/'G-Boy-Advance-2-Source.zip'),'architecture':'x64','installerLifecycle':'passed before this script'}
+    record.update(runtimeCommit=os.environ.get('GBA_TESTED_RUNTIME_COMMIT',record['sourceCommit']),runtimeValidationRun=os.environ.get('GBA_RUNTIME_VALIDATION_RUN',os.environ.get('GITHUB_RUN_ID')),privateValidationRun=os.environ.get('GBA_PRIVATE_VALIDATION_RUN'),hostedValidationRun=os.environ.get('GBA_HOSTED_VALIDATION_RUN'))
     (DIST/'release-verification.json').write_text(json.dumps(record,indent=2)+'\n')
     stage=DIST/'Installer-x64';stage.mkdir(exist_ok=True)
     shutil.copy2(setup,stage/setup.name)
@@ -49,7 +50,7 @@ no API, internet, account, model or GPU is required.
 Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
 and save a scene. MIDI drag/copy is available without audio rendering.
 PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
-mode retains the existing 155 takes. FRESH VARIATIONS (on by default) develops new
+mode retains the existing 160 takes. FRESH VARIATIONS (on by default) develops new
 MIDI on each Random/take request; disable it for original takes. Both modes have
 the same 20 genres. Composer fills all 4/8/16 bars itself.
 
@@ -108,6 +109,7 @@ licensing remains deferred by the owner.
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
     shutil.copy2(ROOT/'docs/RELEASE_0_27_2.md',stage/'RELEASE_0_27_2.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_0.md',stage/'RELEASE_0_28_0.md')
+    shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))
