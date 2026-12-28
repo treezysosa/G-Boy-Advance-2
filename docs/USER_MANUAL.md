@@ -1,3 +1,5 @@
+> 0.27.2: Woodwinds and its 20 factory presets are removed. Older projects restore their saved settings under Saved Project. All other factory sounds, user presets and SoundFonts remain available. [Release notes](RELEASE_0_27_2.md).
+
 > 0.27.1: Offline composer adds four Flint feels in the existing Detroit / Flint Bounce genre. Select a factory sound or loaded SoundFont to play them. [Current guide](RELEASE_0_27_1.md).
 
 > 0.27.0: Offline composer adds direct feel/range/variation controls and exact chord lock. Generate applies changes; chord lock rejects key/scale/length changes until unlocked. [Current guide](RELEASE_0_27_0.md).
@@ -10,7 +12,7 @@
 
 > 0.23.0: [MIDI editor, saved scenes, requested WAV export and Older PC profile](RELEASE_0_23_0.md). SELECT → PERFORMANCE is the fifth advanced tab.
 
-> Current version: **0.27.1**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
+> Current version: **0.27.2**. 634 presets in 19 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
 
 
 
@@ -70,7 +72,7 @@ This development version passes Windows compilation, automated tests and pluginv
 
 ## Factory bank revision 0.6
 
-The bank contains 654 factory sounds in 20 categories. Vocals - Pop and Indie, Vocals - Southern and West Coast, Vocals - Cartoon and Gaming and Vocals - Soul and R&B have been removed, including their seventy-six presets. Surviving sounds, names, IDs and original host program numbers are retained. Named instruments have explicit synthesis profiles and Afterglow variants change active excitation/envelope controls. Factory levels are calibrated using a 100 ms stereo RMS metric; quieter articulations remain quieter when the master knob reaches its gain ceiling. This is not perceptual loudness normalization.
+The bank contains 634 factory sounds in 19 categories. Vocals - Pop and Indie, Vocals - Southern and West Coast, Vocals - Cartoon and Gaming and Vocals - Soul and R&B have been removed, including their seventy-six presets. Surviving sounds, names, IDs and original host program numbers are retained. Named instruments have explicit synthesis profiles and Afterglow variants change active excitation/envelope controls. Factory levels are calibrated using a 100 ms stereo RMS metric; quieter articulations remain quieter when the master knob reaches its gain ceiling. This is not perceptual loudness normalization.
 
 Saved projects restore their actual parameter values, even when their factory ID also exists in the revised bank. Loading the factory preset again selects its new voicing. User presets remain independent. Optional category audition WAVs are original test renders for listening review; they are never loaded by the instrument.
 
@@ -175,9 +177,9 @@ Open START and select **Brass** to see all 40 sounds, including the 16 existing 
 
 The regional factory categories are **Detroit** (60 sounds), **West Coast** (40), **Florida** (40) and **Chicago** (24). These replace the previous Hip-Hop category labels. Individual preset names and their sounds are unchanged. The preset browser and D-pad use the new names; existing projects retain their saved synthesis settings.
 
-## Woodwinds, Milwaukee and Vox
+## Milwaukee and Vox
 
-START opens the browser. Choose Woodwinds for 20 synthetic clarinet, oboe, bassoon, recorder and pipe sounds. Its subfolder selector narrows the instrument family. The former 24-sound Percussion folder was removed in 0.18.3. Older projects retain their stored Percussion settings under Saved Project; use Save As to keep those sounds as user presets.
+The former Percussion and Woodwinds folders are removed from Factory. Older projects retain their stored sound settings under Saved Project; use Save As to keep those sounds as user presets.
 
 Milwaukee contains 24 original bounce-oriented pianos, bells, plucks, basses, leads, brass stabs, vowel cuts and pads. Search a family tag to narrow the results. The 12 new Vox stabs are in Vocals → Vox Stabs, together with the 74 retained Vocals sounds under All subfolders. Vox is not a separate top-level folder. No deleted vocal category is recreated.
 

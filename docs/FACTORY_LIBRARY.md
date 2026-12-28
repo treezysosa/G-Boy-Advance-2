@@ -1,3 +1,5 @@
+> Current 0.27.2 bank: 634 presets in 19 categories; Woodwinds removed. Retained dictionaries and gains are unchanged. Previous reports below are historical. See RELEASE_0_27_2.md for current validation.
+
 > Current 0.18.3 bank: 654 presets in 20 categories; Percussion removed. The retained 654 sound dictionaries and gains are unchanged. The render report below is historical 0.18.0 evidence; current validation is in RELEASE_0_18_3.md.
 
 # Factory library audit

@@ -3661,121 +3661,141 @@
       "id": "factory.023a8da5de7e5e5a",
       "name": "Velvet Chamber Clarinet",
       "category": "Woodwinds",
-      "subcategory": "Clarinets"
+      "subcategory": "Clarinets",
+      "retired": true
     },
     {
       "id": "factory.095b695e965b73b7",
       "name": "Reedy Upper Clarinet",
       "category": "Woodwinds",
-      "subcategory": "Clarinets"
+      "subcategory": "Clarinets",
+      "retired": true
     },
     {
       "id": "factory.d6bf84631956c332",
       "name": "Bass Clarinet Shadow",
       "category": "Woodwinds",
-      "subcategory": "Clarinets"
+      "subcategory": "Clarinets",
+      "retired": true
     },
     {
       "id": "factory.e7024f3de0b87c1e",
       "name": "Staccato Ebony Reed",
       "category": "Woodwinds",
-      "subcategory": "Clarinets"
+      "subcategory": "Clarinets",
+      "retired": true
     },
     {
       "id": "factory.4c7a748eeb06658c",
       "name": "Oboe Morning Reed",
       "category": "Woodwinds",
-      "subcategory": "Oboes"
+      "subcategory": "Oboes",
+      "retired": true
     },
     {
       "id": "factory.583c5d476aa6a23c",
       "name": "English Horn Warmth",
       "category": "Woodwinds",
-      "subcategory": "Oboes"
+      "subcategory": "Oboes",
+      "retired": true
     },
     {
       "id": "factory.a03313f25b809277",
       "name": "Piccolo Oboe Call",
       "category": "Woodwinds",
-      "subcategory": "Oboes"
+      "subcategory": "Oboes",
+      "retired": true
     },
     {
       "id": "factory.55db3ec4eeff51fc",
       "name": "Bassoon Walnut",
       "category": "Woodwinds",
-      "subcategory": "Bassoons"
+      "subcategory": "Bassoons",
+      "retired": true
     },
     {
       "id": "factory.eb7e6420c34f80c3",
       "name": "Contrabassoon Air",
       "category": "Woodwinds",
-      "subcategory": "Bassoons"
+      "subcategory": "Bassoons",
+      "retired": true
     },
     {
       "id": "factory.0eaf58023a2b916e",
       "name": "Bassoon Short Steps",
       "category": "Woodwinds",
-      "subcategory": "Bassoons"
+      "subcategory": "Bassoons",
+      "retired": true
     },
     {
       "id": "factory.fdca1a6e2e3f50da",
       "name": "Recorder Linen",
       "category": "Woodwinds",
-      "subcategory": "Recorders"
+      "subcategory": "Recorders",
+      "retired": true
     },
     {
       "id": "factory.7d7a67b12d88c186",
       "name": "Tenor Recorder Breath",
       "category": "Woodwinds",
-      "subcategory": "Recorders"
+      "subcategory": "Recorders",
+      "retired": true
     },
     {
       "id": "factory.294e721e61e7cb45",
       "name": "Pocket Recorder Chirp",
       "category": "Woodwinds",
-      "subcategory": "Recorders"
+      "subcategory": "Recorders",
+      "retired": true
     },
     {
       "id": "factory.879bf25d66968c8f",
       "name": "Silver Concert Flute",
       "category": "Woodwinds",
-      "subcategory": "Flutes and Pipes"
+      "subcategory": "Flutes and Pipes",
+      "retired": true
     },
     {
       "id": "factory.8e8ba1f95626c14d",
       "name": "Alto Air Column",
       "category": "Woodwinds",
-      "subcategory": "Flutes and Pipes"
+      "subcategory": "Flutes and Pipes",
+      "retired": true
     },
     {
       "id": "factory.1192311651713032",
       "name": "Piccolo Bright Thread",
       "category": "Woodwinds",
-      "subcategory": "Flutes and Pipes"
+      "subcategory": "Flutes and Pipes",
+      "retired": true
     },
     {
       "id": "factory.5c496c634e12f3e1",
       "name": "Bamboo Hollow Pipe",
       "category": "Woodwinds",
-      "subcategory": "Bamboo and Pan"
+      "subcategory": "Bamboo and Pan",
+      "retired": true
     },
     {
       "id": "factory.44c159a41cfc79d9",
       "name": "Panpipe Cedar Puff",
       "category": "Woodwinds",
-      "subcategory": "Bamboo and Pan"
+      "subcategory": "Bamboo and Pan",
+      "retired": true
     },
     {
       "id": "factory.fbe521f799a4cf0b",
       "name": "Shakuhachi Dawn Air",
       "category": "Woodwinds",
-      "subcategory": "Bamboo and Pan"
+      "subcategory": "Bamboo and Pan",
+      "retired": true
     },
     {
       "id": "factory.eff91046c50cefb2",
       "name": "Reed Pipe Harmonic Mist",
       "category": "Woodwinds",
-      "subcategory": "Bamboo and Pan"
+      "subcategory": "Bamboo and Pan",
+      "retired": true
     },
     {
       "id": "factory.e6a7dd748a2aa957",

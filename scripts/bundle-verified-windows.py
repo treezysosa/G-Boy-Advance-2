@@ -89,14 +89,17 @@ scroll the browser vertically to reach the keyboard, transport and export contro
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
 
-See RELEASE_0_27_1.md for controls and limits. Actual FL Studio/hardware handoff
+Woodwinds and its 20 factory presets are removed. Existing project sounds restore
+under Saved Project. The bank has 634 sounds in 19 categories.
+
+See RELEASE_0_27_2.md for controls and limits. Actual FL Studio/hardware handoff
 and human listening remain owner checks. Binaries are unsigned; distribution
 licensing remains deferred by the owner.
 """
     for folder in [stage,portable]:
         (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
-    shutil.copy2(ROOT/'docs/RELEASE_0_27_1.md',stage/'RELEASE_0_27_1.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_27_2.md',stage/'RELEASE_0_27_2.md')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

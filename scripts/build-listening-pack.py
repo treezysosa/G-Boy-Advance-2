@@ -131,8 +131,8 @@ def main():
         parser.error('Use 1-4 jobs and a positive optional limit')
     factory_raw = (ROOT/'Presets/factory.json').read_bytes()
     patches = json.loads(factory_raw)['presets']
-    if len(patches) != 654:
-        raise RuntimeError('Expected the current 654-preset bank')
+    if len(patches) != 634:
+        raise RuntimeError('Expected the current 634-preset bank')
     factory_hash = digest(factory_raw.replace(b'\r\n', b'\n'))
     provenance = dict(factorySha256=factory_hash, rendererSha256=digest(args.renderer.read_bytes()),
                       phraseVersion=1, sampleRate=RATE, frames=RATE*SECONDS,
@@ -217,7 +217,7 @@ def main():
         row['proposedGainDb'] = round(min(proposed, peak_allowance, volume_allowance), 2) if proposed > 0 else round(proposed, 2)
         row['proposedGainDb'] = max(-3., row['proposedGainDb'])
     report = dict(format='gba2.listening-pack', schemaVersion=1, provenance=provenance,
-                  factoryPresets=654, renderedPresets=len(rows), humanReviewedPresets=0,
+                  factoryPresets=634, renderedPresets=len(rows), humanReviewedPresets=0,
                   bankIds=[patch['id'] for patch in patches],
                   phraseSeconds=SECONDS, sections=SECTIONS, presets=rows,
                   limits='Numerical screening and gain proposals only. No human listening or subjective quality certification. No factory changes applied.')

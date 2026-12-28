@@ -69,16 +69,17 @@ function Check-Installed {
         if (-not (Test-Path -LiteralPath $pair[1])) { throw "Installed binary missing: $($pair[1])" }
         if ((Get-FileHash -LiteralPath $pair[0]).Hash -ne (Get-FileHash -LiteralPath $pair[1]).Hash) { throw 'Installed binary hash mismatch.' }
     }
-    foreach($name in @('USER_MANUAL.md','RELEASE_0_27_1.md','RELEASE_0_27_0.md','RELEASE_0_26_1.md','RELEASE_0_26_0.md','RELEASE_0_25_0.md','RELEASE_0_24_0.md','RELEASE_0_23_1.md','RELEASE_0_23_0.md','FL_STUDIO.md','collect-windows-diagnostics.ps1','LICENSING.md','Factory Presets/factory.json','Third-party notices/manifest.json','unins000.exe')) {
+    foreach($name in @('USER_MANUAL.md','RELEASE_0_27_2.md','RELEASE_0_27_1.md','RELEASE_0_27_0.md','RELEASE_0_26_1.md','RELEASE_0_26_0.md','RELEASE_0_25_0.md','RELEASE_0_24_0.md','RELEASE_0_23_1.md','RELEASE_0_23_0.md','FL_STUDIO.md','collect-windows-diagnostics.ps1','LICENSING.md','Factory Presets/factory.json','Third-party notices/manifest.json','unins000.exe')) {
         if (-not (Test-Path -LiteralPath (Join-Path $app $name))) { throw "Installed file missing: $name" }
     }
     $factory=Get-Content -LiteralPath (Join-Path $app 'Factory Presets/factory.json') -Raw | ConvertFrom-Json
     $categories=@($factory.presets.category | Sort-Object -Unique)
-    if($factory.presets.Count -ne 654 -or $categories.Count -ne 20 -or $categories -contains 'Vocals - Pop and Indie' -or $categories -contains 'Vocals - Southern and West Coast' -or $categories -contains 'Vocals - Cartoon and Gaming' -or $categories -contains 'Vocals - Soul and R&B') {throw 'Installed factory bank did not remove the requested vocal categories.'}
+    if($factory.presets.Count -ne 634 -or $categories.Count -ne 19 -or $categories -contains 'Vocals - Pop and Indie' -or $categories -contains 'Vocals - Southern and West Coast' -or $categories -contains 'Vocals - Cartoon and Gaming' -or $categories -contains 'Vocals - Soul and R&B') {throw 'Installed factory bank did not remove the requested vocal categories.'}
+    if($categories -contains 'Woodwinds') {throw 'Removed Woodwinds category remains installed.'}
     if($categories -contains 'Percussion') {throw 'Removed Percussion category remains installed.'}
     if(@($factory.presets | Where-Object category -eq 'Vocals').Count -ne 86 -or $categories -contains 'Vocals - Global Pop Textures' -or $categories -contains 'Vocals - Horror' -or $categories -contains 'Vocals - Choirs and Textures') {throw 'Installed Vocals folder is incomplete or still split into old categories.'}
     if(@($factory.presets | Where-Object category -eq 'Brass').Count -ne 40 -or @($factory.presets | Where-Object { $_.category -eq 'Brass' -and $_.subcategory -eq 'Sax-Style Leads' }).Count -ne 16 -or $categories -contains 'Sax-Style Leads') {throw 'Installed Brass folder lost sax sounds or new brass presets.'}
-    $folderCounts=@{'Detroit'=60;'West Coast'=40;'Florida'=40;'Chicago'=24;'Woodwinds'=20;'Milwaukee'=24}
+    $folderCounts=@{'Detroit'=60;'West Coast'=40;'Florida'=40;'Chicago'=24;'Milwaukee'=24}
     foreach($folder in $folderCounts.Keys) { if(@($factory.presets | Where-Object category -eq $folder).Count -ne $folderCounts[$folder]) {throw ('Installed preset folder is missing or incomplete: '+$folder)} }
     if(@($categories | Where-Object { $_ -like 'Hip-Hop - *' }).Count -ne 0) {throw 'Installed factory bank still uses the old Hip-Hop folder labels.'}
     if ((Get-FileHash -LiteralPath $sentinel).Hash -ne $sentinelHash) { throw 'Installer changed user preset data.' }

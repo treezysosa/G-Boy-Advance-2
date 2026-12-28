@@ -5,10 +5,10 @@ from pathlib import Path
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('folder',type=Path);args=parser.parse_args();folder=args.folder
     old=(folder/'reference.f32').read_bytes();new=(folder/'candidate.f32').read_bytes()
-    assert len(old)==len(new)==14327808*4,'Numerical comparison scene count changed'
+    assert len(old)==len(new)==14082048*4,'Numerical comparison scene count changed'
     # Both binaries are built by the same compiler for the same architecture.
     assert old==new,'Optimized DSP changed the reference sample stream'
-    report={'referenceCommit':'3ff7a781651586abe0f2e671e039ba6bde8f744d','audioSamples':14327808,'bitIdentical':True,'engines':{},'limits':'Synthetic pad/string and SF2 fixtures; measurements depend on runner hardware and load. No FL Studio or audible review claim.'}
+    report={'referenceCommit':'3ff7a781651586abe0f2e671e039ba6bde8f744d','audioSamples':14082048,'bitIdentical':True,'engines':{},'limits':'Synthetic pad/string and SF2 fixtures; measurements depend on runner hardware and load. No FL Studio or audible review claim.'}
     allrows={}
     for name in ['reference-1','candidate-1','reference-2','candidate-2']:
         rows=list(csv.DictReader((folder/(name+'.csv')).open()));assert len(rows)==672

@@ -78,6 +78,7 @@ int main(int argc,char** argv) {
     }
     // Every factory patch with a chord and its release, retaining factory arrays.
     for(const auto& patch:gba::factoryPatches) {
+        if(std::string_view(patch.category)=="Woodwinds")continue; // Retired in 0.27.2.
         gba::Settings s;s.values=patch.values;e->setSettings(s);e->prepare(48000);
         for(int n:{48,55,60,64})e->noteOn(1,n,.8f);
         for(int block=0;block<96;++block) {

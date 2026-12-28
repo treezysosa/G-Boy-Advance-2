@@ -117,7 +117,9 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Reference comparison failed.'}
           ./build/Release/gba2-profile-benchmark.exe build/performance/optional-profiles.csv
           if($LASTEXITCODE -ne 0){throw 'Optional-profile benchmark failed.'}
-          git diff --exit-code 3ff7a781651586abe0f2e671e039ba6bde8f744d -- Source/dsp/ParameterList.inc Source/FactoryData.h Presets Source/UiSkins.h ":(exclude)Presets/factory-levels.json"
+          python scripts/verify-woodwinds-removal.py --reference perf-reference
+          if($LASTEXITCODE -ne 0){throw 'Woodwinds removal changed retained factory sounds or host slots.'}
+          git diff --exit-code 3ff7a781651586abe0f2e671e039ba6bde8f744d -- Source/dsp/ParameterList.inc Source/UiSkins.h
           if($LASTEXITCODE -ne 0){throw 'Factory sounds, parameter IDs or skins changed.'}
       - name: Package portable archive and installer
         shell: pwsh
@@ -161,6 +163,7 @@ jobs:
             build/factory-diversity.json
             build/Testing/Temporary/LastTest.log
             build/validation-logs/**
+            build/woodwinds-removal-proof.json
             build/performance/*.json
             build/performance/*.csv
             dist/release-verification.json
@@ -214,11 +217,6 @@ jobs:
         with:
           name: UI-skins-and-browser-Windows
           path: build/ui-snapshots/**
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Woodwinds-auditions-Windows
-          path: build/expansion-auditions/Woodwinds/**
       - uses: actions/upload-artifact@v4
         if: always()
         with:
