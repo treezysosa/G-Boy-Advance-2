@@ -2,6 +2,8 @@
 
 0.26.1 expands **Milwaukee Hip Hop** in Offline composer with four seeded feels: Triplet Bounce, Clipped Keys, Bell Replies and Chord Pocket. New original phrases use repeated figures, breathing space, contrasting chord movement and syncopated stabs. Choose Milwaukee and try 176–190 BPM; the selected factory sound or SoundFont plays the notes. [Controls and validation](docs/RELEASE_0_26_1.md).
 
+The 0.26.1 x64 build passed **16 Windows / 13 core suites**, 653 composer integration checks within **8,831 JUCE assertions**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. The native Milwaukee browser screenshot was inspected. The new MIDI examples passed JUCE read-back of all 1,204 notes across 12 files. Audible likeness to the reference channel and actual FL Studio/device handoff remain owner checks; external reference audio was not auditioned.
+
 0.26.0 makes the Loop Generator piano roll directly accept MIDI drops and adds **Draw / Select / Erase**, grouped undo, time/pitch zoom, scrollbars and Fit. A larger multi-octave keyboard shares the main plugin's key rendering and offers key selection or instrument playing. Smaller windows scroll to keep every control accessible. [Controls and validation](docs/RELEASE_0_26_0.md).
 
 The 0.26.0 x64 build passed **15 Windows / 12 core suites**, including **88 native piano-roll checks** within 8,780 JUCE integration assertions, pluginval strictness 10, Steinberg 47/47 and installer upgrade/reinstall/uninstall checks. Normal, zoomed and compact Windows screenshots were inspected. Actual FL Studio 20.8.3 drag handoff and hardware acceptance remain owner checks; binaries are unsigned and licensing remains deferred.

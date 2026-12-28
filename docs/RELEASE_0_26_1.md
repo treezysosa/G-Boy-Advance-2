@@ -65,13 +65,55 @@ timing, pitch, length and velocity. The existing composer suite passed
 **1,379,996 checks**, including all 6,480 general control combinations and 5,760
 source-variation combinations. Native UI source passed the local syntax check.
 
-Full Windows x64 compilation, the expected 16 Windows / 13 core suites,
-validators, native Milwaukee controls/project/scenes/audio/export checks,
-installer lifecycle and payload hashes will be recorded after CI finishes.
-Generation stays on the control thread; the audio callback and DSP are unchanged.
-This update makes no percentage CPU-improvement claim. Human listening, actual
-FL Studio 20.8.3/device handoff, signing and the owner's licensing decision remain
-pending. Prepared binaries are unsigned.
+The Visual Studio 2022 x64 build passed all **16 Windows / 13 core suites**.
+Native tests passed **653 composer integration checks** (51 added for Milwaukee)
+within **8,831 JUCE assertions**, plus the existing 88 piano-roll checks.
+The new controls selected Milwaukee/Clipped Keys, reproduced a locked seed,
+restored exact notes through projects/scenes, played the factory synth and
+exported audible four-bar WAV plus independent MIDI. Forty unlocked UI requests
+produced distinct tested performances. The native Milwaukee screenshot was
+inspected with the larger keyboard, edit controls, tempo and genre hint visible.
+
+The actual VST3 passed **pluginval strictness 10** and **Steinberg 47/47**.
+The installer passed a pinned 0.19.3 upgrade, same-version reinstall, installed
+diagnostics, three-second standalone launch and uninstall with user data retained.
+Standalone audio-device and actual FL Studio 20.8.3 file-drag/wrapper behavior
+still require the owner's computer; the automated FL64-named host is a test host.
+
+Reference comparison passed **846 scenes / 14,327,808 finite float samples**,
+all bit-identical to the pinned comparison runtime. Matched synthetic callback
+cost reduction measured about +1.73% for synth and -1.01% for SoundFont on this
+runner. These small, hardware-dependent changes do not establish a general
+performance improvement. Generation stays on the control thread; the audio
+callback and DSP are unchanged.
+
+The optional demonstration pack includes 12 new MIDI examples. JUCE independently
+read back all **1,204 generated notes**, with exact timing, duration and velocity,
+and eight-bar endings. A 42.7-second MP3 previews the first take of each feel
+rendered locally through existing Milwaukee factory synth sounds; this is not a
+listening comparison against the external channel. The pack records the seeds,
+roots, controls and suggested instruments.
+
+[Successful Windows/core workflow](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52220025460).
+Tested runtime commit: `03d8f14fc5a4c113ac330ff36432fcbb3446411d`.
+The final source snapshot changes only README and these validation notes.
+
+| Tested payload | SHA-256 |
+| --- | --- |
+| Setup executable | `dd97fe36bcf83e1f9404361b1f7d695039f9245c381b69a548d09b79c68ba6e6` |
+| Native VST3 DLL | `b7d7d6c8a21ba307c397a412ca31ec148dda658e09af9e5be844f5e864d9785f` |
+| Standalone executable | `8609b106c595ffbf47705d522944daf90d6d54c5a708d12465447fe895c3a5fa` |
+
+Native and portable payload bytes match the tested hashes; PE headers confirm
+AMD64 and module metadata reports 0.26.1. Download archives pass CRC checks. The
+versioned source ZIP contains all 242 source files and the final validation
+documentation. The CI record's `sourceZipSha256` refers to the earlier CI source
+archive. The outer installer/portable guides are updated after CI while the
+tested runtime bytes remain unchanged.
+
+Human listening, actual FL Studio/device handoff, signing and the owner's
+licensing decision remain pending. Prepared binaries are unsigned. This update
+makes no percentage CPU-improvement claim.
 
 ## Build and installation
 
