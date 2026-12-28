@@ -1,6 +1,6 @@
 # G BOY ADVANCE 2 — 0.27.2
 
-0.27.2 removes the **Woodwinds** factory folder and its 20 presets. **634 factory sounds in 19 categories** remain; their settings, gains and host-program numbers are unchanged. Older projects restore their saved Woodwinds sound under Saved Project. Windows build validation is pending. [Release notes](docs/RELEASE_0_27_2.md).
+0.27.2 removes the **Woodwinds** factory folder and its 20 presets. **634 factory sounds in 19 categories** remain; their settings, gains and host-program numbers are unchanged. Older projects restore their saved Woodwinds sound under Saved Project. The native x64 build passed all **18 Windows / 15 core suites**, **9,140 JUCE integration checks**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle tests. [Release notes](docs/RELEASE_0_27_2.md).
 
 0.27.1 expands **Detroit / Flint Bounce** in Offline composer with **Classic Bounce, Hammer Keys, Bell Cuts and Minor Stabs**. The FLINT FEEL selector supports direct choices or seeded Random. Try 98 BPM with a piano, bell or loaded SoundFont. Variation, octave controls and chord lock remain available. [Controls and validation](docs/RELEASE_0_27_1.md).
 
