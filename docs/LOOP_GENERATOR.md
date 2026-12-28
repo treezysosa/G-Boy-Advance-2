@@ -1,3 +1,5 @@
+> 0.27.0: Offline composer adds direct Milwaukee feel selection, melody octave range, Variation % and LOCK CHORDS. Generate Melody + chords first, then lock chords and reroll the melody. Scroll the composition column for the lower controls. [Current guide](RELEASE_0_27_0.md).
+
 > 0.26.1: Milwaukee Hip Hop in Offline composer includes Triplet Bounce, Clipped Keys, Bell Replies and Chord Pocket. Seed selects the feel; the generated name identifies it. Try 176–190 BPM without changing your DAW tempo automatically. [Current guide](RELEASE_0_26_1.md).
 
 # 0.26.0 piano-roll update

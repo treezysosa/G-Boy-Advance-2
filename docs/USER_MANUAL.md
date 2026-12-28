@@ -1,3 +1,5 @@
+> 0.27.0: Offline composer adds direct feel/range/variation controls and exact chord lock. Generate applies changes; chord lock rejects key/scale/length changes until unlocked. [Current guide](RELEASE_0_27_0.md).
+
 > 0.26.1: Choose Offline composer → Milwaukee Hip Hop for four seeded feels. Select a piano, bell, pluck or other sound from the instrument menu. Try 176–190 BPM, unlock seed for fresh phrases, or lock/copy it for exact recall. [Current guide](RELEASE_0_26_1.md).
 
 > 0.26.0: Drop MIDI directly onto the piano roll. Use Draw / Select / Erase, time/pitch zoom and Fit; edits retain undo/redo and exports. The larger multi-octave keyboard offers Choose loop key or Play instrument. Scroll the browser on smaller windows. [Current guide](RELEASE_0_26_0.md).
@@ -6,7 +8,7 @@
 
 > 0.23.0: [MIDI editor, saved scenes, requested WAV export and Older PC profile](RELEASE_0_23_0.md). SELECT → PERFORMANCE is the fifth advanced tab.
 
-> Current version: **0.26.1**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
+> Current version: **0.27.0**. 654 presets in 20 factory categories, plus SoundFonts navigation, and 50 skins. Percussion is removed from Factory; existing projects retain their saved sounds. [Current platform builds](PLATFORMS_0_20_0.md).
 
 
 

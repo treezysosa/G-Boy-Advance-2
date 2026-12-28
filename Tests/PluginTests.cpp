@@ -14,6 +14,7 @@ int runMidiTransferTests();
 int runWorkflowTests();
 int runCompositionTests();
 int runPianoRollTests();
+int runComposerControlTests();
 namespace {
 int checks=0;
 struct StateListener final : juce::AudioProcessorListener {
@@ -265,6 +266,7 @@ int main(int argc,char** argv) {
         checks+=runWorkflowTests();
         checks+=runCompositionTests();
         checks+=runPianoRollTests();
+        checks+=runComposerControlTests();
         auto processor=std::make_unique<GbaProcessor>(root);auto& p=*processor;
         p.setRateAndBufferSizeDetails(48000,256);p.prepareToPlay(48000,256);
         check(p.getLatencySamples()==16,"Host latency does not match the oversampled effects path");

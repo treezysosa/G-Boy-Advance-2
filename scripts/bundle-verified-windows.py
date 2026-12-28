@@ -51,11 +51,21 @@ main plugin. Both windows remain open. KEEP ON TOP keeps the loop window visible
 while working in another app; a host can still close its own plugin editor.
 
 MILWAUKEE
-Choose Offline composer > Milwaukee Hip Hop. Generate selects one of four seeded
+Choose Offline composer > Milwaukee Hip Hop. Select a feel directly or use Random for seeded
 feels: Triplet Bounce, Clipped Keys, Bell Replies and Chord Pocket. Try 176-190 BPM
 with a piano, bell or pluck from the instrument menu. Unlock seed for fresh phrases;
 lock/copy the seed to recall this version's exact request. Existing saved notes
 remain intact. The tempo hint never changes your DAW or manual BPM setting.
+
+COMPOSER CONTROLS
+Choose melody octaves and Variation %. Generate applies settings. Variation 0
+retains compatible current music; 100 generates fresh phrases. Intermediate values
+replace whole bars. Generate Melody + chords first, then enable LOCK CHORDS to
+retain exact chord notes/timing/velocity while varying melody. Unlock before
+changing key, scale or bars, or after manual MIDI edits. Scroll the composition
+column to reach seed/chord locks on a smaller window. Save a scene or project
+to retain both notes and variation context; a seed alone is insufficient for a
+partially retained phrase. Default controls preserve 0.26.1 generation.
 
 PIANO ROLL
 Draw: click empty space, drag for length. Select: move/resize; double-click empty
@@ -71,14 +81,14 @@ scroll the browser vertically to reach the keyboard, transport and export contro
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
 
-See RELEASE_0_26_1.md for controls and limits. Actual FL Studio/hardware handoff
+See RELEASE_0_27_0.md for controls and limits. Actual FL Studio/hardware handoff
 and human listening remain owner checks. Binaries are unsigned; distribution
 licensing remains deferred by the owner.
 """
     for folder in [stage,portable]:
         (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
-    shutil.copy2(ROOT/'docs/RELEASE_0_26_1.md',stage/'RELEASE_0_26_1.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_27_0.md',stage/'RELEASE_0_27_0.md')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

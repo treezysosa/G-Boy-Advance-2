@@ -75,6 +75,7 @@ public:
     bool canRedoLoopMidi() const;
     void clearLoopMidiHistory();
     ComposerState composerState() const;
+    bool canLockComposerChords() const;
     juce::Result setComposerState(ComposerState);
     juce::Result composeLoop(int root,int bars,bool play=true);
     juce::Result varySourceLoop(int clip,int root,int bars,bool play=true,int style=-2);
@@ -116,6 +117,9 @@ private:
     std::atomic<std::uint32_t> performanceBits{0};
     std::atomic<std::uint64_t> performanceChanges{0};std::uint64_t shownPerformanceChanges=0;
     juce::Result commitLoopMidi(gba::loops::EditableSequence,bool remember);
+    std::vector<gba::loops::ComposerBasis> composerBasisHistory;
+    void rememberComposerBasis(const gba::loops::ComposerBasis&);
+    void restoreComposerBasis();
     void enqueue(Command) noexcept;
     void drainCommands() noexcept;
     void midi(const juce::MidiMessage&) noexcept;
