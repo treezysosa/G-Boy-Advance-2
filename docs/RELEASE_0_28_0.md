@@ -13,6 +13,14 @@ Master volume, pitch MIDI, cutoff, resonance, output onset fade (macro C's Attac
 
 The Loop Generator instrument menu includes custom presets. PREPARE WAV uses a separate player instance; drag FL PLAYLIST after rendering. Project states and saved loop scenes retain the custom preset/asset reference and opaque player settings. Keep the managed Custom Sounds directory when moving or backing up projects.
 
+## Custom library notes
+
+Imports stay available in START → Custom Sounds after restarting the plugin. New instances start with the normal synth preset; saved DAW projects restore their own custom selection. Use SAVE AS to keep edits from the native player as a named variation.
+
+For backup, keep the entire `Custom Sounds` folder, including Players, Assets and Presets. Copying only `.gba2custom` metadata does not copy its instrument. DELETE removes a browser entry while retaining cached assets needed by projects. SoundFonts stay in the separate SoundFonts library; MSE files belong in Custom Sounds.
+
+Choose the exported player DLL supplied with your instrument library, preserving its original name. The Maize authoring EXE and an unconfigured template are not substitutes. New imports use the configured player; existing cached instruments keep their paired player. EDIT PLAYER opens that player's controls. Source switching and WAV completion keep export players owned until UI-thread cleanup, so engine shutdown does not run on the WAV worker.
+
 ## Files and scope
 
 `%APPDATA%\Treezy Audio\G Boy Advance 2\Custom Sounds\` contains `Players`, `Assets`, `Presets` and `library.json`. Custom `.gba2custom` files contain parameters and references, not audio; MSE banks remain separate files. Imports accept banks up to 1 GiB and player chunks up to 1 MiB. Installation, upgrade and uninstall must retain these user files.
@@ -23,4 +31,4 @@ The normal installer/source archive contains no third-party Maize engine or inst
 
 ## Validation
 
-The supplied exported Maize 2.5.6 player and test bank passed an isolated native Windows x64 playback/state probe (peak 0.487019 before and after restore, 1,205-byte player state). The full release passed **18 Windows / 15 core suites**, **9,157 JUCE integration checks**, pluginval strictness 10, Steinberg **47/47**, and installer upgrade/reinstall/uninstall checks. The supplied player/bank passed **118 private processor integration checks**. The exact production VST3 also played this bank at 44.1/48/96 kHz through a separate native host, retained its state across instances/reloads, and kept finite audio while its editor was open and state was captured. Both normal and FL64-named test hosts passed; the latter tests JUCE's filename compatibility path and is not FL Studio. The 826 retained synthesis scenes (14,082,048 finite floats) were bit-identical to the baseline. [Machine-readable results](CUSTOM_SOUNDS_TEST_RESULTS.json). Direct FL Studio 20.8.3 testing remains a user-side acceptance check. Prepared releases are unsigned; the owner deferred final JUCE/distribution licensing.
+The supplied exported Maize 2.5.6 player and test bank passed an isolated native Windows x64 playback/state probe (peak 0.487019 before and after restore, 1,205-byte player state). The full release passed **18 Windows / 15 core suites**, **9,155 JUCE integration checks**, pluginval strictness 10, Steinberg **47/47**, and installer upgrade/reinstall/uninstall checks. The supplied player/bank passed **123 private processor integration checks**. The exact production VST3 also played this bank at 44.1/48/96 kHz through a separate native host, retained its state across instances/reloads, and kept finite audio while its editor was open and state was captured. Both normal and FL64-named test hosts passed; the latter tests JUCE's filename compatibility path and is not FL Studio. The 826 retained synthesis scenes (14,082,048 finite floats) were bit-identical to the baseline. [Machine-readable results](CUSTOM_SOUNDS_TEST_RESULTS.json). Direct FL Studio 20.8.3 testing remains a user-side acceptance check. Prepared releases are unsigned; the owner deferred final JUCE/distribution licensing.

@@ -2,7 +2,7 @@
 
 0.28.0 adds **Custom Sounds** for MSE instruments using your matching exported Windows x64 Maize player DLL. Open **START → Custom Sounds**, choose the player once, then import or drop `.mse` files. Custom presets, project/scene recall and loop WAV rendering use that player. The normal download contains no third-party player or bank. [Instructions and validation status](docs/RELEASE_0_28_0.md).
 
-634 factory sounds in 19 categories, 50 skins, stable parameter IDs and existing host-program numbers are retained; Woodwinds and Percussion remain removed. The 0.28.0 runtime passed **18 Windows / 15 core suites**, **9,157 JUCE integration checks**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. The supplied player/bank passed 118 private integration checks and separate actual-VST3 bank/editor tests. Direct FL Studio 20.8.3 testing remains a user-side check.
+634 factory sounds in 19 categories, 50 skins, stable parameter IDs and existing host-program numbers are retained; Woodwinds and Percussion remain removed. The 0.28.0 runtime passed **18 Windows / 15 core suites**, **9,155 JUCE integration checks**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. The supplied player/bank passed 123 private integration checks and separate actual-VST3 bank/editor tests. Direct FL Studio 20.8.3 testing remains a user-side check.
 
 0.27.1 expands **Detroit / Flint Bounce** in Offline composer with **Classic Bounce, Hammer Keys, Bell Cuts and Minor Stabs**. The FLINT FEEL selector supports direct choices or seeded Random. Try 98 BPM with a piano, bell or loaded SoundFont. Variation, octave controls and chord lock remain available. [Controls and validation](docs/RELEASE_0_27_1.md).
 

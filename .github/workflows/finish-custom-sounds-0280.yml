@@ -11,57 +11,48 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     env:
-      GBA_TESTED_RUNTIME_COMMIT: 6b158442cd0f9560eba778232111783aed842e66
-      GBA_RUNTIME_VALIDATION_RUN: 52398504955
-      GBA_PRIVATE_VALIDATION_RUN: 52398509232
-      GBA_HOSTED_VALIDATION_RUN: 52401542426
+      GBA_TESTED_RUNTIME_COMMIT: f4789da02481df43558b680d75cf71be4dfde87e
+      GBA_RUNTIME_VALIDATION_RUN: 52404189302
+      GBA_PRIVATE_VALIDATION_RUN: 52404496040
+      GBA_HOSTED_VALIDATION_RUN: 52404496040
     steps:
       - uses: actions/checkout@v4
-      - name: Verify runtime matches the tested source
+      - name: Verify runtime and tests match the native-validated source
         shell: pwsh
         run: |
-          git fetch --no-tags --depth=1 origin 6b158442cd0f9560eba778232111783aed842e66
+          git fetch --no-tags --depth=1 origin $env:GBA_TESTED_RUNTIME_COMMIT
           if($LASTEXITCODE -ne 0){throw 'Tested runtime fetch failed.'}
-          git diff --exit-code 6b158442cd0f9560eba778232111783aed842e66 -- Source CMakeLists.txt Presets
-          if($LASTEXITCODE -ne 0){throw 'Runtime differs from the native-tested candidate.'}
+          git diff --exit-code $env:GBA_TESTED_RUNTIME_COMMIT -- Source Tests CMakeLists.txt Presets
+          if($LASTEXITCODE -ne 0){throw 'Runtime or tests differ from the native-validated candidate.'}
           python scripts/package-source.py
-          if($LASTEXITCODE -ne 0){throw 'Source package verification failed.'}
+          if($LASTEXITCODE -ne 0){throw 'Source archive verification failed.'}
       - uses: actions/download-artifact@v4
         with:
           name: G-Boy-Advance-2-Portable-x64
-          run-id: 52398504955
+          run-id: 52404189302
           github-token: ${{ github.token }}
           path: build/tested-portable
       - uses: actions/download-artifact@v4
         with:
           name: Custom-Sounds-private-validation
-          run-id: 52398509232
+          run-id: 52404496040
           github-token: ${{ github.token }}
           path: build/private-validation
-      - uses: actions/download-artifact@v4
-        with:
-          name: Custom-Sounds-private-validation
-          run-id: 52401542426
-          github-token: ${{ github.token }}
-          path: build/hosted-validation
-      - name: Require successful native and private-instrument runs
+      - name: Require successful native, cleanup and actual-VST3 instrument tests
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          foreach($id in @('52398504955','52398509232')) {
-            $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);'X-GitHub-Api-Version'='2022-11-28'}
-            $run=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/'+$id)
-            if($run.conclusion -ne 'success' -or $run.head_sha -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Native validation is incomplete or belongs to another source revision.'}
-          }
           $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);'X-GitHub-Api-Version'='2022-11-28'}
-          $hostRun=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/52401542426')
-          if($hostRun.conclusion -ne 'success' -or $hostRun.head_sha -ne '8ab9d31d12d56726e53cdc69590795c277876053'){throw 'Actual VST3 instrument acceptance is incomplete or has another harness revision.'}
-          $hosted=Get-Content -Raw build/hosted-validation/build/maize-report/hosted-result.json | ConvertFrom-Json
-          if(!$hosted.normalHostPassed -or !$hosted.flFilenameHostPassed -or $hosted.runtimeCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Actual VST3 instrument acceptance failed.'}
+          $native=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/52404189302')
+          if($native.conclusion -ne 'success' -or $native.head_sha -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Native runtime validation is incomplete or belongs to another source.'}
+          $privateRun=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/52404496040')
+          if($privateRun.conclusion -ne 'success' -or $privateRun.head_sha -ne '1b24728fbc9ad3e4497fff8d5fec26d400715644'){throw 'Private instrument validation is incomplete or belongs to another harness.'}
           $private=Get-Content -Raw build/private-validation/build/maize-report/custom-integration.json | ConvertFrom-Json
-          if(!$private.passed -or $private.exitCode -ne 0 -or $private.sourceCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT){throw 'Private instrument integration proof is invalid.'}
-      - name: Stage the exact tested binaries
+          $hosted=Get-Content -Raw build/private-validation/build/maize-report/hosted-result.json | ConvertFrom-Json
+          if(!$private.passed -or $private.exitCode -ne 0 -or $private.sourceCommit -ne $privateRun.head_sha){throw 'Private instrument/cleanup regression failed.'}
+          if(!$hosted.normalHostPassed -or !$hosted.flFilenameHostPassed -or $hosted.runtimeCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT -or $hosted.harnessCommit -ne $privateRun.head_sha){throw 'Actual VST3 bank/editor acceptance failed.'}
+      - name: Stage the exact tested x64 binaries
         shell: pwsh
         run: |
           $source='build/tested-portable';$target='build/GBoyAdvance2_artefacts/Release'
@@ -71,20 +62,20 @@ jobs:
           $vst="$target/VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3"
           $exe="$target/Standalone/G Boy Advance 2.exe"
           $record=Get-Content -Raw "$source/release-verification.json" | ConvertFrom-Json
-          if($record.sourceCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT -or $record.version -ne '0.28.0' -or $record.architecture -ne 'x64'){throw 'Portable payload comes from another source build.'}
+          if($record.sourceCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT -or $record.version -ne '0.28.0' -or $record.architecture -ne 'x64'){throw 'Portable payload belongs to another runtime.'}
+          $hosted=Get-Content -Raw build/private-validation/build/maize-report/hosted-result.json | ConvertFrom-Json
+          if($hosted.vst3Sha256 -ne $record.vst3Sha256){throw 'Hosted bank test used a different VST3 binary.'}
           $expected=@{$vst=$record.vst3Sha256.ToUpperInvariant();$exe=$record.standaloneSha256.ToUpperInvariant()}
-          $report=@()
-          foreach($file in @($vst,$exe)) {
-            $bytes=[IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $file))
-            $pe=[BitConverter]::ToInt32($bytes,60)
-            if([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664){throw 'Payload is not x64.'}
+          $proof=@()
+          foreach($file in @($vst,$exe)){
+            $bytes=[IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $file));$pe=[BitConverter]::ToInt32($bytes,60)
+            if([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664){throw 'Payload is not AMD64.'}
             $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
-            if($hash -ne $expected[$file]){throw 'Payload hash differs from the tested native build.'}
-            $report += ($hash+'  '+$file)
+            if($hash -ne $expected[$file]){throw 'Payload differs from the tested binary.'}
+            $proof+=($hash+'  '+$file)
           }
-          $report | Set-Content build/tested-payload-sha256.txt
-          $report | Write-Host
-      - name: Package with current manuals
+          $proof | Set-Content build/tested-payload-sha256.txt
+      - name: Package with final manuals
         shell: pwsh
         run: ./scripts/package-windows.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
       - uses: actions/download-artifact@v4
@@ -93,10 +84,10 @@ jobs:
           run-id: 43254175776
           github-token: ${{ github.token }}
           path: build/previous-installer
-      - name: Validate final installer lifecycle and retained scenes
+      - name: Validate final installer upgrade, reinstall, launch, uninstall and preserved user libraries
         shell: pwsh
         run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe
-      - name: Bundle verified downloads and runtime/source identities
+      - name: Bundle verified downloads and source/runtime identities
         run: python scripts/bundle-verified-windows.py
       - uses: actions/upload-artifact@v4
         with:
@@ -114,11 +105,8 @@ jobs:
           name: Custom-Sounds-release-validation
           path: |
             build/validation-logs/**
+            build/tested-payload-sha256.txt
             build/private-validation/build/maize-report/*.json
             build/private-validation/build/maize-report/*.txt
-            build/hosted-validation/build/maize-report/hosted-*.json
-            build/hosted-validation/build/maize-report/hosted-*.txt
             dist/release-verification.json
             dist/*.zip
-            build/tested-payload-sha256.txt
-            dist/G-Boy-Advance-2-Source.zip
