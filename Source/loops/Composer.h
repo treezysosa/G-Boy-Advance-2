@@ -184,7 +184,7 @@ public:
                 melody.push_back({at,duration,std::uint8_t(key),std::uint8_t(80+random.pick(24)+(strong?4:0))});lastMelody=key;
             }
             if(melody.empty())melody.push_back({base,kit.grid,std::uint8_t(lastMelody),90});
-            if(bar==options.bars-1){int tonic=72+options.root;if(feel==2&&tonic+12<=95&&std::abs(tonic+12-int(melody.back().key))<std::abs(tonic-int(melody.back().key)))tonic+=12;while(tonic<low)tonic+=12;while(tonic>high)tonic-=12;melody.back().key=std::uint8_t(tonic);melody.back().duration=feel>0?std::min(melody.back().duration,base+4*ticksPerBeat-melody.back().tick-60):base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}
+            if(bar==options.bars-1){int tonic=low+options.root;if(feel==2&&tonic+12<=high&&std::abs(tonic+12-int(melody.back().key))<std::abs(tonic-int(melody.back().key)))tonic+=12;melody.back().key=std::uint8_t(tonic);melody.back().duration=feel>0?std::min(melody.back().duration,base+4*ticksPerBeat-melody.back().tick-60):base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}
             for(std::size_t i=0;i<melody.size();++i){auto n=melody[i];const int end=i+1<melody.size()?melody[i+1].tick:base+4*ticksPerBeat;n.duration=std::min(n.duration,end-n.tick);if(n.duration>0){result.notes.push_back(n);basis.melody.push_back(n);}}
         }
         const bool compatible=previous&&validBasis(*previous)&&previous->root==basis.root&&previous->bars==basis.bars&&previous->scaleId==basis.scaleId&&previous->style==basis.style&&previous->feel==basis.feel&&previous->chords.empty()==basis.chords.empty()&&previous->melody.empty()==basis.melody.empty();

@@ -64,10 +64,11 @@ preserving their actual MIDI. Existing stored sound parameters are unchanged.
 
 ## Validation and limits
 
-The new independent suite passed **5,519,669 checks**, including **75,600**
+The new independent suite passed **5,575,685 checks**, including **75,600**
 range/genre/key requests and **8,640** variation/chord-lock requests. It checks
 direct feels, low-register role separation, exact chord retention, range folding,
-zero/fresh variation, repeatable partial variations and invalid-input retention.
+zero/fresh variation, repeatable partial variations, 960 exact whole-octave
+shifts (including final tonics) and invalid-input retention.
 The same suite passed AddressSanitizer and UndefinedBehaviorSanitizer; unsupported
 container LeakSanitizer was disabled.
 

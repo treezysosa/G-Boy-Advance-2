@@ -36,9 +36,17 @@ int main(){try{
         o=base;o.lockChords=true;o.bars=bars==4?8:4;check(!C::compose(o,sentinel,family,scale,&anchor),"Locked length change accepted");
         o=base;o.lockChords=true;o.scale=anchor.scaleId==1?2:1;check(!C::compose(o,sentinel,family,scale,&anchor),"Locked incompatible scale accepted");
     }
+    int transpositions=0;
+    for(int style=0;style<20;++style)for(int root=0;root<12;++root){
+        C::Options options;options.style=style;options.root=root;options.seed=23;S original;B originalRoles;int family=0,scale=0;check(C::compose(options,original,family,scale,nullptr,&originalRoles),"Register fixture failed");
+        for(int low:{2,3,4,6}){options.lowOctave=low;options.highOctave=low+1;S shifted;B shiftedRoles;check(C::compose(options,shifted,family,scale,nullptr,&shiftedRoles),"Whole-octave transposition failed");++transpositions;
+            check(B::sameNotes(originalRoles.chords,shiftedRoles.chords)&&originalRoles.melody.size()==shiftedRoles.melody.size(),"Melody octave selection changed chord notes or rhythm");
+            for(std::size_t i=0;i<originalRoles.melody.size();++i){auto a=originalRoles.melody[i],b=shiftedRoles.melody[i];check(a.tick==b.tick&&a.duration==b.duration&&a.velocity==b.velocity&&int(b.key)==int(a.key)+(low-5)*12,"Melody did not shift consistently, including its ending");}
+        }
+    }
     C::Options o;S initial;B basis;int family=0,scale=0;check(C::compose(o,initial,family,scale,nullptr,&basis),"Validation fixture failed");
     auto changed=initial;changed.notes.front().velocity=std::uint8_t(changed.notes.front().velocity==100?99:100);check(!basis.matches(changed,o.root,o.bars),"Manual velocity edit was ignored by role matching");
     for(int field=0;field<8;++field){auto bad=o;if(field==0)bad.feel=4;if(field==1)bad.feel=-2;if(field==2)bad.lowOctave=1;if(field==3)bad.highOctave=8;if(field==4){bad.lowOctave=6;bad.highOctave=5;}if(field==5)bad.variation=-1;if(field==6)bad.variation=101;if(field==7){bad.lockChords=true;bad.parts=1;}check(!C::valid(bad),"Malformed composition controls accepted");}
     o.lockChords=true;S sentinel;sentinel.name="Unchanged";check(!C::compose(o,sentinel,family,scale)&&sentinel.name=="Unchanged","Chord lock invented an unavailable anchor");
-    std::cout<<"PASS "<<checks<<" composer-control checks / "<<examples<<" range/genre/key requests / "<<variations<<" variation and chord-lock requests; explicit feels, exact chord roles, seed idempotence, range folding and invalid-input retention.\n";return 0;
+    std::cout<<"PASS "<<checks<<" composer-control checks / "<<examples<<" range/genre/key requests / "<<variations<<" variation and chord-lock requests / "<<transpositions<<" exact octave shifts; explicit feels, exact chord roles, seed idempotence, range folding and invalid-input retention.\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}
