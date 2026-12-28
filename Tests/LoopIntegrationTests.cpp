@@ -95,7 +95,7 @@ int runLoopIntegrationTests(){
         ensure(LoopExport::copyMidiFile(transfer.midi,popup->getPeer()->getNativeHandle()),"Windows MIDI file clipboard copy failed");
         ensure(OpenClipboard(static_cast<HWND>(popup->getPeer()->getNativeHandle()))!=FALSE,"Could not inspect MIDI clipboard");const auto data=GetClipboardData(CF_HDROP);ensure(data!=nullptr,"Clipboard does not contain a MIDI file list");wchar_t copied[32768]{};const auto copiedLength=DragQueryFileW(static_cast<HDROP>(data),0,copied,32768);CloseClipboard();ensure(copiedLength>0&&juce::File(juce::String(copied))==transfer.midi,"Clipboard path does not match exported MIDI");
 #endif
-        auto* instrument=dynamic_cast<juce::ComboBox*>(named(*content,"Loop instrument"));ensure(instrument&&instrument->getNumItems()>=654,"Loop instrument selector is missing presets");
+        auto* instrument=dynamic_cast<juce::ComboBox*>(named(*content,"Loop instrument"));ensure(instrument&&instrument->getNumItems()>=int(p->presets.all().size()),"Loop instrument selector is missing presets");
         instrument->setSelectedId(2,juce::sendNotificationSync);ensure(p->romHacks.enabled()&&p->romHacks.view().selected==1,"Loop instrument selector did not choose loaded SoundFont");instrument->setSelectedId(100000,juce::sendNotificationSync);ensure(!p->romHacks.enabled(),"Loop instrument selector did not switch back to synth");
         picture(*content,"Loop-Generator-0231.png");picture(*editor,"Loop-Cartridges-0231.png");
         for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
