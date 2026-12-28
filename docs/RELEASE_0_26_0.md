@@ -89,9 +89,47 @@ take/key/length combinations, including actual Player MIDI equivalence, cropped
 notes, independent repeats, imported meter, empty loops, bounded expansion and
 pitch-frame changes. The same checks pass AddressSanitizer / UndefinedBehaviorSanitizer
 (unsupported LeakSanitizer disabled). The existing **633,182 playback checks**
-also pass. Native UI gesture code passes the local compile check. Full Windows
-build, integration, validators, installer results and hashes will be recorded
-after those jobs finish.
+also pass. Native UI gesture code passes the local compile check.
+
+The final Visual Studio 2022 x64 build passed all **15 Windows / 12 core suites**.
+There are **88 native piano-roll checks** within **8,780 JUCE integration
+assertions**. Direct drops (including Unicode filenames and invalid-file
+retention), drawing, length/move/velocity edits, erase strokes with grouped
+undo, independent repeated bars, empty regions, stale gestures, view-only
+zoom/pan, transposed edits, project/scenes, MIDI/WAV exports and the larger
+synth/SoundFont keyboard passed. Native normal, zoomed and compact-window
+screenshots were inspected. All existing 602 composer integration checks passed.
+
+The actual VST3 passed **pluginval strictness 10** and **Steinberg 47/47**.
+The installer passed a pinned 0.19.3 upgrade, same-version reinstall, installed
+diagnostics, three-second standalone launch and uninstall with user data retained.
+Standalone audio-device and actual FL Studio 20.8.3 file-drag/wrapper behavior
+still require the owner's computer. The FL64-named automated host is a test
+host, not FL Studio.
+
+Reference comparison covers **846 scenes / 14,327,808 finite float samples**, all
+bit-identical to the pinned comparison runtime. Matched synthetic callback
+measurements varied by about -1.62% for synth and -0.12% for SoundFont cost
+reduction on this runner; these do not establish a performance improvement.
+The piano-roll cache and note preparation run on the UI/control side; no new
+DSP processing is introduced by the editor.
+
+[Successful Windows/core workflow](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52212236563).
+Tested runtime commit: `ec7ac3ddec0013f68f5087d024fd8122e9160a46`.
+The final source snapshot changes only README and these validation notes.
+
+| Tested payload | SHA-256 |
+| --- | --- |
+| Setup executable | `7c10f806a9badfac0c8fd3bcfeb014a30facf2bae35c7d04198d876f0ddc5899` |
+| Native VST3 DLL | `751f58f39e38c2e5913095008ad4fa90117240cd395df47b1bd1ac1042b61eed` |
+| Standalone executable | `2f870207eb1d4d678c70a771a7214c2d74aa8bd6cb9d7ab8476a1d87f1bae79e` |
+
+Native and portable payload bytes match these tested hashes; PE headers confirm
+AMD64 and module metadata reports 0.26.0. Download archives pass ZIP CRC checks.
+The separate versioned source ZIP contains all 240 repository files, including
+the final validation documentation. The CI record's `sourceZipSha256` identifies
+the earlier CI source archive, before this documentation-only update. Prepared
+installer/portable ZIPs include the final notes without changing runtime bytes.
 
 Human listening, real DAW/device handoff, native macOS builds, signing and the
 owner's distribution licensing decision remain pending. No general percentage
