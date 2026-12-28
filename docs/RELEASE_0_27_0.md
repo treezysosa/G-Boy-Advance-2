@@ -77,10 +77,45 @@ against 0.26.1 passed all **6,480 default-control requests** across the 20 named
 genres with identical note timing, durations, pitches and velocities. Native UI,
 processor, state and scene source passed the local syntax check.
 
-Full native Windows x64 compilation, the expected 17 Windows / 14 core suites,
-new UI/state/export/Undo checks, validators and installer results will be recorded
-after CI finishes. Preparation and role tracking run on the control thread;
-the audio callback/DSP are unchanged. This update makes no CPU percentage claim.
+The corrected Visual Studio 2022 x64 build passed all **17 Windows / 14 core
+suites**. CTest logged **161 new native control assertions** within **8,992 JUCE
+integration checks**. Direct feels, range limits, variation, exact chord lock,
+seed recall, 32-level Undo/Redo, project/scenes, manual-edit protection, audible
+factory synthesis and MIDI/WAV export passed. Normal and compact Windows
+screenshots were inspected, including access to seed/chord locks through the
+composition column's scroll view. An additional headless JUCE check passed 20
+JSON roundtrip/legacy-default assertions.
+
+The actual VST3 passed **pluginval strictness 10** and **Steinberg 47/47**. The
+installer passed a pinned 0.19.3 upgrade, same-version reinstall, installed
+diagnostics, a three-second standalone launch and uninstall with user data
+retained. The automated FL64-named host is a test host; actual FL Studio 20.8.3
+and audio-device handoff still need the owner's computer.
+
+Reference comparison passed **846 scenes / 14,327,808 finite float samples**,
+all bit-identical to the pinned comparison runtime. Synthetic callback cost
+reduction measured -1.22% for synth and -2.54% for SoundFont on this runner;
+these hardware-dependent measurements do not establish an improvement.
+Preparation and role tracking run on the control thread; the audio callback/DSP
+are unchanged. This update makes no CPU percentage claim.
+
+[Successful native/core workflow](https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52279048189).
+Tested runtime commit: `98b2389b4b06805c2e1ded7b963fcb8ae4cba4aa`.
+The final source snapshot changes only README and these validation notes.
+
+| Tested payload | SHA-256 |
+| --- | --- |
+| Setup executable | `2622efb4148cc236ba0a2e84535c7ba85410ecc5a9b30636f4237ad73f591ab0` |
+| Native VST3 DLL | `16751598ab418091f9de3717a26da4ed08557b40bde31fd72b3e998c81fd7d48` |
+| Standalone executable | `6e233bdad6e0ed5a3ac7100ef0985592d2872dcf76fff858e2aeaf3992b3d05f` |
+
+Native/portable payloads match these tested hashes; PE headers confirm AMD64 and
+module metadata reports 0.27.0. Archives pass CRC checks. The separate versioned
+source ZIP includes all 246 source files and the final validation documentation.
+The CI record's `sourceZipSha256` refers to the original CI source ZIP; the final
+source adds only documentation. Outer installer/portable guides contain the final
+notes while the tested runtime bytes remain unchanged.
+
 Human listening, actual FL Studio/device handoff, code signing and the owner's
 distribution licensing decision remain pending. Prepared binaries are unsigned.
 

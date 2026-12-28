@@ -2,6 +2,8 @@
 
 0.27.0 adds a direct **Milwaukee feel selector**, **melody octave range**, **Variation %** and **LOCK CHORDS**. Generate applies the controls; chord lock retains exact chord notes, timing and velocity while varying melody. Projects/scenes and Undo retain explicit note roles. [Controls and validation](docs/RELEASE_0_27_0.md).
 
+The corrected 0.27.0 Windows x64 build passed **17 Windows / 14 core suites**, 161 new native control assertions within **8,992 JUCE checks**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. Normal/compact native screenshots were inspected. Whole-melody transposition includes its final tonic. Actual FL Studio/device handoff and human listening remain owner checks; prepared binaries are unsigned and licensing remains deferred.
+
 0.26.1 expands **Milwaukee Hip Hop** in Offline composer with four seeded feels: Triplet Bounce, Clipped Keys, Bell Replies and Chord Pocket. New original phrases use repeated figures, breathing space, contrasting chord movement and syncopated stabs. Choose Milwaukee and try 176–190 BPM; the selected factory sound or SoundFont plays the notes. [Controls and validation](docs/RELEASE_0_26_1.md).
 
 The 0.26.1 x64 build passed **16 Windows / 13 core suites**, 653 composer integration checks within **8,831 JUCE assertions**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. The native Milwaukee browser screenshot was inspected. The new MIDI examples passed JUCE read-back of all 1,204 notes across 12 files. Audible likeness to the reference channel and actual FL Studio/device handoff remain owner checks; external reference audio was not auditioned.
