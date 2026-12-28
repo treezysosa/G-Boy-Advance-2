@@ -103,7 +103,7 @@ public:
     void fileDragEnter(const juce::StringArray& files,int,int) override {midiDragging=isInterestedInFileDrag(files);repaint();}
     void fileDragExit(const juce::StringArray&) override {midiDragging=false;repaint();}
     void filesDropped(const juce::StringArray& files,int,int) override {midiDragging=false;repaint();if(isInterestedInFileDrag(files))loadMidiFile(juce::File(files[0]));}
-    void paintOverChildren(juce::Graphics& g) override {if(!midiDragging)return;const auto box=getLocalBounds().toFloat().reduced(10);g.setColour(juce::Colours::black.withAlpha(.7f));g.fillRoundedRectangle(box,12);g.setColour(juce::Colours::white);g.drawRoundedRectangle(box,12,2);g.setFont(juce::Font(juce::FontOptions(24,juce::Font::bold)));g.drawFittedText("DROP MIDI — WINDOW STAYS OPEN",getLocalBounds().reduced(30),juce::Justification::centred,2);}
+    void paintOverChildren(juce::Graphics& g) override {if(!midiDragging)return;const auto box=getLocalBounds().toFloat().reduced(10);g.setColour(juce::Colours::black.withAlpha(.7f));g.fillRoundedRectangle(box,12);g.setColour(juce::Colours::white);g.drawRoundedRectangle(box,12,2);g.setFont(juce::Font(juce::FontOptions(24,juce::Font::bold)));g.drawFittedText("DROP MIDI - WINDOW STAYS OPEN",getLocalBounds().reduced(30),juce::Justification::centred,2);}
     void loadMidiFile(const juce::File& file){auto result=processor.importLoopMidi(file);if(result.wasOk()&&scenesOverlay)scenesOverlay->setVisible(false);notice(result.wasOk()?"MIDI loaded. Window stays open; PLAY auditions the selected bars.":result.getErrorMessage());refresh();}
 private:
     GbaProcessor& processor;juce::MidiKeyboardState keyState;KeyPiano piano;MidiNoteEditor roll;ComposerControls composerControls;
