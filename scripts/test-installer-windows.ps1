@@ -53,12 +53,18 @@ New-Item -ItemType Directory -Force $sceneFolder | Out-Null
 $sceneSentinel=Join-Path $sceneFolder ('installer-test-'+[guid]::NewGuid().ToString()+'.gba2loop')
 [IO.File]::WriteAllText($sceneSentinel,'{"format":"gba2.loop.scene","preservation-fixture":true}')
 $sceneHash=(Get-FileHash -LiteralPath $sceneSentinel -Algorithm SHA256).Hash
+$customDirectory=Join-Path (Split-Path $bank -Parent) 'Custom Sounds/Assets'
+New-Item -ItemType Directory -Force $customDirectory | Out-Null
+$customSentinel=Join-Path $customDirectory ('installer-test-'+[guid]::NewGuid().ToString()+'.mse')
+[IO.File]::WriteAllText($customSentinel,'custom-bank-preservation-fixture')
+$customHash=(Get-FileHash -LiteralPath $customSentinel -Algorithm SHA256).Hash
 $report=[System.Collections.Generic.List[string]]::new()
 function Run-Setup([string]$Exe,[string[]]$SetupArguments) {
     $p=Start-Process -FilePath $Exe -ArgumentList $SetupArguments -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "Setup process failed: $($p.ExitCode)" }
 }
 function Check-Installed {
+    if((Get-FileHash -LiteralPath $customSentinel).Hash -ne $customHash){throw 'Installer changed managed Custom Sounds data.'}
     if((Get-FileHash -LiteralPath $sceneSentinel).Hash -ne $sceneHash){throw 'Installer changed saved loop scenes.'}
     $built=Join-Path $BuildDirectory 'GBoyAdvance2_artefacts/Release'
     $pairs=@(
@@ -69,7 +75,7 @@ function Check-Installed {
         if (-not (Test-Path -LiteralPath $pair[1])) { throw "Installed binary missing: $($pair[1])" }
         if ((Get-FileHash -LiteralPath $pair[0]).Hash -ne (Get-FileHash -LiteralPath $pair[1]).Hash) { throw 'Installed binary hash mismatch.' }
     }
-    foreach($name in @('USER_MANUAL.md','RELEASE_0_27_2.md','RELEASE_0_27_1.md','RELEASE_0_27_0.md','RELEASE_0_26_1.md','RELEASE_0_26_0.md','RELEASE_0_25_0.md','RELEASE_0_24_0.md','RELEASE_0_23_1.md','RELEASE_0_23_0.md','FL_STUDIO.md','collect-windows-diagnostics.ps1','LICENSING.md','Factory Presets/factory.json','Third-party notices/manifest.json','unins000.exe')) {
+    foreach($name in @('USER_MANUAL.md','RELEASE_0_28_0.md','RELEASE_0_27_2.md','RELEASE_0_27_1.md','RELEASE_0_27_0.md','RELEASE_0_26_1.md','RELEASE_0_26_0.md','RELEASE_0_25_0.md','RELEASE_0_24_0.md','RELEASE_0_23_1.md','RELEASE_0_23_0.md','FL_STUDIO.md','collect-windows-diagnostics.ps1','LICENSING.md','Factory Presets/factory.json','Third-party notices/manifest.json','unins000.exe')) {
         if (-not (Test-Path -LiteralPath (Join-Path $app $name))) { throw "Installed file missing: $name" }
     }
     $factory=Get-Content -LiteralPath (Join-Path $app 'Factory Presets/factory.json') -Raw | ConvertFrom-Json
@@ -134,12 +140,14 @@ try {
     if ((Get-FileHash -LiteralPath $libraryBank).Hash -ne $libraryBankHash -or (Get-FileHash -LiteralPath $libraryPreferences).Hash -ne $libraryPreferencesHash) { throw 'Uninstall changed the default SoundFont folder or library preferences.' }
     if((Get-FileHash -LiteralPath $loopExportSentinel).Hash -ne $loopExportHash){throw 'Uninstall changed DAW-referenced loop exports.'}
     if((Get-FileHash -LiteralPath $sceneSentinel).Hash -ne $sceneHash){throw 'Uninstall changed saved loop scenes.'}
-    $report.Add('PASS persistent Loop Exports and Loop Scenes preserved')
+    if((Get-FileHash -LiteralPath $customSentinel).Hash -ne $customHash){throw 'Uninstall changed managed Custom Sounds data.'}
+    $report.Add('PASS persistent Custom Sounds, Loop Exports and Loop Scenes preserved')
     $report.Add('PASS silent uninstall: product binaries/registry removed, old sample preset, personal audio, SoundFont cache preserved; launch appearance history preserved; default SoundFont library and preferences preserved')
 } finally {
     if($installed -and (Test-Path -LiteralPath (Join-Path $app 'unins000.exe'))) {
         Run-Setup (Join-Path $app 'unins000.exe') @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART')
     }
+    Remove-Item -LiteralPath $customSentinel -Force
     Remove-Item -LiteralPath $sentinel -Force
     Remove-Item -LiteralPath $audioSentinel -Force
     Remove-Item -LiteralPath $sfSentinel -Force

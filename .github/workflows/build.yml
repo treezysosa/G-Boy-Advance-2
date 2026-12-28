@@ -157,6 +157,7 @@ jobs:
             dist/*.exe
             build/GBoyAdvance2_artefacts/Release/VST3/**
             build/GBoyAdvance2_artefacts/Release/Standalone/**
+            build/gba2-integration_artefacts/Release/gba2-integration.exe
             build/GBA2-editor.png
             build/preset-validation.csv
             build/factory-diversity*.csv

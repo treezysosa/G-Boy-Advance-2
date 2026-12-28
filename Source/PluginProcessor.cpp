@@ -64,12 +64,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout GbaProcessor::createLayout()
 }
 GbaProcessor::GbaProcessor(juce::File dataRoot)
     : AudioProcessor(BusesProperties().withOutput("Stereo output",juce::AudioChannelSet::stereo(),true)),
-      state(*this,nullptr,"GBA2_STATE",createLayout()),presets(*this,dataRoot),romHacks(presets.userFolder().getParentDirectory()),loopExport(presets.userFolder().getParentDirectory()),loopScenes(presets.userFolder().getParentDirectory()),engine(std::make_unique<gba::SynthEngine>()) {
+      state(*this,nullptr,"GBA2_STATE",createLayout()),presets(*this,dataRoot),customSounds(presets.userFolder().getParentDirectory()),romHacks(presets.userFolder().getParentDirectory()),loopExport(presets.userFolder().getParentDirectory()),loopScenes(presets.userFolder().getParentDirectory()),engine(std::make_unique<gba::SynthEngine>()) {
     for(std::size_t i=0;i<raw.size();++i) raw[i]=state.getRawParameterValue(juce::String(gba::specs[i].id.data()));
     setLatencySamples(gba::SynthEngine::latencySamples);
+    customSounds.onActivate=[this](const CustomSounds::Entry& e){applyCustomSound(e);};
+    romHacks.onActivate=[this]{customSounds.use(false);};
     keyboard.addListener(this);presets.restoreDefault(false);romHacks.armStartupRecall();loopRevision=loopPlayer.changeRevision();startTimerHz(20);
 }
-GbaProcessor::~GbaProcessor() {stopTimer();keyboard.removeListener(this);}
+GbaProcessor::~GbaProcessor() {stopTimer();customSounds.shutdown();keyboard.removeListener(this);}
 double GbaProcessor::getTailLengthSeconds() const {
     const auto s=snapshot();
     // Include the envelope and cascaded echo/room decay, down to -100 dB
@@ -78,11 +80,11 @@ double GbaProcessor::getTailLengthSeconds() const {
     const auto repeats=[](double feedback) {return feedback>0?std::ceil(std::log(1e-5)/std::log(feedback)):0.0;};
     const double echo=s[gba::Param::Delay]>0?s[gba::Param::DelayTime]*(1+repeats(s[gba::Param::DelayFeedback])):0;
     const double room=s[gba::Param::Reverb]>0?.045*(1+repeats(.5+.46*s[gba::Param::ReverbSize])):0;
-    return (romHacks.enabled()?std::max(30.0,double(s[gba::Param::Release])):double(s[gba::Param::Release]))+echo+room+.1;
+    return ((romHacks.enabled()||customSounds.enabled())?std::max(30.0,double(s[gba::Param::Release])):double(s[gba::Param::Release]))+echo+room+.1;
 }
-void GbaProcessor::prepareToPlay(double sr,int) {engine->setSettings(snapshot());engine->prepare(sr);romHacks.prepare(sr);loopPlayer.prepare(sr);romHacks.startLibrary();soundFontMode=romHacks.enabled();modeFade=0;lastLeft=lastRight=0;}
+void GbaProcessor::prepareToPlay(double sr,int block) {customSounds.prepare(sr,block);engine->setSettings(snapshot());engine->prepare(sr);romHacks.prepare(sr);loopPlayer.prepare(sr);romHacks.startLibrary();soundFontMode=romHacks.enabled();modeFade=0;lastLeft=lastRight=0;}
 void GbaProcessor::releaseResources() {reset();}
-void GbaProcessor::reset() {loopPlayer.play(false);loopPlayer.resetAudio();engine->reset();if(auto* sf=romHacks.beginBlock(snapshot()))sf->reset();romHacks.endBlock();active=0;level=0;lastLeft=lastRight=0;}
+void GbaProcessor::reset() {if(auto* p=customSounds.beginBlock(snapshot()))p->reset();customSounds.endBlock();pendingCustomCount=0;loopPlayer.play(false);loopPlayer.resetAudio();engine->reset();if(auto* sf=romHacks.beginBlock(snapshot()))sf->reset();romHacks.endBlock();active=0;level=0;lastLeft=lastRight=0;}
 bool GbaProcessor::isBusesLayoutSupported(const BusesLayout& layout) const {
     return layout.getMainInputChannelSet().isDisabled()&&layout.getMainOutputChannelSet()==juce::AudioChannelSet::stereo();
 }
@@ -108,6 +110,7 @@ void GbaProcessor::drainCommands() noexcept {
     int first=0,count=0,second=0,count2=0;commandFifo.prepareToRead(255,first,count,second,count2);
     const auto process=[&](int begin,int amount) {
         for(int i=0;i<amount;++i) {const auto& c=commands[std::size_t(begin+i)];
+            if(customMode){if(blockCustom){if(c.kind==1)blockCustom->midi(0x90|(c.channel-1),c.note,juce::jlimit(1,127,int(c.value*127)));if(c.kind==2)blockCustom->midi(0x80|(c.channel-1),c.note,0);if(c.kind==3)blockCustom->preview();if(c.kind==4)blockCustom->stopPreview();}continue;}
             if(soundFontMode){if(auto* sf=romHacks.audio()){
                 if(c.kind==1)sf->noteOn(c.channel,c.note,c.value);
                 if(c.kind==2)sf->noteOff(c.channel,c.note);
@@ -121,10 +124,11 @@ void GbaProcessor::drainCommands() noexcept {
         }
     };
     process(first,count);process(second,count2);commandFifo.finishedRead(count+count2);
-    if(panicRequested.exchange(false)){engine->allNotesOff(true);if(auto* sf=romHacks.audio())sf->reset();}
-    int pitch=pitchRequested.exchange(-1);if(pitch>=0){engine->pitchWheel(1,pitch);if(auto* sf=romHacks.audio())sf->pitchWheel(1,pitch);}
+    if(panicRequested.exchange(false)){pendingCustomCount=0;if(blockCustom)blockCustom->reset();engine->allNotesOff(true);if(auto* sf=romHacks.audio())sf->reset();}
+    int pitch=pitchRequested.exchange(-1);if(pitch>=0){if(blockCustom)blockCustom->midi(0xe0,pitch&127,pitch>>7);engine->pitchWheel(1,pitch);if(auto* sf=romHacks.audio())sf->pitchWheel(1,pitch);}
 }
 void GbaProcessor::midi(const juce::MidiMessage& m) noexcept {
+    if(customMode){const auto* b=m.getRawData();const int n=m.getRawDataSize();if(n>0&&n<=3){const std::array<int,3> event{int(b[0]),n>1?int(b[1]):0,n>2?int(b[2]):0};if(blockCustom)blockCustom->midi(event[0],event[1],event[2]);else if(pendingCustomCount<int(pendingCustomMidi.size()))pendingCustomMidi[std::size_t(pendingCustomCount++)]=event;else{pendingCustomCount=0;panicRequested=true;}}return;}
     if(soundFontMode){if(auto* sf=romHacks.audio()){
         if(m.isNoteOn())sf->noteOn(m.getChannel(),m.getNoteNumber(),m.getFloatVelocity());
         else if(m.isNoteOff())sf->noteOff(m.getChannel(),m.getNoteNumber());
@@ -143,13 +147,16 @@ void GbaProcessor::midi(const juce::MidiMessage& m) noexcept {
 void GbaProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffer& messages) {
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();if(buffer.getNumChannels()<2)return;
-    const auto settings=snapshot();const bool requested=romHacks.enabled();
+    const auto settings=snapshot();const bool external=customSounds.enabled();const bool requested=!external&&romHacks.enabled();
+    blockCustom=customSounds.beginBlock(settings);
+    if(external!=customMode){customMode=external;engine->reset();if(blockCustom)blockCustom->reset();modeFade=240;modeLeft=lastLeft;modeRight=lastRight;if(!external)pendingCustomCount=0;}
+    if(customMode&&blockCustom){for(int i=0;i<pendingCustomCount;++i){const auto& e=pendingCustomMidi[std::size_t(i)];blockCustom->midi(e[0],e[1],e[2]);}pendingCustomCount=0;}
     auto* sf=romHacks.beginBlock(settings);
     if(requested!=soundFontMode){soundFontMode=requested;engine->reset();if(sf)sf->reset();modeFade=240;modeLeft=lastLeft;modeRight=lastRight;}
     engine->setSettings(settings);drainCommands();
     int offset=0,total=buffer.getNumSamples();
     auto* left=buffer.getWritePointer(0);auto* right=buffer.getWritePointer(1);
-    const auto render=[&](int begin,int count){if(soundFontMode){if(sf)sf->render(left+begin,right+begin,count);}else engine->render(left+begin,right+begin,count);};
+    const auto render=[&](int begin,int count){if(customMode){if(blockCustom)blockCustom->render(left+begin,right+begin,count);}else if(soundFontMode){if(sf)sf->render(left+begin,right+begin,count);}else engine->render(left+begin,right+begin,count);};
     double hostTempo=0;
     if(loopPlayer.followsTempo())if(auto* head=getPlayHead())if(const auto position=head->getPosition())if(const auto bpm=position->getBpm())hostTempo=*bpm;
     const auto& loop=loopPlayer.process(total,hostTempo);int nextLoop=0;
@@ -171,8 +178,8 @@ void GbaProcessor::processBlock(juce::AudioBuffer<float>& buffer,juce::MidiBuffe
     render(offset,total-offset);
     for(int i=0;modeFade>0&&i<total;++i){const float f=float(modeFade--)/240;left[i]=left[i]*(1-f)+modeLeft*f;right[i]=right[i]*(1-f)+modeRight*f;}
     if(total>0){lastLeft=left[total-1];lastRight=right[total-1];}
-    messages.clear();active.store(soundFontMode?(sf?sf->activeVoices():0):engine->activeVoices(),std::memory_order_relaxed);
-    romHacks.endBlock();
+    messages.clear();active.store(customMode?(blockCustom?blockCustom->activeKeys():0):soundFontMode?(sf?sf->activeVoices():0):engine->activeVoices(),std::memory_order_relaxed);
+    romHacks.endBlock();customSounds.endBlock();blockCustom=nullptr;
     level.store(total>0?buffer.getMagnitude(0,total):0,std::memory_order_relaxed);
 }
 int GbaProcessor::getNumPrograms() {return int(gba::factoryPrograms.size());}
@@ -185,9 +192,10 @@ void GbaProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer,juce::M
 }
 void GbaProcessor::setCurrentProgram(int i) {if(i>=0&&i<getNumPrograms())pendingProgram.store(i);}
 const juce::String GbaProcessor::getProgramName(int i) {return i>=0&&i<getNumPrograms()?juce::String(gba::factoryPrograms[std::size_t(i)].name):juce::String();}
-void GbaProcessor::timerCallback(){servicePendingProgram();const auto r=romHacks.revision(),l=loopPlayer.changeRevision(),p=performanceChanges.load();if(r!=soundFontRevision||l!=loopRevision||p!=shownPerformanceChanges){soundFontRevision=r;loopRevision=l;shownPerformanceChanges=p;updateHostDisplay(juce::AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(true));}}
+void GbaProcessor::timerCallback(){servicePendingProgram();const auto r=romHacks.revision(),l=loopPlayer.changeRevision(),p=performanceChanges.load();const auto c=customSounds.revision();if(c!=customRevision||r!=soundFontRevision||l!=loopRevision||p!=shownPerformanceChanges){customRevision=c;soundFontRevision=r;loopRevision=l;shownPerformanceChanges=p;updateHostDisplay(juce::AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(true));}}
 void GbaProcessor::servicePendingProgram() {
     const int i=pendingProgram.exchange(-1);if(i<0||i>=getNumPrograms())return;
+    if(customSounds.enabled()&&customProgramEcho.exchange(-1)==i)return;
     const auto& program=gba::factoryPrograms[std::size_t(i)];
     if(program.patchIndex>=0){presets.load(program.id);return;}
     {
@@ -202,9 +210,14 @@ void GbaProcessor::servicePendingProgram() {
     const juce::ScopedLock lock(metadataLock);
     activePresetId=program.id;activePresetName=program.name;currentProgram.store(i);
 }
+void GbaProcessor::applyCustomSound(const CustomSounds::Entry& e) {
+    const juce::ScopedLock lock(metadataLock);romHacks.useSoundFont(false);removedSamplePlayback=false;
+    for(std::size_t i=0;i<gba::parameterCount;++i){auto* p=state.getParameter(gba::specs[i].id.data());p->beginChangeGesture();p->setValueNotifyingHost(p->convertTo0to1(e.settings.values[i]));p->endChangeGesture();}
+    activePresetId=e.id;activePresetName=e.name;activePresetCategory="Custom Sounds";currentProgram=0;++performanceChanges;
+}
 void GbaProcessor::applyPreset(const GbaPreset& p) {
     const juce::ScopedLock lock(metadataLock);
-    removedSamplePlayback=false;romHacks.useSoundFont(false);
+    removedSamplePlayback=false;customSounds.use(false);romHacks.useSoundFont(false);
     // All changes use host-visible parameter notifications; the audio thread reads atomics only.
     for(std::size_t i=0;i<gba::parameterCount;++i) {
         auto* parameter=state.getParameter(juce::String(gba::specs[i].id.data()));
@@ -216,8 +229,8 @@ void GbaProcessor::applyPreset(const GbaPreset& p) {
     stopPreview();
 }
 juce::String GbaProcessor::presetId() const {const juce::ScopedLock lock(metadataLock);return activePresetId;}
-juce::String GbaProcessor::presetName() const {const juce::ScopedLock lock(metadataLock);return activePresetName;}
-juce::String GbaProcessor::presetCategory() const {const juce::ScopedLock lock(metadataLock);return activePresetCategory;}
+juce::String GbaProcessor::presetName() const {if(customSounds.enabled())return customSounds.displayName();const juce::ScopedLock lock(metadataLock);return activePresetName;}
+juce::String GbaProcessor::presetCategory() const {if(customSounds.enabled())return "Custom Sounds";const juce::ScopedLock lock(metadataLock);return activePresetCategory;}
 juce::String GbaProcessor::stateNotice() const {
     const juce::ScopedLock lock(metadataLock);
     if(removedSamplePlayback)return "Sample playback was removed. Only synthesis settings were restored; the original project file is unchanged.";
@@ -357,12 +370,14 @@ juce::Result GbaProcessor::renderLoopWave(std::uint64_t signature){
     const auto view=loopExport.view();if(view.signature==signature&&(view.busy||view.ready))return juce::Result::ok();
     LoopExport::Job job;job.source=loopPlayer.selectedSnapshot();if(job.source.notes.empty())return juce::Result::fail("There are no notes to render. MIDI export and Undo are still available.");
     job.recipe=loopPlayer.recipe();job.settings=snapshot();job.tempo=loopPlayer.effectiveTempo();job.rate=getSampleRate()>0?getSampleRate():48000;
+    if(customSounds.enabled()){juce::String error;job.customPlayback=customSounds.playbackCopy(job.rate,512,job.settings,error);if(!job.customPlayback)return juce::Result::fail(error);loopExport.request(std::move(job),signature);return juce::Result::ok();}
     auto result=romHacks.offlineSnapshot(job.soundFont,job.playback);if(result.failed())return result;loopExport.request(std::move(job),signature);return juce::Result::ok();
 }
 LoopScene GbaProcessor::captureLoopScene() const {
-    const juce::ScopedLock lock(metadataLock);LoopScene scene;scene.composer=composition;scene.source=loopPlayer.selectedSnapshot();scene.recipe=loopPlayer.recipe();scene.settings=rawSnapshot();scene.performance=performanceBits.load();scene.tempo=loopPlayer.manualTempo();scene.followTempo=loopPlayer.followsTempo();scene.soundFont=romHacks.saveState();scene.presetId=activePresetId;scene.presetName=activePresetName;scene.presetCategory=activePresetCategory;const auto sf=romHacks.display();scene.instrument=sf.enabled?sf.fileName+" / "+sf.instrument:activePresetCategory+" / "+activePresetName;return scene;
+    const juce::ScopedLock lock(metadataLock);LoopScene scene;scene.composer=composition;scene.source=loopPlayer.selectedSnapshot();scene.recipe=loopPlayer.recipe();scene.settings=rawSnapshot();scene.performance=performanceBits.load();scene.tempo=loopPlayer.manualTempo();scene.followTempo=loopPlayer.followsTempo();scene.soundFont=romHacks.saveState();scene.customSound=customSounds.saveState(scene.settings);scene.presetId=activePresetId;scene.presetName=activePresetName;scene.presetCategory=activePresetCategory;const auto sf=romHacks.display();scene.instrument=customSounds.enabled()?"Custom Sounds / "+customSounds.displayName():sf.enabled?sf.fileName+" / "+sf.instrument:activePresetCategory+" / "+activePresetName;return scene;
 }
 juce::Result GbaProcessor::saveLoopScene(juce::String name,juce::String tags,juce::String replaceId){
+    if(customSounds.view().loading)return juce::Result::fail("Wait for the custom sound to finish loading before saving a scene.");
     if(romHacks.view().loading)return juce::Result::fail("Wait for the SoundFont to finish loading before saving a scene.");
     auto scene=captureLoopScene();scene.tags=tags.substring(0,256);juce::String id=replaceId;
     auto result=replaceId.isEmpty()?loopScenes.saveAs(std::move(scene),name,id):loopScenes.update(replaceId,std::move(scene));
@@ -370,13 +385,14 @@ juce::Result GbaProcessor::saveLoopScene(juce::String name,juce::String tags,juc
 }
 juce::Result GbaProcessor::loadLoopScene(juce::String id){
     LoopScene scene;auto result=loopScenes.read(id,scene);if(result.failed())return result;
+    if(scene.customSound.isObject()){auto valid=customSounds.canRestore(scene.customSound);if(valid.failed())return valid;}
     if(scene.soundFont.isObject()){
         const juce::File bank(scene.soundFont["path"].toString());if(!bank.existsAsFile()||bank.isSymbolicLink()||bank.getSize()>juce::int64(gba::SoundFont::maxBytes))return juce::Result::fail("The scene's cached SoundFont is missing. Load the bank again before using this scene.");
     }
     const juce::ScopedLock lock(metadataLock);loopPlayer.play(false);scene.source.name=scene.name.toStdString();
     if(!loopPlayer.setCustom(std::move(scene.source)))return juce::Result::fail("Could not prepare this scene's MIDI.");
     GbaPreset sound;sound.id=scene.presetId;sound.name=scene.presetName;sound.category=scene.presetCategory;sound.settings=scene.settings;applyPreset(sound);
-    performanceBits.store(scene.performance);++performanceChanges;romHacks.restore(scene.soundFont);midiHistory.clear();composition=scene.composer;recentCompositionCount=0;activeLoopSceneId=id;
+    performanceBits.store(scene.performance);++performanceChanges;romHacks.restore(scene.soundFont);customSounds.restore(scene.customSound);midiHistory.clear();composition=scene.composer;recentCompositionCount=0;activeLoopSceneId=id;
     loopPlayer.selectCustom(scene.recipe.root,scene.recipe.bars);loopPlayer.setTempo(scene.tempo);loopPlayer.setFollowTempo(scene.followTempo);panicRequested=true;return juce::Result::ok();
 }
 juce::String GbaProcessor::currentLoopSceneId() const {const juce::ScopedLock lock(metadataLock);return activeLoopSceneId;}
@@ -406,6 +422,7 @@ void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
         juce::ValueTree history("RANDOM_HISTORY");history.setProperty("style",int(scope)-1,nullptr);history.setProperty("used",ids.joinIntoString(","),nullptr);loop.addChild(history,-1,nullptr);
     }
     loop.setProperty("root",recipe.root,nullptr);loop.setProperty("bars",recipe.bars,nullptr);loop.setProperty("tempo",loopPlayer.manualTempo(),nullptr);loop.setProperty("followTempo",loopPlayer.followsTempo(),nullptr);copy.addChild(loop,-1,nullptr);
+    auto custom=customSounds.saveState(rawSnapshot());if(custom.isVoid())copy.removeProperty("customSounds",nullptr);else copy.setProperty("customSounds",juce::JSON::toString(custom),nullptr);
     auto rom=romHacks.saveState();if(rom.isVoid())copy.removeProperty("romHacks",nullptr);else copy.setProperty("romHacks",juce::JSON::toString(rom),nullptr);
     if(removedSamplePlayback)copy.setProperty("samplePlaybackRemoved",true,nullptr);else copy.removeProperty("samplePlaybackRemoved",nullptr);
     if(auto xml=copy.createXml())copyXmlToBinary(*xml,destination);
@@ -428,6 +445,7 @@ void GbaProcessor::setStateInformation(const void* data,int bytes) {
             child.setProperty("value",juce::jlimit(spec.min,spec.max,value),nullptr);
         }
     }
+    juce::var custom;if(restored.hasProperty("customSounds")&&(juce::JSON::parse(restored.getProperty("customSounds").toString(),custom).failed()||!CustomSounds::validReference(custom)))return;
     juce::var rom;if(restored.hasProperty("romHacks")&&juce::JSON::parse(restored.getProperty("romHacks").toString(),rom).failed())return;
     gba::loops::EditableSequence imported;const auto midiSource=restored.getChildWithName("GBA2_LOOP").getChildWithName("MIDI_SOURCE");if(midiSource.isValid()&&!readEditableMidiState(midiSource,imported))return;
     ComposerState restoredComposer;if(restored.hasProperty("offlineComposer")){juce::var json;if(juce::JSON::parse(restored.getProperty("offlineComposer").toString(),json).failed()||!readComposerState(json,restoredComposer))return;}
@@ -469,6 +487,7 @@ void GbaProcessor::setStateInformation(const void* data,int bytes) {
         break;
     }
     panicRequested.store(true);
+    if(custom.isObject()){customSounds.restore(custom);customProgramEcho=currentProgram.load();}else customSounds.use(false);
 }
 juce::AudioProcessorEditor* GbaProcessor::createEditor() {initializeEditorAppearance();romHacks.startLibrary();return new GbaEditor(*this);}
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {return new GbaProcessor();}

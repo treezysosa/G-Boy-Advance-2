@@ -3,6 +3,7 @@
 #include "dsp/SynthEngine.h"
 #include "PresetManager.h"
 #include "SoundFontManager.h"
+#include "CustomSounds.h"
 #include "loops/LoopPlayer.h"
 #include "loops/LoopSelection.h"
 #include "LoopExport.h"
@@ -60,6 +61,7 @@ public:
     juce::AudioProcessorValueTreeState state;
     juce::MidiKeyboardState keyboard;
     PresetManager presets;
+    CustomSounds customSounds;
     SoundFontManager romHacks;
     gba::loops::Player loopPlayer;
     LoopExport loopExport;
@@ -106,6 +108,11 @@ private:
     bool removedSamplePlayback=false;
     bool editorAppearanceInitialized=false;
     void initializeEditorAppearance();
+    void applyCustomSound(const CustomSounds::Entry&);
+    MaizePlayer* blockCustom=nullptr;bool customMode=false;
+    std::atomic<int> customProgramEcho{-1};
+    std::uint64_t customRevision=0;
+    std::array<std::array<int,3>,256> pendingCustomMidi{};int pendingCustomCount=0;
     bool soundFontMode=false;int modeFade=0;float lastLeft=0,lastRight=0,modeLeft=0,modeRight=0;
     std::uint64_t soundFontRevision=0;
     std::uint64_t loopRevision=0;

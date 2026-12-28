@@ -29,7 +29,14 @@ def main():
 Close FL Studio and the standalone, extract this ZIP completely, then run
 G-Boy-Advance-2-Setup-x64.exe. Use FL64.exe, rescan plugins and open a new instance.
 The VST3 installs to C:\\Program Files\\Common Files\\VST3\\G Boy Advance 2.vst3\\.
-Existing user presets, SoundFonts, loop scenes and exports are retained.
+Existing user presets, SoundFonts, Custom Sounds, loop scenes and exports are retained.
+
+CUSTOM SOUNDS (MSE)
+START > Custom Sounds > CHOOSE PLAYER DLL: select the matching exported Windows
+x64 Maize player supplied with your library. Import or drop .mse instruments.
+Files are copied privately into AppData/Treezy Audio/G Boy Advance 2/Custom Sounds.
+Use LOAD, EDIT PLAYER and SAVE AS. No third-party player/bank is bundled.
+See RELEASE_0_28_0.md. Back up this cache when moving saved projects.
 
 LOCAL COMPOSITION
 Open Loop Generator, choose Offline composer, pick a genre, key, scale and

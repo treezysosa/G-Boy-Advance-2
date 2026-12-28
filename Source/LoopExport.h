@@ -3,6 +3,7 @@
 #include "LoopMidi.h"
 #include "dsp/SynthEngine.h"
 #include "dsp/SoundFont.h"
+#include "MaizePlayer.h"
 #include <mutex>
 #include <optional>
 #include <cstring>
@@ -20,7 +21,7 @@
 // Persistent files are intentional: DAW projects may reference dragged WAVs.
 class LoopExport final : private juce::Thread {
 public:
-    struct Job {gba::loops::EditableSequence source;gba::loops::Player::Recipe recipe;gba::Settings settings;juce::var soundFont;double tempo=120,rate=48000;std::unique_ptr<gba::SoundFont> playback;juce::File midiFile;};
+    struct Job {gba::loops::EditableSequence source;gba::loops::Player::Recipe recipe;gba::Settings settings;juce::var soundFont;double tempo=120,rate=48000;std::unique_ptr<gba::SoundFont> playback;std::unique_ptr<MaizePlayer> customPlayback;juce::File midiFile;};
     struct View {juce::File wav,midi;juce::String status;bool busy=false,ready=false;std::uint64_t signature=0;bool midiReady=false;float progress=0;};
     explicit LoopExport(juce::File root):Thread("GBA2 requested WAV export"),folder(root.getChildFile("Loop Exports")){summary.status="MIDI prepares independently. Click PREPARE WAV when audio is needed.";}
     ~LoopExport() override {signalThreadShouldExit();++generation;notify();stopThread(-1);}
@@ -77,10 +78,10 @@ private:
         ExistingLoopNotes notes;if(!editedLoopNotes(job.source,job.recipe,notes)||notes.notes.empty())return fail("No notes to export, or repeat exceeds the export note budget.");
         if(folder.createDirectory().failed())return fail("Could not create the Loop Exports folder.");
         const auto base="GBA2-"+juce::String(job.tempo,1)+"BPM-"+juce::Uuid().toString();const auto waveFile=folder.getChildFile(base+".wav");
-        std::unique_ptr<gba::SynthEngine> synth;gba::SoundFont* sf=job.playback.get();
+        std::unique_ptr<gba::SynthEngine> synth;gba::SoundFont* sf=job.playback.get();auto* custom=job.customPlayback.get();
         const double rate=std::clamp(job.rate,44100.0,96000.0),bpm=std::clamp(job.tempo,40.0,240.0);
         if(double(notes.endTick)*60/(gba::loops::ticksPerBeat*bpm)>180)return fail("WAV export is limited to 180 seconds; shorten the loop or raise BPM.");
-        if(job.soundFont.isObject()){
+        if(custom){custom->settings(job.settings);}else if(job.soundFont.isObject()){
             if(!sf){
                 const juce::File bank(job.soundFont["path"].toString());if(!bank.existsAsFile()||bank.isSymbolicLink()||bank.getSize()>juce::int64(gba::SoundFont::maxBytes))return fail("SoundFont cache is missing or exceeds its size limit.");
                 const auto key=bank.getFullPathName()+":"+juce::String(bank.getSize())+":"+juce::String(bank.getLastModificationTime().toMilliseconds());
@@ -107,8 +108,8 @@ private:
         while(cursor<total+latency){
             if(cancelled(id))return fail("Export cancelled.");
             const int count=int(std::min<juce::int64>(512,total+latency-cursor));int at=0;
-            const auto process=[&](int offset,int amount){if(sf)sf->render(audio.getWritePointer(0)+offset,audio.getWritePointer(1)+offset,amount);else synth->render(audio.getWritePointer(0)+offset,audio.getWritePointer(1)+offset,amount);};
-            while(event<events.size()&&events[event].frame<cursor+count){const auto e=events[event++];const int where=int(std::clamp<juce::int64>(e.frame-cursor,at,count));process(at,where-at);at=where;if(e.on){if(sf)sf->noteOn(1,e.key,float(e.velocity)/127);else synth->noteOn(1,e.key,float(e.velocity)/127);}else{if(sf)sf->noteOff(1,e.key);else synth->noteOff(1,e.key);}}
+            const auto process=[&](int offset,int amount){if(custom)custom->render(audio.getWritePointer(0)+offset,audio.getWritePointer(1)+offset,amount);else if(sf)sf->render(audio.getWritePointer(0)+offset,audio.getWritePointer(1)+offset,amount);else synth->render(audio.getWritePointer(0)+offset,audio.getWritePointer(1)+offset,amount);};
+            while(event<events.size()&&events[event].frame<cursor+count){const auto e=events[event++];const int where=int(std::clamp<juce::int64>(e.frame-cursor,at,count));process(at,where-at);at=where;if(e.on){if(custom)custom->midi(0x90,e.key,e.velocity);else if(sf)sf->noteOn(1,e.key,float(e.velocity)/127);else synth->noteOn(1,e.key,float(e.velocity)/127);}else{if(custom)custom->midi(0x80,e.key,0);else if(sf)sf->noteOff(1,e.key);else synth->noteOff(1,e.key);}}
             process(at,count-at);const int skip=int(std::clamp<juce::int64>(latency-cursor,0,count));const int amount=int(std::min<juce::int64>(count-skip,total-written));
             if(amount>0&&!writer->writeFromAudioSampleBuffer(audio,skip,amount))return fail("Could not finish the WAV data.");written+=amount;cursor+=count;progress.store(float(double(cursor)/double(total+latency)));
         }

@@ -3,6 +3,7 @@
 #include "PixelText.h"
 #include "ThemeArt.h"
 #include "LoopBrowser.h"
+#include "CustomSoundsPanel.h"
 
 namespace {
 const juce::Colour silver {0xffe6e5e5}, text {0xffeeeeff};
@@ -198,6 +199,7 @@ public:
     void paint(juce::Graphics& g) override {panel(*this,g,getLocalBounds().toFloat(),14);caption(g,"PRESET LIBRARY",{20,10,float(std::max(100,getWidth()-620)),30},22);}
     void resized() override {
         int w=getWidth(),h=getHeight();back.setBounds(w-160,12,140,30);source.setBounds(w-300,12,130,30);category.setBounds(w-550,12,240,30);soundFontSource.setBounds(source.getBounds());
+        if(customPanel&&customPanel->isVisible()){customPanel->setBounds(0,50,w,h-50);return;}
         if(soundFonts&&soundFonts->isVisible()){soundFonts->setBounds(0,50,w,h-50);return;}
         search.setBounds(20,56,w-(subcategory.isVisible()?660:470),30);subcategory.setBounds(w-630,56,180,30);favoritesOnly.setBounds(w-440,56,135,30);recentOnly.setBounds(w-300,56,135,30);rescan.setBounds(w-155,56,135,30);list.setBounds(20,99,w-40,h-221);
         preview.setBounds(20,h-110,110,29);stop.setBounds(138,h-110,90,29);favorite.setBounds(236,h-110,145,29);importSound.setBounds(389,h-110,125,29);exportSound.setBounds(522,h-110,135,29);restore.setBounds(w-215,h-110,195,29);
@@ -208,7 +210,8 @@ private:
     juce::TextEditor search,name,tags;juce::ComboBox category,subcategory,source;
     juce::ToggleButton favoritesOnly {"Favorites only"},recentOnly {"Recently used"};juce::ListBox list;
     juce::TextButton back {"BACK / START"},preview {"A  PREVIEW"},stop {"B  STOP"},favorite {"FAVORITE"},save {"SAVE AS"},rename {"RENAME"},remove {"DELETE"},restore {"RESTORE DREAM PAD"},rescan {"REFRESH"},importSound {"IMPORT"},exportSound {"EXPORT SOUND"};
-    static constexpr int soundFontCategory=10000;
+    static constexpr int soundFontCategory=10000,customCategory=10001;
+    std::unique_ptr<CustomSoundsPanel> customPanel;
     std::unique_ptr<SoundFontPanel> soundFonts;
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Label soundFontSource,status;std::vector<juce::String> visible;juce::String activeSeen,shownId,message;std::uint64_t revisionSeen=0;bool updating=false;
@@ -228,14 +231,15 @@ private:
     juce::String selectedId() const {int row=list.getSelectedRow();return row>=0&&row<int(visible.size())?visible[std::size_t(row)]:juce::String();}
     void result(juce::Result r,const juce::String& success,bool selectActive=false){message=r.failed()?r.getErrorMessage():(processor.presets.lastError.isEmpty()?success:processor.presets.lastError);refresh(selectActive);if(r.wasOk()&&(selectActive||success=="Library refreshed."))updateButtons(true);}
     void refresh(bool selectActive=false){
-        updating=true;auto keep=selectActive?processor.presetId():selectedId();auto selectedCategory=category.getSelectedId()>1?category.getText():juce::String();category.clear(juce::dontSendNotification);category.addItem("All categories",1);category.addItemList(processor.presets.categories(),2);category.addSeparator();category.addItem("SoundFonts",soundFontCategory);int index=processor.presets.categories().indexOf(selectedCategory);category.setSelectedId(selectedCategory=="SoundFonts"?soundFontCategory:index<0?1:index+2,juce::dontSendNotification);
-        const bool browseSoundFonts=category.getSelectedId()==soundFontCategory;
+        updating=true;auto keep=selectActive?processor.presetId():selectedId();auto selectedCategory=category.getSelectedId()>1?category.getText():juce::String();category.clear(juce::dontSendNotification);category.addItem("All categories",1);category.addItemList(processor.presets.categories(),2);category.addSeparator();category.addItem("SoundFonts",soundFontCategory);category.addItem("Custom Sounds",customCategory);int index=processor.presets.categories().indexOf(selectedCategory);category.setSelectedId(selectedCategory=="Custom Sounds"?customCategory:selectedCategory=="SoundFonts"?soundFontCategory:index<0?1:index+2,juce::dontSendNotification);
+        const bool browseSoundFonts=category.getSelectedId()==soundFontCategory,browseCustom=category.getSelectedId()==customCategory;
+        if(browseCustom&&!customPanel){customPanel=std::make_unique<CustomSoundsPanel>(processor,[this]{category.setSelectedId(1,juce::sendNotificationSync);},true);addChildComponent(*customPanel);}
         if(browseSoundFonts&&!soundFonts){
             soundFonts=std::make_unique<SoundFontPanel>(processor,[this]{category.setSelectedId(1,juce::sendNotificationSync);},true);addChildComponent(*soundFonts);
         }
-        for(auto* c:std::initializer_list<juce::Component*>{&search,&subcategory,&source,&favoritesOnly,&recentOnly,&list,&preview,&stop,&favorite,&save,&rename,&remove,&restore,&name,&tags,&rescan,&importSound,&exportSound,&status})c->setVisible(!browseSoundFonts);
-        soundFontSource.setVisible(browseSoundFonts);if(soundFonts)soundFonts->setVisible(browseSoundFonts);
-        if(browseSoundFonts){activeSeen=processor.presetId();revisionSeen=processor.presets.revision();updating=false;if(getWidth()>0)resized();return;}
+        for(auto* c:std::initializer_list<juce::Component*>{&search,&subcategory,&source,&favoritesOnly,&recentOnly,&list,&preview,&stop,&favorite,&save,&rename,&remove,&restore,&name,&tags,&rescan,&importSound,&exportSound,&status})c->setVisible(!browseSoundFonts&&!browseCustom);
+        soundFontSource.setVisible(browseSoundFonts||browseCustom);soundFontSource.setText(browseCustom?"MSE LIBRARY":"SF2 LIBRARY",juce::dontSendNotification);if(soundFonts)soundFonts->setVisible(browseSoundFonts);if(customPanel)customPanel->setVisible(browseCustom);
+        if(browseSoundFonts||browseCustom){activeSeen=processor.presetId();revisionSeen=processor.presets.revision();updating=false;if(getWidth()>0)resized();return;}
         auto folders=processor.presets.subcategories(category.getSelectedId()>1?category.getText():juce::String());auto selectedFolder=subcategory.getSelectedId()>1?subcategory.getText():juce::String();subcategory.clear(juce::dontSendNotification);subcategory.addItem("All subfolders",1);subcategory.addItemList(folders,2);int folderIndex=folders.indexOf(selectedFolder);subcategory.setSelectedId(folderIndex<0?1:folderIndex+2,juce::dontSendNotification);subcategory.setVisible(!folders.isEmpty());if(getWidth()>0)resized();
         PresetManager::Filter filter;filter.query=search.getText();filter.subcategory=subcategory.getSelectedId()>1?subcategory.getText():juce::String();filter.category=category.getSelectedId()>1?category.getText():juce::String();filter.source=source.getSelectedId()==2?PresetManager::Source::factory:source.getSelectedId()==3?PresetManager::Source::user:PresetManager::Source::all;filter.favorites=favoritesOnly.getToggleState();filter.recent=recentOnly.getToggleState();visible=processor.presets.filtered(filter);
         list.updateContent();list.deselectAllRows();int row=-1;for(std::size_t i=0;i<visible.size();++i)if(visible[i]==keep)row=int(i);if(row<0)for(std::size_t i=0;i<visible.size();++i)if(visible[i]==processor.presetId())row=int(i);if(row>=0)list.selectRow(row);
@@ -252,7 +256,7 @@ private:
     bool keyPressed(const juce::KeyPress& key,juce::Component* origin) override {
         if(key==juce::KeyPress::escapeKey){asyncClose(this,closePanel);return true;}
         if(key.getModifiers().isCtrlDown()&&(key.getKeyCode()=='F'||key.getKeyCode()=='f')){search.grabKeyboardFocus();search.selectAll();return true;}
-        if(key==juce::KeyPress::F5Key){if(category.getSelectedId()==soundFontCategory)processor.romHacks.refreshLibrary();else rescan.triggerClick();return true;}
+        if(key==juce::KeyPress::F5Key){if(category.getSelectedId()==customCategory)processor.customSounds.refresh();else if(category.getSelectedId()==soundFontCategory)processor.romHacks.refreshLibrary();else rescan.triggerClick();return true;}
         if(origin==&search&&(key==juce::KeyPress::downKey||key==juce::KeyPress::upKey)){if(!visible.empty()){list.selectRow(juce::jlimit(0,int(visible.size())-1,list.getSelectedRow()+(key==juce::KeyPress::downKey?1:-1)));list.grabKeyboardFocus();}return true;}
         if(origin==&list&&key==juce::KeyPress::spaceKey){activate(true);return true;}return false;
     }
@@ -559,12 +563,12 @@ GbaEditor::GbaEditor(GbaProcessor& p):AudioProcessorEditor(p),processor(p),keybo
     volume.setDoubleClickReturnValue(true,.72);glide.setDoubleClickReturnValue(true,0);
     pitch.setName("Pitch wheel");pitch.setSliderStyle(juce::Slider::LinearVertical);pitch.setTextBoxStyle(juce::Slider::NoTextBox,false,0,0);pitch.setRange(0,16383,1);pitch.setValue(8192,juce::dontSendNotification);pitch.setTooltip("Pitch bend. Release to return to center.");
     pitch.onValueChange=[this]{processor.uiPitch(int(pitch.getValue()));};pitch.onDragEnd=[this]{pitch.setValue(8192,juce::sendNotificationSync);};pitch.setDoubleClickReturnValue(true,8192);
-    previous.setTooltip("Previous preset");next.setTooltip("Next preset");previous.onClick=[this]{if(processor.romHacks.enabled())processor.romHacks.step(-1);else processor.presets.step(-1);};next.onClick=[this]{if(processor.romHacks.enabled())processor.romHacks.step(1);else processor.presets.step(1);};
+    previous.setTooltip("Previous preset");next.setTooltip("Next preset");previous.onClick=[this]{if(processor.customSounds.enabled()){auto v=processor.customSounds.view();for(int i=0;i<int(v.entries.size());++i)if(v.entries[std::size_t(i)].id==v.selected){const int n=int(v.entries.size());processor.customSounds.load(v.entries[std::size_t((i+(-1)+n)%n)].id);break;}}else if(processor.romHacks.enabled())processor.romHacks.step(-1);else processor.presets.step(-1);};next.onClick=[this]{if(processor.customSounds.enabled()){auto v=processor.customSounds.view();for(int i=0;i<int(v.entries.size());++i)if(v.entries[std::size_t(i)].id==v.selected){const int n=int(v.entries.size());processor.customSounds.load(v.entries[std::size_t((i+(1)+n)%n)].id);break;}}else if(processor.romHacks.enabled())processor.romHacks.step(1);else processor.presets.step(1);};
     previous.setTitle("Previous preset");next.setTitle("Next preset");
-    presetDisplay.setName("Preset display");presetDisplay.onClick=[this]{if(processor.romHacks.enabled())showSoundFonts();else showBrowser();};start.setTooltip("Open preset browser (F1)");select.setTooltip("Open advanced synthesis (F2)");start.onClick=[this]{showBrowser();};select.onClick=[this]{showAdvanced();};
+    presetDisplay.setName("Preset display");presetDisplay.onClick=[this]{if(processor.customSounds.enabled()){showCustomSounds();return;}if(processor.romHacks.enabled())showSoundFonts();else showBrowser();};start.setTooltip("Open preset browser (F1)");select.setTooltip("Open advanced synthesis (F2)");start.onClick=[this]{showBrowser();};select.onClick=[this]{showAdvanced();};
     aButton.setTooltip("Preview current patch with a short C4");bButton.setTooltip("Stop preview; DAW MIDI notes continue");aButton.onClick=[this]{processor.preview();};bButton.onClick=[this]{processor.stopPreview();};
     aButton.setTitle("Preview current preset");bButton.setTitle("Stop preset preview");
-    dpad.onDirection=[this](int direction){if(processor.romHacks.enabled()){processor.romHacks.step((direction==0||direction==2)?-1:1,direction>=2);return;}if(direction<2)processor.presets.step(direction==0?-1:1);else processor.presets.stepCategory(direction==2?-1:1);};
+    dpad.onDirection=[this](int direction){if(processor.customSounds.enabled()){if(direction<2){if(direction==0)previous.onClick();else next.onClick();}else processor.presets.stepCategory(direction==2?-1:1);return;}if(processor.romHacks.enabled()){processor.romHacks.step((direction==0||direction==2)?-1:1,direction>=2);return;}if(direction<2)processor.presets.step(direction==0?-1:1);else processor.presets.stepCategory(direction==2?-1:1);};
     keyboard.setName("Piano keyboard");keyboard.setOctaveForMiddleC(4);keyboard.setAvailableRange(24,108);keyboard.setLowestVisibleKey(48);keyboard.setKeyPressBaseOctave(4);keyboard.setScrollButtonsVisible(true);
     keyboard.setDescription("Playable piano. Click or drag keys, or focus here to use the computer keyboard. Side arrows scroll octaves.");
     keyboard.setBlackNoteLengthProportion(.63f);keyboard.setBlackNoteWidthProportion(.63f);
@@ -573,7 +577,7 @@ GbaEditor::GbaEditor(GbaProcessor& p):AudioProcessorEditor(p),processor(p),keybo
     setResizable(true,true);setResizeLimits(960,485,1920,970);getConstrainer()->setFixedAspectRatio(1280.0/646.0);
     int w=processor.editorWidth.load();setSize(w,int(std::round(double(w)*646/1280)));keyboard.setLowestVisibleKey(48);updateMacros();timerCallback();startTimerHz(25);
 }
-GbaEditor::~GbaEditor() {stopTimer();loopWindow.reset();processor.uiPitch(8192);processor.keyboard.allNotesOff(0);overlay.reset();setLookAndFeel(nullptr);}
+GbaEditor::~GbaEditor() {stopTimer();loopWindow.reset();processor.customSounds.closeEditor();processor.uiPitch(8192);processor.keyboard.allNotesOff(0);overlay.reset();setLookAndFeel(nullptr);}
 void GbaEditor::configureRenderer() {
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
     // The VST3 wrapper owns the native peer; it does not exist in our constructor.
@@ -715,6 +719,7 @@ void GbaEditor::updateMacros() {
     const gba::Param assignments[]{gba::Param::MacroA,gba::Param::MacroB,gba::Param::MacroC,gba::Param::MacroD};
     for(int i=0;i<4;++i) {
         int selected=int(processor.state.getRawParameterValue(gba::specs[gba::index(assignments[i])].id.data())->load());selected=juce::jlimit(0,7,selected);
+        macros[std::size_t(i)].setEnabled(!overlay&&(!processor.customSounds.enabled()||(selected!=4&&selected!=5)));
         if(mapping[std::size_t(i)]==selected)continue;
         macroAttachments[std::size_t(i)].reset();mapping[std::size_t(i)]=selected;
         const auto& spec=gba::specs[gba::index(gba::macroTargets[std::size_t(selected)])];
@@ -736,6 +741,7 @@ void GbaEditor::applySkin() {
 void GbaEditor::timerCallback() {
     if(look.skin()!=gba_ui::validSkin(processor.editorSkin.load()))applySkin();
     if(auto* advanced=dynamic_cast<AdvancedPanel*>(overlay.get()))advanced->syncSkin();
+    glide.setEnabled(!processor.customSounds.enabled());glide.setTooltip(processor.customSounds.enabled()?"Use the native player controls for instrument glide.":"Glide / portamento time. Voice mode is under SELECT.");
     const auto sf=processor.romHacks.display();
     if(sf.enabled){presetDisplay.setButtonText(sf.instrument.isEmpty()?"SF2: LOAD BANK":sf.instrument.fromFirstOccurrenceOf("  ",false,false).toUpperCase());presetDisplay.setTooltip(sf.fileName+" / Click for ROM Hacks");}
     else {presetDisplay.setButtonText(processor.presetName().toUpperCase());presetDisplay.setTooltip(processor.presetCategory()+" / "+processor.presetName()+" / Click to browse");}updateMacros();
@@ -751,6 +757,7 @@ void GbaEditor::showBrowser() {
     overlay=std::make_unique<BrowserPanel>(processor,[this]{closeOverlay();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
 }
 void GbaEditor::showAdvanced() {
+    if(processor.customSounds.enabled()){processor.customSounds.showEditor();return;}
     if(dynamic_cast<AdvancedPanel*>(overlay.get())){closeOverlay();return;}
     overlay=std::make_unique<AdvancedPanel>(processor,[this]{closeOverlay();},[this]{applySkin();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
 }
@@ -758,19 +765,26 @@ void GbaEditor::showSoundFonts(){
     if(dynamic_cast<SoundFontPanel*>(overlay.get())){closeOverlay();return;}
     overlay=std::make_unique<SoundFontPanel>(processor,[this]{closeOverlay();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
 }
+void GbaEditor::showCustomSounds(){
+    if(dynamic_cast<CustomSoundsPanel*>(overlay.get()))return;
+    overlay=std::make_unique<CustomSoundsPanel>(processor,[this]{closeOverlay();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
+}
 void GbaEditor::showLoopGenerator(){
     if(!loopWindow)loopWindow=std::make_unique<LoopBrowserWindow>(processor,look);
     loopWindow->setVisible(true);loopWindow->toFront(true);
 }
 void GbaEditor::closeOverlay() {overlay.reset();setMainControlsEnabled(true);grabKeyboardFocus();}
 bool GbaEditor::isInterestedInFileDrag(const juce::StringArray& files) {
-    return files.size()==1&&juce::File::isAbsolutePath(files[0])&&juce::File(files[0]).hasFileExtension("sf2;mid;midi");
+    if(files.isEmpty()||files.size()>32)return false;
+    if(files.size()==1&&juce::File::isAbsolutePath(files[0])&&juce::File(files[0]).hasFileExtension("sf2;mid;midi"))return true;
+    for(const auto& path:files)if(!juce::File::isAbsolutePath(path)||!juce::File(path).hasFileExtension("mse;dll"))return false;return true;
 }
-void GbaEditor::fileDragEnter(const juce::StringArray& files,int,int) {soundFontDrag=isInterestedInFileDrag(files);midiFileDrag=soundFontDrag&&juce::File(files[0]).hasFileExtension("mid;midi");repaint();}
-void GbaEditor::fileDragExit(const juce::StringArray&) {soundFontDrag=false;midiFileDrag=false;repaint();}
+void GbaEditor::fileDragEnter(const juce::StringArray& files,int,int) {soundFontDrag=isInterestedInFileDrag(files);midiFileDrag=soundFontDrag&&juce::File(files[0]).hasFileExtension("mid;midi");customFileDrag=soundFontDrag&&juce::File(files[0]).hasFileExtension("mse;dll");repaint();}
+void GbaEditor::fileDragExit(const juce::StringArray&) {soundFontDrag=false;midiFileDrag=false;customFileDrag=false;repaint();}
 void GbaEditor::filesDropped(const juce::StringArray& files,int,int) {
-    soundFontDrag=false;midiFileDrag=false;repaint();
+    soundFontDrag=false;midiFileDrag=false;customFileDrag=false;repaint();
     if(!isInterestedInFileDrag(files))return;
+    if(juce::File(files[0]).hasFileExtension("mse;dll")){showCustomSounds();if(auto* custom=dynamic_cast<CustomSoundsPanel*>(overlay.get()))custom->filesDropped(files,0,0);return;}
     if(juce::File(files[0]).hasFileExtension("mid;midi")){
         showLoopGenerator();
         if(auto* window=dynamic_cast<LoopBrowserWindow*>(loopWindow.get()))window->importMidi(juce::File(files[0]));
@@ -786,7 +800,7 @@ void GbaEditor::paintOverChildren(juce::Graphics& g) {
     auto bounds=getLocalBounds().toFloat().reduced(10);
     g.setColour(juce::Colours::black.withAlpha(.68f));g.fillRoundedRectangle(bounds,18);
     g.setColour(uiColour(*this,0xffb792ff));g.drawRoundedRectangle(bounds.reduced(2),16,3);
-    caption(g,midiFileDrag?"DROP MIDI INTO LOOP GENERATOR":"DROP SF2 TO LOAD ROM HACKS",bounds.withSizeKeepingCentre(bounds.getWidth()-30,50),float(getWidth())/42);
+    caption(g,customFileDrag?"DROP INTO CUSTOM SOUNDS":midiFileDrag?"DROP MIDI INTO LOOP GENERATOR":"DROP SF2 TO LOAD ROM HACKS",bounds.withSizeKeepingCentre(bounds.getWidth()-30,50),float(getWidth())/42);
 }
 bool GbaEditor::keyPressed(const juce::KeyPress& key) {
     if(key==juce::KeyPress::escapeKey&&overlay){closeOverlay();return true;}

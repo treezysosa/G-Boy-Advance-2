@@ -13,6 +13,7 @@ public:
     explicit SoundFontManager(juce::File dataRoot);
     ~SoundFontManager() override;
     void loadFile(const juce::File&);
+    std::function<void()> onActivate;
     void armStartupRecall();
     void startLibrary();
     void refreshLibrary();

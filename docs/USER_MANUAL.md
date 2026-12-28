@@ -1,3 +1,7 @@
+## Custom Sounds — Maize instruments (Windows x64)
+
+Open **START → Custom Sounds**. Configure the exported player DLL supplied with your library, then import or drop `.mse` instruments. Imported files are copied into `%APPDATA%\Treezy Audio\G Boy Advance 2\Custom Sounds`. Use LOAD, EDIT PLAYER and SAVE AS to play and keep custom variants. Project/scene recall needs this cache; back it up with your projects. The Loop Generator instrument menu and WAV export support the selected custom sound. [Full setup and limitations](RELEASE_0_28_0.md).
+
 > 0.27.2: Woodwinds and its 20 factory presets are removed. Older projects restore their saved settings under Saved Project. All other factory sounds, user presets and SoundFonts remain available. [Release notes](RELEASE_0_27_2.md).
 
 > 0.27.1: Offline composer adds four Flint feels in the existing Detroit / Flint Bounce genre. Select a factory sound or loaded SoundFont to play them. [Current guide](RELEASE_0_27_1.md).

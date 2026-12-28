@@ -37,7 +37,7 @@ void SoundFontManager::enqueue(const juce::File& file,int index,bool importing){
 void SoundFontManager::loadFile(const juce::File& file){enqueue(file,0,true);}
 void SoundFontManager::select(int index){
     std::lock_guard lock(mutex);if(!current||summary.loading||index<0||index>=summary.instruments.size())return;
-    current->selected.store(index);activeIndex=summary.selected=index;switchedOn=true;++changes;rememberBank();
+    current->selected.store(index);activeIndex=summary.selected=index;switchedOn=true;if(onActivate)onActivate();++changes;rememberBank();
 }
 void SoundFontManager::step(int delta,bool bank){
     const auto info=view();if(info.loading||info.instruments.isEmpty())return;
@@ -49,7 +49,7 @@ void SoundFontManager::useSoundFont(bool enable){
     std::lock_guard lock(mutex);
     const bool changed=enable||switchedOn.load()||summary.loading;
     if(!enable){++generation;request.reset();summary.loading=false;switchedOn=false;summary.status="Synthesis selected. Choose an instrument or USE SOUNDFONT to return.";}
-    else if(current){switchedOn=true;summary.status="SoundFont ready. Play MIDI or the piano keyboard.";rememberBank();}
+    else if(current){switchedOn=true;if(onActivate)onActivate();summary.status="SoundFont ready. Play MIDI or the piano keyboard.";rememberBank();}
     else {summary.status="Load an .sf2 SoundFont first.";return;}
     if(changed)++changes;
 }
@@ -120,7 +120,7 @@ void SoundFontManager::loadBank(const Request& item){
             if(!job->import&&summary.fileName.isNotEmpty())ready.fileName=summary.fileName;
             auto previous=std::move(current);current=std::move(bank);published.store(current.get());
             if(previous)retired.push_back(std::move(previous));
-            summary=std::move(ready);activeIndex=job->selected;activeFile=stored;switchedOn=true;++changes;reclaim();
+            summary=std::move(ready);activeIndex=job->selected;activeFile=stored;switchedOn=true;if(onActivate)onActivate();++changes;reclaim();
             if(job->import)library.source=job->file.getFullPathName();
             if(job->remember)rememberBank();
         }

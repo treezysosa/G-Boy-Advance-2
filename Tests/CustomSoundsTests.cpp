@@ -1,0 +1,75 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+#include "CustomSoundsPanel.h"
+#include "SoundFontFixture.h"
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+void pumpCustom(int ms=20){juce::MessageManager::getInstance()->runDispatchLoopUntil(ms);}
+bool waitCustom(const std::function<bool()>& ready){const auto end=juce::Time::getMillisecondCounterHiRes()+20000;while(juce::Time::getMillisecondCounterHiRes()<end){pumpCustom();if(ready())return true;}return false;}
+juce::Component* customNamed(juce::Component& root,const juce::String& name){if(root.getName()==name)return &root;for(auto* child:root.getChildren())if(auto* found=customNamed(*child,name))return found;return nullptr;}
+juce::TextButton* customButton(juce::Component& root,const juce::String& name){if(auto* b=dynamic_cast<juce::TextButton*>(&root);b&&b->getButtonText()==name)return b;for(auto* child:root.getChildren())if(auto* found=customButton(*child,name))return found;return nullptr;}
+float customNote(GbaProcessor& p,int key=48){juce::AudioBuffer<float> audio(2,257);juce::MidiBuffer midi;midi.addEvent(juce::MidiMessage::noteOn(1,key,.85f),0);float peak=0;for(int block=0;block<100;++block){p.processBlock(audio,midi);for(int c=0;c<2;++c)for(int n=0;n<257;++n)if(!std::isfinite(audio.getSample(c,n)))throw std::runtime_error("Custom player produced nonfinite audio");peak=std::max(peak,audio.getMagnitude(0,257));midi.clear();}midi.addEvent(juce::MidiMessage::noteOff(1,key),0);p.processBlock(audio,midi);return peak;}
+void customSet(GbaProcessor& p,const char* id,float value){auto* param=p.state.getParameter(id);if(!param)throw std::runtime_error("Custom output parameter missing");param->setValueNotifyingHost(param->convertTo0to1(value));}
+}
+int runCustomSoundsTests(){
+    int checks=0;auto check=[&](bool okay,const char* message){++checks;if(!okay)throw std::runtime_error(message);};
+    const auto root=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("gba2-custom-test-"+juce::Uuid().toString());
+    struct Cleanup{juce::File root;~Cleanup(){root.deleteRecursively();}} cleanup{root};
+    auto p=std::make_unique<GbaProcessor>(root);p->setRateAndBufferSizeDetails(48000,257);p->prepareToPlay(48000,257);
+    check(waitCustom([&]{return !p->customSounds.view().loading;}),"Initial custom library scan did not complete");
+    check(!p->customSounds.enabled()&&!p->customSounds.folder().exists(),"Scanning created/loaded a custom library before user opt-in");
+    check(p->presets.all().size()==634&&p->getNumPrograms()==754,"Custom library moved factory host slots");
+    check(CustomSounds::validReference({})&&!CustomSounds::validReference(juce::var("not a reference")),"Custom reference validation is permissive");
+    check(MaizePlayer::validatePlayerFile(root.getChildFile("missing.dll")).failed(),"Missing player DLL accepted");
+    check(p->customSounds.saveAs("No player",p->rawSnapshot()).failed(),"Custom Save As accepted no active instrument");
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());auto* gba=dynamic_cast<GbaEditor*>(editor.get());check(gba!=nullptr,"Custom feature has no real editor");
+        auto* start=customButton(*editor,"START");check(start!=nullptr,"Preset browser START missing");start->onClick();
+        auto* category=dynamic_cast<juce::ComboBox*>(customNamed(*editor,"Preset category"));check(category!=nullptr,"Preset category menu missing");
+        int customId=0;for(int i=0;i<category->getNumItems();++i)if(category->getItemText(i)=="Custom Sounds")customId=category->getItemId(i);check(customId!=0,"Custom Sounds missing from preset folders");category->setSelectedId(customId,juce::sendNotificationSync);
+        check(customNamed(*editor,"Custom Sounds browser")!=nullptr,"Custom Sounds category failed to open real controls");
+        auto* panel=dynamic_cast<CustomSoundsPanel*>(customNamed(*editor,"Custom Sounds browser"));check(panel!=nullptr,"Custom browser import target missing");
+        check(gba->isInterestedInFileDrag({root.getChildFile("bank.mse").getFullPathName()})&&panel->isInterestedInFileDrag({root.getChildFile("player.dll").getFullPathName(),root.getChildFile("bank.mse").getFullPathName()}),"MSE and matching player drag target rejected");
+        check(!gba->isInterestedInFileDrag({root.getChildFile("bank.ch1").getFullPathName()})&&!panel->isInterestedInFileDrag({"../bank.mse"}),"Removed CH1 or relative path accepted");
+        const auto picture=juce::File::getCurrentWorkingDirectory().getChildFile("ui-snapshots/Custom-Sounds-empty.png");picture.getParentDirectory().createDirectory();juce::FileOutputStream output(picture);output.setPosition(0);output.truncate();juce::PNGImageFormat png;check(png.writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),output),"Custom browser screenshot failed");
+    }
+    const auto playerPath=juce::SystemStats::getEnvironmentVariable("GBA_MAIZE_TEST_PLAYER",{}),bankPath=juce::SystemStats::getEnvironmentVariable("GBA_MAIZE_TEST_BANK",{});
+    if(playerPath.isEmpty()||bankPath.isEmpty()){std::cout<<"PASS Custom Sounds empty library, real browser, safe metadata and drop acceptance (external fixture not supplied)\n";return checks;}
+#if JUCE_WINDOWS
+    const juce::File player(playerPath),bank(bankPath);check(player.existsAsFile()&&bank.existsAsFile(),"Private player fixture missing");
+    p->customSounds.configurePlayer(player);p->customSounds.importBank(bank);
+    check(waitCustom([&]{const auto v=p->customSounds.view();return v.enabled&&!v.loading&&!v.entries.empty();}),"Private MSE import/player initialization did not finish");
+    const auto original=p->customSounds.view().selected;check(p->presetCategory()=="Custom Sounds"&&!p->romHacks.enabled(),"Custom activation did not switch the source");
+    const float peak=customNote(*p);check(peak>.0001f&&peak<=.951f,"Imported MSE produced no audible safe output");
+    customSet(*p,"volume",0);p->reset();{juce::AudioBuffer<float> warm(2,257);juce::MidiBuffer none;for(int i=0;i<32;++i)p->processBlock(warm,none);}check(customNote(*p)<.00001f,"Custom master volume is inactive");customSet(*p,"volume",.61f);customSet(*p,"filter.cutoff",4321);customSet(*p,"filter.resonance",.3f);customSet(*p,"amp.attack",.02f);customSet(*p,"fx.reverb",.22f);
+    check(p->customSounds.saveAs("Private custom variation",p->rawSnapshot()).wasOk(),"Custom Save As failed");const auto variation=p->customSounds.view().selected;check(variation!=original&&p->customSounds.view().entries.size()==2,"Custom Save As overwrote imported instrument");
+    check(p->customSounds.rename(variation,"Private renamed sound").wasOk()&&p->customSounds.displayName()=="Private renamed sound","Custom rename not reflected in display");
+    check(p->presets.saveAs("Wrong synthesis format").failed(),"Synthesis Save As silently stripped the custom instrument");
+    auto descriptor=p->customSounds.saveState(p->rawSnapshot());check(CustomSounds::validReference(descriptor)&&descriptor["playerState"].toString().isNotEmpty(),"Opaque player state was not captured");
+    auto bad=juce::JSON::parse(juce::JSON::toString(descriptor));bad.getDynamicObject()->setProperty("asset","../escape");check(!CustomSounds::validReference(bad),"Custom asset traversal accepted");
+    bad=juce::JSON::parse(juce::JSON::toString(descriptor));bad["parameters"].getDynamicObject()->setProperty("volume",1e99);check(!CustomSounds::validReference(bad),"Out-of-range custom output value accepted");
+    juce::MemoryBlock state;p->getStateInformation(state);const auto settings=p->rawSnapshot();
+    auto restored=std::make_unique<GbaProcessor>(root);restored->setRateAndBufferSizeDetails(48000,257);restored->prepareToPlay(48000,257);restored->setStateInformation(state.getData(),int(state.getSize()));
+    check(waitCustom([&]{return restored->customSounds.enabled()&&!restored->customSounds.view().loading;}),"Project custom state failed to restore without an editor");restored->setCurrentProgram(restored->getCurrentProgram());restored->servicePendingProgram();
+    check(restored->customSounds.enabled()&&restored->presetName()=="Private renamed sound","DAW program echo replaced restored custom sound");
+    for(std::size_t i=0;i<gba::parameterCount;++i)check(std::abs(restored->rawSnapshot().values[i]-settings.values[i])<std::max(.00001f,(gba::specs[i].max-gba::specs[i].min)*.000001f),"Project custom output parameters changed");
+    check(customNote(*restored)>.0001f,"Restored project is silent");
+    check(restored->customSounds.saveAs("Duplicate instance copy",restored->rawSnapshot()).wasOk(),"Second instance could not save custom preset");
+    p->loopPlayer.select(0,0,4);p->loopPlayer.setTempo(150);p->loopPlayer.setFollowTempo(false);check(p->saveLoopScene("Private custom scene","").wasOk(),"Custom loop scene could not save");const auto scene=p->currentLoopSceneId();
+    check(p->renderLoopWave(28001).wasOk(),"Custom loop WAV did not start");check(waitCustom([&]{return !p->loopExport.view().busy;}),"Custom loop WAV render stalled");const auto wave=p->loopExport.view();check(wave.ready&&wave.wav.existsAsFile(),"Custom loop WAV export failed");
+    juce::AudioFormatManager formats;formats.registerBasicFormats();std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(wave.wav));check(reader&&reader->lengthInSamples>1000,"Custom WAV is not readable");juce::AudioBuffer<float> exported(2,int(reader->lengthInSamples));check(reader->read(&exported,0,exported.getNumSamples(),0,true,true)&&exported.getMagnitude(0,exported.getNumSamples())>.0001f,"Custom exported loop has no audio");
+    p->presets.restoreDefault();check(!p->customSounds.enabled(),"Native preset did not exit custom mode");check(p->loadLoopScene(scene).wasOk()&&p->customSounds.enabled(),"Loop scene did not restore custom instrument");
+    check(p->customSounds.remove(variation).wasOk(),"Custom delete failed");p->customSounds.refresh();check(waitCustom([&]{return !p->customSounds.view().loading;}),"Custom refresh failed");
+    check(p->customSounds.canRestore(descriptor).wasOk(),"Deleting a preset broke saved project assets");
+    for(double rate:{44100.,48000.,96000.}){p->prepareToPlay(rate,257);p->reset();check(customNote(*p)>.0001f,"Custom player sample-rate change failed");}
+    p->customSounds.showEditor();pumpCustom(100);p->customSounds.closeEditor();
+    const auto sf=root.getChildFile("switch.sf2");auto fixture=sf2fixture::bank();check(sf.replaceWithData(fixture.data(),fixture.size()),"Source-switch SF2 fixture failed");p->romHacks.loadFile(sf);check(p->romHacks.waitUntilIdle(10000),"SoundFont switch stalled");check(p->romHacks.enabled()&&!p->customSounds.enabled(),"SoundFont activation did not release custom mode");
+    p->customSounds.load(original);check(waitCustom([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Returning to custom bank failed");check(!p->romHacks.enabled(),"Returning to custom bank left SoundFont enabled");
+    std::cout<<"PASS private native MSE: audible/finite peak="<<peak<<", output volume, custom Save As/rename/delete, project and scene recall, WAV export, three sample rates, native editor and source switching\n";
+#else
+    check(false,"Private Maize playback requires Windows x64");
+#endif
+    return checks;
+}

@@ -73,7 +73,7 @@ private:
     std::array<int,4> mapping {{-1,-1,-1,-1}};
     std::unique_ptr<juce::Component> overlay;
     bool signalLed=false;
-    bool soundFontDrag=false,midiFileDrag=false;
+    bool soundFontDrag=false,midiFileDrag=false,customFileDrag=false;
     juce::Image housingCache;
     float housingScale=0;
     int housingSkin=-1;
@@ -83,6 +83,7 @@ private:
     void showBrowser();
     void showAdvanced();
     void showSoundFonts();
+    void showCustomSounds();
     void showLoopGenerator();
     void closeOverlay();
     void setMainControlsEnabled(bool);

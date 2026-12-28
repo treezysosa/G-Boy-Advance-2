@@ -1,4 +1,5 @@
 #include "LoopScenes.h"
+#include "CustomSounds.h"
 
 namespace {
 bool integer(const juce::var& v){return v.isInt()||v.isInt64();}
@@ -21,7 +22,7 @@ bool bankReference(const juce::var& v){return v.isVoid()||(v.isObject()&&v["form
 }
 bool LoopScenes::validId(const juce::String& id){return id.length()==32&&juce::Uuid(id).toString()==id;}
 juce::var LoopScenes::encode(const LoopScene& s){
-    auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("format","gba2.loop-scene");o->setProperty("version",1);o->setProperty("id",s.id);o->setProperty("name",s.name);o->setProperty("tags",s.tags);o->setProperty("instrument",s.instrument);o->setProperty("favorite",s.favorite);o->setProperty("presetId",s.presetId);o->setProperty("presetName",s.presetName);o->setProperty("presetCategory",s.presetCategory);o->setProperty("tempo",s.tempo);o->setProperty("followTempo",s.followTempo);o->setProperty("root",s.recipe.root);o->setProperty("bars",s.recipe.bars);o->setProperty("performance",int(s.performance));o->setProperty("midi",midiJson(s.source));o->setProperty("soundFont",s.soundFont);o->setProperty("composer",composerStateJson(s.composer));
+    auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("format","gba2.loop-scene");o->setProperty("version",1);o->setProperty("id",s.id);o->setProperty("name",s.name);o->setProperty("tags",s.tags);o->setProperty("instrument",s.instrument);o->setProperty("favorite",s.favorite);o->setProperty("presetId",s.presetId);o->setProperty("presetName",s.presetName);o->setProperty("presetCategory",s.presetCategory);o->setProperty("tempo",s.tempo);o->setProperty("followTempo",s.followTempo);o->setProperty("root",s.recipe.root);o->setProperty("bars",s.recipe.bars);o->setProperty("performance",int(s.performance));o->setProperty("midi",midiJson(s.source));o->setProperty("soundFont",s.soundFont);o->setProperty("customSound",s.customSound);o->setProperty("composer",composerStateJson(s.composer));
     auto* params=new juce::DynamicObject();for(std::size_t i=0;i<gba::parameterCount;++i)params->setProperty(juce::Identifier(gba::specs[i].id.data()),double(s.settings.values[i]));o->setProperty("parameters",juce::var(params));return result;
 }
 juce::Result LoopScenes::decode(const juce::var& v,LoopScene& result){
@@ -34,7 +35,7 @@ juce::Result LoopScenes::decode(const juce::var& v,LoopScene& result){
     if(s.recipe.root<0||s.recipe.root>11||(s.recipe.bars!=4&&s.recipe.bars!=8&&s.recipe.bars!=16)||!PerformanceProfile::valid(s.performance)||!std::isfinite(s.tempo)||s.tempo<40||s.tempo>240)return bad("Scene playback settings are outside supported limits.");
     const auto* params=v["parameters"].getDynamicObject();if(!params||params->getProperties().size()!=int(gba::parameterCount))return bad("Scene parameter list is incomplete.");
     for(std::size_t i=0;i<gba::parameterCount;++i){const auto& spec=gba::specs[i];const auto value=params->getProperty(juce::Identifier(spec.id.data()));if((!value.isDouble()&&!integer(value))||!std::isfinite(double(value)))return bad("A scene parameter is invalid.");const float parsed=float(value);if(!std::isfinite(parsed)||parsed<spec.min||parsed>spec.max)return bad("A scene parameter is invalid.");s.settings.set(gba::Param(i),parsed);}
-    if(!readMidi(v["midi"],s.source)||!bankReference(v["soundFont"])||!readComposerState(v["composer"],s.composer))return bad("Invalid scene MIDI or SoundFont reference.");s.soundFont=v["soundFont"];result=std::move(s);return juce::Result::ok();
+    if(!readMidi(v["midi"],s.source)||!bankReference(v["soundFont"])||!readComposerState(v["composer"],s.composer))return bad("Invalid scene MIDI or SoundFont reference.");s.soundFont=v["soundFont"];if(!CustomSounds::validReference(v["customSound"]))return bad("Invalid scene custom sound reference.");s.customSound=v["customSound"];result=std::move(s);return juce::Result::ok();
 }
 bool LoopScenes::nameExists(juce::String name,juce::String except) const {for(const auto& e:entries)if(e.id!=except&&e.name.equalsIgnoreCase(name))return true;return false;}
 void LoopScenes::remember(const LoopScene& s){std::erase_if(entries,[&](const auto& e){return e.id==s.id;});entries.push_back({s.id,s.name,s.tags,s.instrument,s.favorite});std::sort(entries.begin(),entries.end(),[](const auto& a,const auto& b){const int order=a.name.compareIgnoreCase(b.name);return order==0?a.id<b.id:order<0;});}

@@ -8,7 +8,7 @@ struct LoopScene {
     juce::String id,name,tags,instrument,presetId,presetName,presetCategory;
     bool favorite=false,followTempo=true;double tempo=120;
     gba::loops::EditableSequence source;gba::loops::Player::Recipe recipe;
-    gba::Settings settings;std::uint32_t performance=0;juce::var soundFont;ComposerState composer;
+    gba::Settings settings;std::uint32_t performance=0;juce::var soundFont,customSound;ComposerState composer;
 };
 
 // Application-data files contain existing note events, settings and optional

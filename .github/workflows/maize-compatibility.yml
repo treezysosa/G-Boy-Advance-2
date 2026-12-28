@@ -1,0 +1,48 @@
+name: Private Maize player compatibility
+on:
+  push:
+    branches: ['support/maize-compatibility']
+    paths: ['Tools/MaizeProbe/**', 'scripts/test-maize-private.ps1', '.github/workflows/maize-compatibility.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  supplied-player:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build isolated x64 standard-interface probe
+        run: |
+          cmake -S Tools/MaizeProbe -B build/maize-probe -G "Visual Studio 17 2022" -A x64
+          cmake --build build/maize-probe --config Release --parallel 2
+      - name: Create ephemeral runner key for private inputs
+        shell: pwsh
+        run: |
+          Add-Type -Path Tools/MaizeProbe/PrivateTransfer.cs
+          $private=Join-Path $env:RUNNER_TEMP ('gba-maize-key-'+$env:GITHUB_RUN_ID+'.bin')
+          New-Item -ItemType Directory -Force build/maize-transfer | Out-Null
+          [MaizePrivateTransfer]::Create($private,(Join-Path $PWD 'build/maize-transfer/public-key.json'),($env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT))
+          ('MAIZE_PRIVATE_KEY_PATH='+$private) | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maize-private-input-public-key-${{ github.run_attempt }}
+          path: build/maize-transfer/public-key.json
+          retention-days: 1
+      - name: Test supplied player and bank without changing activation behavior
+        shell: pwsh
+        run: ./scripts/test-maize-private.ps1 -PrivateKeyPath $env:MAIZE_PRIVATE_KEY_PATH
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Maize-compatibility-result-${{ github.run_attempt }}
+          path: |
+            build/maize-report/report.json
+            build/maize-report/sealed-ui.json
+            build/maize-probe/Release/MaizeCompatibilityProbe.exe
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Remove temporary private key
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Force -ErrorAction SilentlyContinue $env:MAIZE_PRIVATE_KEY_PATH

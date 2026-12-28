@@ -1,0 +1,26 @@
+# 0.28.0 — Custom Sounds (Windows x64)
+
+Adds a **Custom Sounds** folder to START's preset browser for instruments played by a user-supplied, compatible exported Maize x64 player. The original DLL filename and its adjacent `.instruments` directory are preserved. This is standard player hosting; it does not decode, convert or alter the protection of MSE files.
+
+## Use
+
+1. Open **START → Custom Sounds → CHOOSE PLAYER DLL** and choose the matching exported Windows x64 player (for example, the player supplied with your library). The Maize authoring installer is not a playback DLL.
+2. Click **IMPORT MSE**, or drop `.mse` files onto the main window or this browser. A player DLL and up to 31 banks can be dropped together; choose only one DLL at a time. Imports copy the original files into application data.
+3. Select a custom instrument and click **LOAD** or **A PREVIEW**. MIDI, the keyboard and the Loop Generator use the selected sound. **EDIT PLAYER**, or SELECT while a custom sound is active, opens its native instrument controls.
+4. **SAVE AS** stores the current player state and output parameters as a custom preset. **RENAME** and **DELETE** manage this library. Deleting a preset retains cached assets used by saved projects.
+
+Master volume, pitch MIDI, cutoff, resonance, output onset fade (macro C's Attack), reverb and the other existing output effects work after the player. The onset fade applies to the combined output when the first held note starts; it is not a replacement for a sampled instrument's per-note envelope. FM/vowel macro assignments and the synth glide knob are unavailable in this mode; use the player's own controls. Voice limits send note-offs to older held keys; the vendor engine controls release tails and its own sample processing.
+
+The Loop Generator instrument menu includes custom presets. PREPARE WAV uses a separate player instance; drag FL PLAYLIST after rendering. Project states and saved loop scenes retain the custom preset/asset reference and opaque player settings. Keep the managed Custom Sounds directory when moving or backing up projects.
+
+## Files and scope
+
+`%APPDATA%\Treezy Audio\G Boy Advance 2\Custom Sounds\` contains `Players`, `Assets`, `Presets` and `library.json`. Custom `.gba2custom` files contain parameters and references, not audio; MSE banks remain separate files. Imports accept banks up to 1 GiB and player chunks up to 1 MiB. Installation, upgrade and uninstall must retain these user files.
+
+The normal installer/source archive contains no third-party Maize engine or instrument library. Configure your own compatible player once. Different MSE libraries can require their matching player. This Windows-DLL path is not available in a Mac build. No CH1/CHL reader was added.
+
+634 factory presets in 19 categories, all 50 skins and the 754 host-program slots remain unchanged. Woodwinds and Percussion stay removed. No parameter IDs changed. The built-in synthesis DSP was not modified. External library CPU/memory use depends on its player and instruments; this feature does not claim a percentage speed-up.
+
+## Validation
+
+The supplied exported Maize 2.5.6 player and test bank passed an isolated native Windows x64 playback/state probe (peak 0.487019 before and after restore, 1,205-byte player state). Full plugin integration, external-bank tests and release packaging checks are in progress; this source snapshot is not a claim of a completed FL Studio test. Direct FL Studio 20.8.3 testing remains a user-side acceptance check. Prepared releases are unsigned; the owner deferred final JUCE/distribution licensing.

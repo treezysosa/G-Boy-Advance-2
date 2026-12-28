@@ -1,0 +1,54 @@
+#pragma once
+#include "MaizePlayer.h"
+#include <deque>
+#include <mutex>
+#include <optional>
+class CustomSounds final : private juce::Thread,private juce::AsyncUpdater,private juce::Timer {
+public:
+    struct Entry {juce::String id,name,tags,asset,state;gba::Settings settings;};
+    struct View {std::vector<Entry> entries;juce::String selected,name,status,player;bool loading=false,enabled=false;};
+    explicit CustomSounds(juce::File root);
+    ~CustomSounds() override;
+    void shutdown();
+    juce::String displayName() const;
+    std::function<void(const Entry&)> onActivate;
+    void configurePlayer(const juce::File&);
+    void importBank(const juce::File&);
+    void refresh();
+    void load(const juce::String&);
+    void use(bool enabled) noexcept;
+    bool enabled() const noexcept{return switched.load();}
+    View view() const;
+    std::uint64_t revision() const noexcept{return changes.load();}
+    void prepare(double,int);
+    MaizePlayer* beginBlock(const gba::Settings&) noexcept;
+    void endBlock() noexcept;
+    juce::var saveState() const;
+    juce::var saveState(const gba::Settings&) const;
+    juce::Result restore(const juce::var&);
+    juce::Result canRestore(const juce::var&) const;
+    juce::Result saveAs(juce::String,const gba::Settings&);
+    juce::Result rename(juce::String,juce::String);
+    juce::Result remove(juce::String);
+    std::unique_ptr<MaizePlayer> playbackCopy(double,int,const gba::Settings&,juce::String& error) const;
+    void showEditor();void closeEditor();
+    juce::File folder() const{return base;}
+    static gba::Settings neutralSettings();
+    static bool validReference(const juce::var&);
+private:
+    struct Task{int type=0;juce::File file;std::uint64_t token=0;};
+    juce::File base,presetsFolder,assetsFolder,playersFolder,preferences;
+    mutable std::mutex guard;std::deque<Task> tasks;std::vector<Entry> entries;std::optional<Entry> pending;
+    Entry selected;juce::String status="Choose your exported x64 Maize player, then import or drop .mse instruments.";juce::File defaultPlayer;
+    std::uint64_t pendingGeneration=0;
+    bool busy=false;std::atomic<bool> switched{false};std::atomic<std::uint64_t> changes{0},generation{0};
+    std::unique_ptr<MaizePlayer> current;std::vector<std::unique_ptr<MaizePlayer>> retired;
+    std::atomic<MaizePlayer*> published{nullptr},hazard{nullptr};std::atomic<double> sampleRate{48000};std::atomic<int> blockSize{512};
+    juce::String editorState;
+    void enqueue(Task);void run() override;void handleAsyncUpdate() override;void timerCallback() override;
+    void scan();void installPlayer(const juce::File&);void copyBank(const juce::File&,std::uint64_t);void request(Entry);
+    void report(juce::String);void reclaim();
+    juce::Result read(const juce::File&,Entry&) const;juce::Result write(const Entry&) const;
+    juce::Result assetFiles(const Entry&,juce::File&,juce::File&) const;
+    static juce::var encode(const Entry&);static juce::Result decode(const juce::var&,Entry&);
+};
