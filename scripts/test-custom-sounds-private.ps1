@@ -67,7 +67,7 @@ try {
     $expected=Get-Content -Raw build/tested-portable/release-verification.json | ConvertFrom-Json
     $bundle=Join-Path $PWD 'build/tested-portable/G Boy Advance 2.vst3'
     $dll=Join-Path $bundle 'Contents/x86_64-win/G Boy Advance 2.vst3'
-    if($expected.sourceCommit -ne '6b158442cd0f9560eba778232111783aed842e66' -or (Get-FileHash -LiteralPath $dll).Hash.ToLowerInvariant() -ne $expected.vst3Sha256){throw 'Hosted VST3 payload differs from the tested runtime.'}
+    if($expected.sourceCommit -ne 'f4789da02481df43558b680d75cf71be4dfde87e' -or (Get-FileHash -LiteralPath $dll).Hash.ToLowerInvariant() -ne $expected.vst3Sha256){throw 'Hosted VST3 payload differs from the tested runtime.'}
     $hostExe=Join-Path $PWD 'build/maize-host/GbaMaizeHostedTest_artefacts/Release/GbaMaizeHostedTest.exe'
     $flHost=Join-Path (Split-Path $hostExe -Parent) 'FL64.exe';Copy-Item $hostExe $flHost
     foreach($kind in @('normal','fl64-name')){
@@ -81,7 +81,7 @@ try {
         Get-Content ('build/maize-report/hosted-'+$kind+'.txt')
         if($hosted.ExitCode -ne 0){throw ('Actual VST3 MSE test failed: '+$kind+' '+$hosted.ExitCode)}
     }
-    [ordered]@{format='gba2.hosted-mse-result';runtimeCommit=$expected.sourceCommit;harnessCommit=$env:GITHUB_SHA;runtimeRun=52398504955;vst3Sha256=$expected.vst3Sha256;architecture='x64';normalHostPassed=$true;flFilenameHostPassed=$true;actualFlStudioTested=$false} | ConvertTo-Json | Set-Content build/maize-report/hosted-result.json
+    [ordered]@{format='gba2.hosted-mse-result';runtimeCommit=$expected.sourceCommit;harnessCommit=$env:GITHUB_SHA;runtimeRun=52404189302;vst3Sha256=$expected.vst3Sha256;architecture='x64';normalHostPassed=$true;flFilenameHostPassed=$true;actualFlStudioTested=$false} | ConvertTo-Json | Set-Content build/maize-report/hosted-result.json
 
 } finally {
     Remove-Item -Force -ErrorAction SilentlyContinue $PrivateKeyPath

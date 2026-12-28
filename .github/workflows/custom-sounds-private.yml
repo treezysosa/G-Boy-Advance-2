@@ -25,10 +25,26 @@ jobs:
         run: |
           cmake -S Tools/MaizeHost -B build/maize-host -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE"
           cmake --build build/maize-host --config Release --parallel 2
+      - name: Wait for the matching native runtime validation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ready=$false
+          foreach($attempt in 1..60){
+            $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);'X-GitHub-Api-Version'='2022-11-28'}
+            $run=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/52404189302')
+            if($run.status -eq 'completed'){
+              if($run.conclusion -ne 'success' -or $run.head_sha -ne 'f4789da02481df43558b680d75cf71be4dfde87e'){throw 'Matching native runtime validation failed.'}
+              $ready=$true;break
+            }
+            Start-Sleep -Seconds 20
+          }
+          if(!$ready){throw 'Matching native runtime was not ready in time.'}
       - uses: actions/download-artifact@v4
         with:
           name: G-Boy-Advance-2-Portable-x64
-          run-id: 52398504955
+          run-id: 52404189302
           github-token: ${{ github.token }}
           path: build/tested-portable
       - name: Create ephemeral runner key for private instrument inputs
