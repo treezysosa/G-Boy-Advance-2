@@ -57,6 +57,14 @@ with a piano, bell or pluck from the instrument menu. Unlock seed for fresh phra
 lock/copy the seed to recall this version's exact request. Existing saved notes
 remain intact. The tempo hint never changes your DAW or manual BPM setting.
 
+FLINT
+Choose Offline composer > Detroit / Flint Bounce. FLINT FEEL offers Classic Bounce,
+Hammer Keys, Bell Cuts and Minor Stabs, plus seeded Random. Try 98 BPM with a piano
+or bell from the instrument menu. The loaded SoundFont works too. Classic Bounce
+retains the previous Flint rules; saved notes remain intact. The other 19 named
+genres are unchanged. These are original patterns; external reference audio was
+not auditioned.
+
 COMPOSER CONTROLS
 Choose melody octaves and Variation %. Generate applies settings. Variation 0
 retains compatible current music; 100 generates fresh phrases. Intermediate values
@@ -65,7 +73,7 @@ retain exact chord notes/timing/velocity while varying melody. Unlock before
 changing key, scale or bars, or after manual MIDI edits. Scroll the composition
 column to reach seed/chord locks on a smaller window. Save a scene or project
 to retain both notes and variation context; a seed alone is insufficient for a
-partially retained phrase. Default controls preserve 0.26.1 generation.
+partially retained phrase. Classic Flint retains 0.27.0 rules; other named genres are unchanged.
 
 PIANO ROLL
 Draw: click empty space, drag for length. Select: move/resize; double-click empty
@@ -81,14 +89,14 @@ scroll the browser vertically to reach the keyboard, transport and export contro
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
 
-See RELEASE_0_27_0.md for controls and limits. Actual FL Studio/hardware handoff
+See RELEASE_0_27_1.md for controls and limits. Actual FL Studio/hardware handoff
 and human listening remain owner checks. Binaries are unsigned; distribution
 licensing remains deferred by the owner.
 """
     for folder in [stage,portable]:
         (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
-    shutil.copy2(ROOT/'docs/RELEASE_0_27_0.md',stage/'RELEASE_0_27_0.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_27_1.md',stage/'RELEASE_0_27_1.md')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

@@ -41,8 +41,11 @@ public:
     }};
     inline static constexpr std::array<std::string_view,9> scaleNames {{"Genre default","Natural minor","Major","Dorian","Phrygian","Mixolydian","Minor pentatonic","Major pentatonic","Harmonic minor"}};
     inline static constexpr std::array<std::string_view,4> milwaukeeFeels {{"Triplet Bounce","Clipped Keys","Bell Replies","Chord Pocket"}};
+    inline static constexpr std::array<std::string_view,4> flintFeels {{"Classic Bounce","Hammer Keys","Bell Cuts","Minor Stabs"}};
     static int milwaukeeFeel(std::uint64_t seed) noexcept {Random r{seed^0xd1b54a32d192ed03ULL};return r.pick(int(milwaukeeFeels.size()));}
     static int selectedFeel(const Options& o) noexcept {return o.feel<0?milwaukeeFeel(o.seed):o.feel;}
+    static int flintFeel(std::uint64_t seed) noexcept {Random r{seed^0x8ebc6af09c88c6e3ULL};return r.pick(int(flintFeels.size()));}
+    static int selectedFlintFeel(const Options& o) noexcept {return o.feel<0?flintFeel(o.seed):o.feel;}
     struct Scale {std::array<int,7> notes;int size;bool minor;};
     static constexpr Scale scale(int id) noexcept {
         switch(id){
@@ -94,6 +97,15 @@ public:
                 {0,sixth,fourth,0,0,fourth,dominant,0}}};
             theme=sentences[std::size_t(random.pick(int(sentences.size())))];
         }
+        if(p.style==19&&selectedFlintFeel(o)!=0){
+            const int sixth=s.size==7?5:3,fourth=s.size==7?3:2;
+            // Original pedal-centered sentences with short departures and
+            // a four/eight-bar return. No source-channel phrases are used.
+            const std::array<std::array<int,8>,4> sentences {{{0,0,fourth,dominant,0,0,sixth,0},
+                {0,0,sixth,dominant,0,fourth,dominant,0},{0,fourth,0,dominant,0,sixth,dominant,0},
+                {0,sixth,0,dominant,0,fourth,dominant,0}}};
+            theme=sentences[std::size_t(random.pick(int(sentences.size())))];
+        }
         if(o.bars==4){theme[2]=dominant;theme[3]=0;}
         for(int bar=0;bar<o.bars;++bar){p.degrees[std::size_t(bar)]=theme[std::size_t(bar%8)];if(bar>=8&&bar%8==1)p.degrees[std::size_t(bar)]=s.size==7?1:2;}
         p.degrees[std::size_t(o.bars-1)]=0;return p;
@@ -116,15 +128,22 @@ public:
         }
         const int family=harmonyPlan.style,scaleId=harmonyPlan.scale;
         auto kit=styles[std::size_t(family)];const auto notes=scale(scaleId);Random random{options.seed^0xa0761d6478bd642fULL};
-        const int feel=family==2?selectedFeel(options):-1;
+        const bool flint=family==19;
+        const int feel=family==2?selectedFeel(options):flint?selectedFlintFeel(options):-1;
         const int low=(options.lowOctave+1)*12,high=(options.highOctave+2)*12-1;
         ComposerBasis basis;basis.style=family;basis.scaleId=scaleId;basis.root=options.root;basis.bars=options.bars;basis.feel=feel;
-        if(feel==1){kit.grid=240;kit.gate=32;kit.densityBias=-6;kit.syncopation=90;}
-        if(feel==2){kit.grid=480;kit.gate=72;kit.densityBias=-16;kit.registerNote=84;}
-        if(feel==3){kit.grid=240;kit.gate=44;kit.densityBias=-10;kit.syncopation=90;}
+        if(flint){
+            if(feel==1){kit.grid=240;kit.gate=30;kit.densityBias=-9;kit.syncopation=95;}
+            if(feel==2){kit.grid=480;kit.gate=40;kit.densityBias=-14;kit.registerNote=84;}
+            if(feel==3){kit.grid=240;kit.gate=45;kit.densityBias=-18;kit.syncopation=95;kit.registerNote=76;}
+        }else{
+            if(feel==1){kit.grid=240;kit.gate=32;kit.densityBias=-6;kit.syncopation=90;}
+            if(feel==2){kit.grid=480;kit.gate=72;kit.densityBias=-16;kit.registerNote=84;}
+            if(feel==3){kit.grid=240;kit.gate=44;kit.densityBias=-10;kit.syncopation=90;}
+        }
         EditableSequence result;result.origin=2;result.scaleId=scaleId;result.root=options.root;result.minor=notes.minor;result.keyKnown=true;result.lengthTicks=options.bars*4*ticksPerBeat;
         result.name="Composed "+std::string(kit.name);
-        if(feel>=0)result.name+=" / "+std::string(milwaukeeFeels[std::size_t(feel)]);
+        if(feel>=0)result.name+=" / "+std::string((flint?flintFeels:milwaukeeFeels)[std::size_t(feel)]);
         result.name+=" / "+std::string(scaleNames[std::size_t(scaleId)])+" / "+seedText(options.seed);
         result.notes.reserve(512);
         const int steps=4*ticksPerBeat/kit.grid;
@@ -141,7 +160,7 @@ public:
                 active+=rhythm[std::size_t(motif)][std::size_t(i)];
                 const int movement=random.pick(100);degree=std::clamp(degree+(movement<24?-1:movement<48?1:movement<65?0:movement<83?-2:2),-3,5);
                 contour[std::size_t(motif)][std::size_t(i)]=degree;
-                if(feel>0){
+                if(family==2&&feel>0){
                     // Phrase pockets leave room for a vocal; repeated attacks
                     // and neighboring replies develop a two-bar figure.
                     const bool pocket=feel==2?(i==3||i==steps-1):(i==7||i>=steps-2);
@@ -149,12 +168,20 @@ public:
                     else if(i>0&&i%4==1&&rhythm[std::size_t(motif)][std::size_t(i-1)]&&random.chance(35+options.density/2))rhythm[std::size_t(motif)][std::size_t(i)]=true;
                     if(i>0&&i%4!=0&&random.chance(65))contour[std::size_t(motif)][std::size_t(i)]=contour[std::size_t(motif)][std::size_t(i-1)]+(i%4==2?(random.chance(50)?1:-1):0);
                 }
+                if(flint&&feel>0){
+                    const bool pocket=feel==2?(i==3||i==steps-1):feel==3?(i%4==3):(i==6||i==7||i>=steps-2);
+                    if(pocket)rhythm[std::size_t(motif)][std::size_t(i)]=false;
+                    if(feel==1&&!pocket&&i%4==1&&rhythm[std::size_t(motif)][std::size_t(i-1)])rhythm[std::size_t(motif)][std::size_t(i)]=random.chance(45+options.density/2);
+                    if(i%4==0)contour[std::size_t(motif)][std::size_t(i)]=random.pick(3)-1;
+                    else if(i%4==1)contour[std::size_t(motif)][std::size_t(i)]=contour[std::size_t(motif)][std::size_t(i-1)];
+                    else if(i%4==2)contour[std::size_t(motif)][std::size_t(i)]=contour[std::size_t(motif)][std::size_t(i-1)]+(random.chance(50)?1:-1);
+                }
             }
             if(feel>0){active=0;for(int i=0;i<steps;++i)active+=rhythm[std::size_t(motif)][std::size_t(i)];}
             if(active<2)rhythm[std::size_t(motif)][std::size_t(steps/2)]=true;
         }
         std::array<int,2> chordReplies {2*ticksPerBeat,2*ticksPerBeat};
-        if(feel>0){constexpr std::array<int,6> offsets {1200,1440,1680,2160,2400,2640};for(auto& reply:chordReplies)reply=offsets[std::size_t(random.pick(int(offsets.size())))];}
+        if(feel>0){const std::array<int,6> offsets=flint?std::array<int,6>{720,1440,2160,2640,2880,3120}:std::array<int,6>{1200,1440,1680,2160,2400,2640};for(auto& reply:chordReplies)reply=offsets[std::size_t(random.pick(int(offsets.size())))];}
         int lastMelody=nearest(kit.registerNote+low-72,options.root,scaleId,low,high);std::vector<int> previousChord;
         for(int bar=0;bar<options.bars;++bar){
             const int base=bar*4*ticksPerBeat;
@@ -164,7 +191,7 @@ public:
                 if(harmony.empty())return false;
             }else if(options.parts!=1){
                 const bool chopped=kit.gate<60||feel>0;const int hits=chopped&&options.density>35?2:1;
-                for(int hit=0;hit<hits;++hit){const int at=base+(feel>0?(hit?chordReplies[std::size_t(bar%2)]:0):hit*2*ticksPerBeat);const int duration=feel>0?180+random.pick(181):chopped?ticksPerBeat*(40+random.pick(40))/100:4*ticksPerBeat-120;for(int key:harmony){add(result,at,duration,key,68+random.pick(18));basis.chords.push_back(result.notes.back());}}
+                for(int hit=0;hit<hits;++hit){const int at=base+(feel>0?(hit?chordReplies[std::size_t(bar%2)]:0):hit*2*ticksPerBeat);const int duration=flint&&feel>0?120+random.pick(181):feel>0?180+random.pick(181):chopped?ticksPerBeat*(40+random.pick(40))/100:4*ticksPerBeat-120;for(int key:harmony){add(result,at,duration,key,(flint&&feel>0?74:68)+random.pick(18));basis.chords.push_back(result.notes.back());}}
             }
             previousChord=harmony;
             if(options.parts==2)continue;

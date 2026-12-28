@@ -11,7 +11,7 @@ struct ComposerBasis {
     std::vector<Note> chords,melody;
     bool valid() const {
         if(style<0||style>=20||scaleId<1||scaleId>8||root<0||root>11||(bars!=4&&bars!=8&&bars!=16)||
-           (style==2?(feel<0||feel>3):feel!= -1)||chords.size()+melody.size()>512||(chords.empty()&&melody.empty()))return false;
+           (style==2?(feel<0||feel>3):style==19?(feel< -1||feel>3):feel!= -1)||chords.size()+melody.size()>512||(chords.empty()&&melody.empty()))return false;
         for(const auto* part:{&chords,&melody}){std::array<bool,16> present{};for(auto n:*part){
             if(n.tick<0||n.duration<=0||n.tick>bars*3840-n.duration||n.key>127||n.velocity==0||n.velocity>127)return false;present[std::size_t(n.tick/3840)]=true;
         }if(!part->empty())for(int bar=0;bar<bars;++bar)if(!present[std::size_t(bar)])return false;}

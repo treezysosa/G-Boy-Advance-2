@@ -18,7 +18,7 @@ int main(){try{
     }
     int variations=0;
     for(int style=0;style<20;++style)for(int root=0;root<12;++root)for(int bars:{4,8,16}){
-        C::Options base;base.style=style;base.root=root;base.bars=bars;base.seed=11;base.feel=style==2?1:-1;
+        C::Options base;base.style=style;base.root=root;base.bars=bars;base.seed=11;base.feel=style==2||style==19?1:-1;
         S initial;B anchor;int family=0,scale=0;check(C::compose(base,initial,family,scale,nullptr,&anchor),"Variation base failed");
         for(bool lock:{false,true})for(int strength:{0,10,25,50,75,100}){
             auto o=base;o.seed=42;o.variation=strength;o.lockChords=lock;S next,again;B roles,repeated;
