@@ -305,8 +305,8 @@ juce::Result GbaProcessor::composeLoop(int root,int bars,bool play){
     if(recentCompositionCount==recentCompositions.size()){std::move(recentCompositions.begin()+1,recentCompositions.end(),recentCompositions.begin());--recentCompositionCount;}
     recentCompositions[recentCompositionCount++]=hash;loopPlayer.selectCustom(root,bars);loopPlayer.play(play);return juce::Result::ok();
 }
-juce::Result GbaProcessor::varySourceLoop(int clip,int root,int bars,bool play){
-    if(clip<0||clip>=int(gba::loops::clips.size())||root<0||root>11||(bars!=4&&bars!=8&&bars!=16))return juce::Result::fail("Choose a valid source, key and length.");
+juce::Result GbaProcessor::varySourceLoop(int clip,int root,int bars,bool play,int style){
+    if(clip<0||clip>=int(gba::loops::clips.size())||root<0||root>11||(bars!=4&&bars!=8&&bars!=16)||style< -2||style>=int(gba::loops::styles.size()))return juce::Result::fail("Choose a valid source, key and length.");
     const juce::ScopedLock lock(metadataLock);gba::loops::EditableSequence notes;std::uint64_t hash=0;bool ready=false;
     for(int attempt=0;attempt<64;++attempt){
         const auto seed=std::uint64_t(juce::Random::getSystemRandom().nextInt64());
@@ -316,7 +316,7 @@ juce::Result GbaProcessor::varySourceLoop(int clip,int root,int bars,bool play){
     }
     if(!ready)return juce::Result::fail("Try another source for a fresh variation.");
     notes.sourceTempo=loopPlayer.effectiveTempo();auto result=commitLoopMidi(std::move(notes),true);if(result.failed())return result;
-    loopSelection.remember(clip);composition.enabled=false;composition.sourceId=juce::String(gba::loops::clips[std::size_t(clip)].id.data());composition.options.style=gba::loops::clips[std::size_t(clip)].style;
+    loopSelection.remember(clip);composition.enabled=false;composition.sourceId=juce::String(gba::loops::clips[std::size_t(clip)].id.data());composition.options.style=style== -2?gba::loops::clips[std::size_t(clip)].style:style;
     ++performanceChanges;activeLoopSceneId.clear();
     if(recentCompositionCount==recentCompositions.size()){std::move(recentCompositions.begin()+1,recentCompositions.end(),recentCompositions.begin());--recentCompositionCount;}
     recentCompositions[recentCompositionCount++]=hash;loopPlayer.selectCustom(root,bars);loopPlayer.play(play);return juce::Result::ok();
@@ -326,7 +326,7 @@ juce::Result GbaProcessor::randomSourceVariation(int style,int root,int bars){
     const juce::ScopedLock lock(metadataLock);int previous=loopPlayer.recipe().clip;
     for(std::size_t i=0;i<gba::loops::clips.size();++i)if(composition.sourceId==gba::loops::clips[i].id.data())previous=int(i);
     const int clip=loopSelection.choose(style,previous,std::uint64_t(juce::Random::getSystemRandom().nextInt64()));
-    return varySourceLoop(clip,root,bars,true);
+    return varySourceLoop(clip,root,bars,true,style);
 }
 juce::Result GbaProcessor::prepareLoopMidi(){return loopExport.prepareMidi(loopPlayer.selectedSnapshot(),loopPlayer.recipe(),loopPlayer.effectiveTempo());}
 juce::Result GbaProcessor::renderLoopWave(std::uint64_t signature){
