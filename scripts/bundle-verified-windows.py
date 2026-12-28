@@ -50,6 +50,13 @@ Drop one .mid/.midi directly onto the piano roll, elsewhere in the loop window o
 main plugin. Both windows remain open. KEEP ON TOP keeps the loop window visible
 while working in another app; a host can still close its own plugin editor.
 
+MILWAUKEE
+Choose Offline composer > Milwaukee Hip Hop. Generate selects one of four seeded
+feels: Triplet Bounce, Clipped Keys, Bell Replies and Chord Pocket. Try 176-190 BPM
+with a piano, bell or pluck from the instrument menu. Unlock seed for fresh phrases;
+lock/copy the seed to recall this version's exact request. Existing saved notes
+remain intact. The tempo hint never changes your DAW or manual BPM setting.
+
 PIANO ROLL
 Draw: click empty space, drag for length. Select: move/resize; double-click empty
 space to add. Erase: click/drag across notes; right-click also erases. Delete removes
@@ -64,14 +71,14 @@ scroll the browser vertically to reach the keyboard, transport and export contro
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
 
-See RELEASE_0_26_0.md for controls and limits. Actual FL Studio/hardware handoff
+See RELEASE_0_26_1.md for controls and limits. Actual FL Studio/hardware handoff
 and human listening remain owner checks. Binaries are unsigned; distribution
 licensing remains deferred by the owner.
 """
     for folder in [stage,portable]:
         (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
-    shutil.copy2(ROOT/'docs/RELEASE_0_26_0.md',stage/'RELEASE_0_26_0.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_26_1.md',stage/'RELEASE_0_26_1.md')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

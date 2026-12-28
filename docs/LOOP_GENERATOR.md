@@ -1,3 +1,5 @@
+> 0.26.1: Milwaukee Hip Hop in Offline composer includes Triplet Bounce, Clipped Keys, Bell Replies and Chord Pocket. Seed selects the feel; the generated name identifies it. Try 176–190 BPM without changing your DAW tempo automatically. [Current guide](RELEASE_0_26_1.md).
+
 # 0.26.0 piano-roll update
 
 Drop one MIDI file directly on the grid. Draw / Select / Erase add and remove

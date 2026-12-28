@@ -37,6 +37,8 @@ public:
         {"Detroit / Flint Bounce",true,79,-15,90,38,240,false,false}
     }};
     inline static constexpr std::array<std::string_view,9> scaleNames {{"Genre default","Natural minor","Major","Dorian","Phrygian","Mixolydian","Minor pentatonic","Major pentatonic","Harmonic minor"}};
+    inline static constexpr std::array<std::string_view,4> milwaukeeFeels {{"Triplet Bounce","Clipped Keys","Bell Replies","Chord Pocket"}};
+    static int milwaukeeFeel(std::uint64_t seed) noexcept {Random r{seed^0xd1b54a32d192ed03ULL};return r.pick(int(milwaukeeFeels.size()));}
     struct Scale {std::array<int,7> notes;int size;bool minor;};
     static constexpr Scale scale(int id) noexcept {
         switch(id){
@@ -78,6 +80,15 @@ public:
         theme[2]=s.size==7?(random.chance(50)?3:1):2;theme[3]=dominant;
         theme[4]=0;theme[5]=s.size==7?(random.chance(50)?5:3):1;
         theme[6]=dominant;theme[7]=0;
+        if(p.style==2&&milwaukeeFeel(o.seed)!=0){
+            const int sixth=s.size==7?5:3,fourth=s.size==7?3:2;
+            // Original short harmonic sentences with tonic returns and a
+            // contrasting reply. Only the Milwaukee family uses these rules.
+            const std::array<std::array<int,8>,4> sentences {{{0,0,sixth,dominant,0,fourth,dominant,0},
+                {0,sixth,0,dominant,0,0,fourth,0},{0,0,fourth,sixth,0,sixth,dominant,0},
+                {0,sixth,fourth,0,0,fourth,dominant,0}}};
+            theme=sentences[std::size_t(random.pick(int(sentences.size())))];
+        }
         if(o.bars==4){theme[2]=dominant;theme[3]=0;}
         for(int bar=0;bar<o.bars;++bar){p.degrees[std::size_t(bar)]=theme[std::size_t(bar%8)];if(bar>=8&&bar%8==1)p.degrees[std::size_t(bar)]=s.size==7?1:2;}
         p.degrees[std::size_t(o.bars-1)]=0;return p;
@@ -94,9 +105,15 @@ public:
     static bool compose(const Options& options,EditableSequence& output,int& selectedStyle,int& selectedScale){
         if(!valid(options))return false;
         const auto harmonyPlan=plan(options);const int family=harmonyPlan.style,scaleId=harmonyPlan.scale;
-        const auto& kit=styles[std::size_t(family)];const auto notes=scale(scaleId);Random random{options.seed^0xa0761d6478bd642fULL};
+        auto kit=styles[std::size_t(family)];const auto notes=scale(scaleId);Random random{options.seed^0xa0761d6478bd642fULL};
+        const int feel=family==2?milwaukeeFeel(options.seed):-1;
+        if(feel==1){kit.grid=240;kit.gate=32;kit.densityBias=-6;kit.syncopation=90;}
+        if(feel==2){kit.grid=480;kit.gate=72;kit.densityBias=-16;kit.registerNote=84;}
+        if(feel==3){kit.grid=240;kit.gate=44;kit.densityBias=-10;kit.syncopation=90;}
         EditableSequence result;result.origin=2;result.scaleId=scaleId;result.root=options.root;result.minor=notes.minor;result.keyKnown=true;result.lengthTicks=options.bars*4*ticksPerBeat;
-        result.name="Composed "+std::string(kit.name)+" / "+std::string(scaleNames[std::size_t(scaleId)])+" / "+seedText(options.seed);
+        result.name="Composed "+std::string(kit.name);
+        if(feel>=0)result.name+=" / "+std::string(milwaukeeFeels[std::size_t(feel)]);
+        result.name+=" / "+std::string(scaleNames[std::size_t(scaleId)])+" / "+seedText(options.seed);
         result.notes.reserve(512);
         const int steps=4*ticksPerBeat/kit.grid;
         std::array<std::array<bool,16>,2> rhythm{};std::array<std::array<int,16>,2> contour{};
@@ -112,16 +129,27 @@ public:
                 active+=rhythm[std::size_t(motif)][std::size_t(i)];
                 const int movement=random.pick(100);degree=std::clamp(degree+(movement<24?-1:movement<48?1:movement<65?0:movement<83?-2:2),-3,5);
                 contour[std::size_t(motif)][std::size_t(i)]=degree;
+                if(feel>0){
+                    // Phrase pockets leave room for a vocal; repeated attacks
+                    // and neighboring replies develop a two-bar figure.
+                    const bool pocket=feel==2?(i==3||i==steps-1):(i==7||i>=steps-2);
+                    if(pocket)rhythm[std::size_t(motif)][std::size_t(i)]=false;
+                    else if(i>0&&i%4==1&&rhythm[std::size_t(motif)][std::size_t(i-1)]&&random.chance(35+options.density/2))rhythm[std::size_t(motif)][std::size_t(i)]=true;
+                    if(i>0&&i%4!=0&&random.chance(65))contour[std::size_t(motif)][std::size_t(i)]=contour[std::size_t(motif)][std::size_t(i-1)]+(i%4==2?(random.chance(50)?1:-1):0);
+                }
             }
+            if(feel>0){active=0;for(int i=0;i<steps;++i)active+=rhythm[std::size_t(motif)][std::size_t(i)];}
             if(active<2)rhythm[std::size_t(motif)][std::size_t(steps/2)]=true;
         }
+        std::array<int,2> chordReplies {2*ticksPerBeat,2*ticksPerBeat};
+        if(feel>0){constexpr std::array<int,6> offsets {1200,1440,1680,2160,2400,2640};for(auto& reply:chordReplies)reply=offsets[std::size_t(random.pick(int(offsets.size())))];}
         int lastMelody=nearest(kit.registerNote,options.root,scaleId,72,95);std::vector<int> previousChord;
         for(int bar=0;bar<options.bars;++bar){
             const int base=bar*4*ticksPerBeat;
             auto harmony=chord(options.root,scaleId,harmonyPlan.degrees[std::size_t(bar)],kit,options.complexity,previousChord);
             if(options.parts!=1){
-                const bool chopped=kit.gate<60;const int hits=chopped&&options.density>35?2:1;
-                for(int hit=0;hit<hits;++hit){const int at=base+hit*2*ticksPerBeat;const int duration=chopped?ticksPerBeat*(40+random.pick(40))/100:4*ticksPerBeat-120;for(int key:harmony)add(result,at,duration,key,68+random.pick(18));}
+                const bool chopped=kit.gate<60||feel>0;const int hits=chopped&&options.density>35?2:1;
+                for(int hit=0;hit<hits;++hit){const int at=base+(feel>0?(hit?chordReplies[std::size_t(bar%2)]:0):hit*2*ticksPerBeat);const int duration=feel>0?180+random.pick(181):chopped?ticksPerBeat*(40+random.pick(40))/100:4*ticksPerBeat-120;for(int key:harmony)add(result,at,duration,key,68+random.pick(18));}
             }
             previousChord=harmony;
             if(options.parts==2)continue;
@@ -134,14 +162,14 @@ public:
                 int contourDegree=contour[std::size_t(motif)][std::size_t(slot)];
                 if(bar>=8)contourDegree=2-contourDegree;
                 if(bar%4>=2&&slot>=steps/2)contourDegree+=options.complexity>35?(bar%4==2?1:-1):0;
-                const int wanted=scalePitch(72+options.root,contourDegree,notes);
+                const int wanted=scalePitch((feel==2?84:72)+options.root,contourDegree-(feel==2?3:0),notes);
                 const bool strong=(slot*kit.grid)%ticksPerBeat==0;
                 const int key=melodyPitch(wanted,lastMelody,options.root,scaleId,harmony,strong);
                 const int duration=std::max(90,kit.grid*(kit.gate+random.pick(25))/100);
                 melody.push_back({at,duration,std::uint8_t(key),std::uint8_t(80+random.pick(24)+(strong?4:0))});lastMelody=key;
             }
             if(melody.empty())melody.push_back({base,kit.grid,std::uint8_t(lastMelody),90});
-            if(bar==options.bars-1){melody.back().key=std::uint8_t(72+options.root);melody.back().duration=base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}
+            if(bar==options.bars-1){int tonic=72+options.root;if(feel==2&&tonic+12<=95&&std::abs(tonic+12-int(melody.back().key))<std::abs(tonic-int(melody.back().key)))tonic+=12;melody.back().key=std::uint8_t(tonic);melody.back().duration=feel>0?std::min(melody.back().duration,base+4*ticksPerBeat-melody.back().tick-60):base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}
             for(std::size_t i=0;i<melody.size();++i){auto n=melody[i];const int end=i+1<melody.size()?melody[i+1].tick:base+4*ticksPerBeat;n.duration=std::min(n.duration,end-n.tick);if(n.duration>0)result.notes.push_back(n);}
         }
         if(result.notes.empty()||!result.finish())return false;
