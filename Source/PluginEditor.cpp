@@ -51,6 +51,7 @@ public:
             auto items=juce::StringArray::fromTokens(juce::String(spec.choices.data()),"|","");combo.addItemList(items,1);addAndMakeVisible(combo);
             choice=std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(processor.state,id,combo);
             combo.setTooltip(spec.name.data());
+            if(processor.customSounds.enabled()&&(p==gba::Param::MacroA||p==gba::Param::MacroB||p==gba::Param::MacroC||p==gba::Param::MacroD)){combo.setItemEnabled(5,false);combo.setItemEnabled(6,false);}
         } else {
             slider.setSliderStyle(juce::Slider::LinearHorizontal);slider.setTextBoxStyle(juce::Slider::TextBoxRight,false,76,23);slider.setNumDecimalPlacesToDisplay(spec.step>=1?0:3);slider.setTooltip(spec.name.data());addAndMakeVisible(slider);
             attachment=std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.state,id,slider);
@@ -142,9 +143,15 @@ private:
         preview.setEnabled(info.enabled&&!info.loading&&!shown.isEmpty());enable.setEnabled(!info.loading&&!shown.isEmpty()&&!info.enabled);synth.setEnabled(info.enabled||info.loading);
     }
 };
+class ExternalPlayerPage final : public juce::Component {
+public:
+    explicit ExternalPlayerPage(GbaProcessor& p){addAndMakeVisible(info);addAndMakeVisible(edit);info.setText("This custom instrument uses its native Maize player. Open its editor for instrument controls. Output filters, onset fade, effects, macro assignments, skins and performance options remain here.",juce::dontSendNotification);info.setFont(font(15));info.setJustificationType(juce::Justification::topLeft);edit.onClick=[&p]{p.customSounds.showEditor();};}
+    void resized() override {info.setBounds(24,22,getWidth()-48,100);edit.setBounds(24,140,230,35);}
+private:juce::Label info;juce::TextButton edit{"EDIT MAIZE PLAYER"};
+};
 class AdvancedPanel final : public juce::Component {
 public:
-    AdvancedPanel(GbaProcessor& p,std::function<void()> close,std::function<void()> skinChanged):processor(p),tabs(juce::TabbedButtonBar::TabsAtTop) {
+    AdvancedPanel(GbaProcessor& p,std::function<void()> close,std::function<void()> skinChanged):processor(p),tabs(juce::TabbedButtonBar::TabsAtTop),external(p.customSounds.enabled()) {
         using P=gba::Param;
         skinLabel.setText("SKIN",juce::dontSendNotification);skinLabel.setFont(font(13));
         skin.setName("UI skin");skin.setTooltip("Console colour for this instance. Turn off NEW COLOUR ON LOAD to keep it when reopening your project.");
@@ -154,20 +161,26 @@ public:
         automaticSkin.onClick=[this]{processor.setNewSkinOnLaunch(automaticSkin.getToggleState());};
         syncSkin();addAndMakeVisible(skinLabel);addAndMakeVisible(skin);addAndMakeVisible(automaticSkin);
         tabs.setName("Advanced tabs");addAndMakeVisible(tabs);addAndMakeVisible(back);back.onClick=[this,close]{asyncClose(this,close);};
+        if(p.customSounds.enabled()){
+            tabs.addTab("PLAYER",uiColour(*this,0xff131c61),new ExternalPlayerPage(p),true);
+            tabs.addTab("OUTPUT & VOICES",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Cutoff,P::Resonance,P::Attack,P::Voices}),true);
+        }else{
         tabs.addTab("OSCILLATORS",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Engine,P::Wave1,P::Wave2,P::OscMix,P::Detune,P::Coarse,P::PulseWidth,P::Brightness,P::FmRatio,P::FmIndex,P::Harmonics,P::Wavetable,P::StringDamping,P::Vowel,P::FormantShift,P::Breath,P::Choir,P::Syllable}),true);
         tabs.addTab("FILTER & ENVELOPES",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Cutoff,P::Resonance,P::FilterType,P::FilterEnv,P::FilterAttack,P::FilterDecay,P::FilterSustain,P::FilterRelease,P::Attack,P::Decay,P::Sustain,P::Release}),true);
         tabs.addTab("MODULATION & VOICES",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Lfo1Rate,P::Lfo1Depth,P::Lfo1Dest,P::Lfo2Rate,P::Lfo2Depth,P::Lfo2Dest,P::Vibrato,P::Tremolo,P::Glide,P::Voices,P::Mode,P::BendRange,P::Velocity}),true);
+        }
         tabs.addTab("EFFECTS & MACROS",uiColour(*this,0xff131c61),new ParameterPage(p,{P::Reverb,P::ReverbSize,P::Delay,P::DelayTime,P::DelayFeedback,P::Chorus,P::Phaser,P::Flanger,P::Drive,P::Distortion,P::CrusherBits,P::CrusherRate,P::Wow,P::EqLow,P::EqHigh,P::Width,P::MacroA,P::MacroB,P::MacroC,P::MacroD}),true);
         tabs.addTab("PERFORMANCE",uiColour(*this,0xff131c61),new PerformancePanel(p),true);
         setWantsKeyboardFocus(true);
     }
     void paint(juce::Graphics& g) override {panel(*this,g,getLocalBounds().toFloat(),14);caption(g,"ADVANCED SYNTHESIS",{20,12,float(getWidth()-210),28},22);}
     void resized() override {skinLabel.setBounds(20,49,50,28);skin.setBounds(72,49,juce::jmin(280,getWidth()/3),28);automaticSkin.setBounds(82+skin.getWidth(),49,juce::jmin(300,getWidth()-skin.getWidth()-102),28);back.setBounds(getWidth()-165,12,145,30);tabs.setBounds(16,88,getWidth()-32,getHeight()-102);}
+    bool customMode() const {return external;}
     void syncSkin() {skin.setSelectedId(gba_ui::validSkin(processor.editorSkin.load())+1,juce::dontSendNotification);automaticSkin.setToggleState(processor.newSkinOnLaunch.load(),juce::dontSendNotification);}
     void lookAndFeelChanged() override {
         for(int i=0;i<tabs.getNumTabs();++i)tabs.setTabBackgroundColour(i,uiColour(*this,0xff131c61));
     }
-private:GbaProcessor& processor;juce::TabbedComponent tabs;juce::ComboBox skin;juce::Label skinLabel;juce::ToggleButton automaticSkin {"NEW COLOUR ON LOAD"};juce::TextButton back {"BACK / SELECT"};
+private:GbaProcessor& processor;juce::TabbedComponent tabs;bool external=false;juce::ComboBox skin;juce::Label skinLabel;juce::ToggleButton automaticSkin {"NEW COLOUR ON LOAD"};juce::TextButton back {"BACK / SELECT"};
 };
 class BrowserPanel final : public juce::Component,private juce::ListBoxModel,private juce::KeyListener,private juce::Timer {
 public:
@@ -739,6 +752,7 @@ void GbaEditor::applySkin() {
     repaint();
 }
 void GbaEditor::timerCallback() {
+    if(auto* advanced=dynamic_cast<AdvancedPanel*>(overlay.get());advanced&&advanced->customMode()!=processor.customSounds.enabled()){overlay.reset();showAdvanced();}
     if(look.skin()!=gba_ui::validSkin(processor.editorSkin.load()))applySkin();
     if(auto* advanced=dynamic_cast<AdvancedPanel*>(overlay.get()))advanced->syncSkin();
     glide.setEnabled(!processor.customSounds.enabled());glide.setTooltip(processor.customSounds.enabled()?"Use the native player controls for instrument glide.":"Glide / portamento time. Voice mode is under SELECT.");
@@ -757,7 +771,6 @@ void GbaEditor::showBrowser() {
     overlay=std::make_unique<BrowserPanel>(processor,[this]{closeOverlay();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
 }
 void GbaEditor::showAdvanced() {
-    if(processor.customSounds.enabled()){processor.customSounds.showEditor();return;}
     if(dynamic_cast<AdvancedPanel*>(overlay.get())){closeOverlay();return;}
     overlay=std::make_unique<AdvancedPanel>(processor,[this]{closeOverlay();},[this]{applySkin();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
 }

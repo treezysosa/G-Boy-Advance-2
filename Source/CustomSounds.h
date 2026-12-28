@@ -38,7 +38,7 @@ public:
 private:
     struct Task{int type=0;juce::File file;std::uint64_t token=0;};
     juce::File base,presetsFolder,assetsFolder,playersFolder,preferences;
-    mutable std::mutex guard;std::deque<Task> tasks;std::vector<Entry> entries;std::optional<Entry> pending;
+    mutable std::mutex guard;std::deque<Task> tasks;std::vector<Entry> entries;std::optional<Entry> pending,desired;
     Entry selected;juce::String status="Choose your exported x64 Maize player, then import or drop .mse instruments.";juce::File defaultPlayer;
     std::uint64_t pendingGeneration=0;
     bool busy=false;std::atomic<bool> switched{false};std::atomic<std::uint64_t> changes{0},generation{0};

@@ -64,7 +64,11 @@ int runCustomSoundsTests(){
     check(p->customSounds.remove(variation).wasOk(),"Custom delete failed");p->customSounds.refresh();check(waitCustom([&]{return !p->customSounds.view().loading;}),"Custom refresh failed");
     check(p->customSounds.canRestore(descriptor).wasOk(),"Deleting a preset broke saved project assets");
     for(double rate:{44100.,48000.,96000.}){p->prepareToPlay(rate,257);p->reset();check(customNote(*p)>.0001f,"Custom player sample-rate change failed");}
-    p->customSounds.showEditor();pumpCustom(100);p->customSounds.closeEditor();
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());auto* select=customButton(*editor,"SELECT");check(select!=nullptr,"Custom advanced SELECT missing");select->onClick();auto* skins=dynamic_cast<juce::ComboBox*>(customNamed(*editor,"UI skin"));check(skins&&skins->getNumItems()==50,"Custom mode blocked skin controls");check(customButton(*editor,"EDIT MAIZE PLAYER")!=nullptr,"Advanced player controls missing");
+        auto* tabs=dynamic_cast<juce::TabbedComponent*>(customNamed(*editor,"Advanced tabs"));check(tabs&&tabs->getTabNames().contains("OUTPUT & VOICES"),"Custom output effects editor missing");
+    }
+    p->customSounds.showEditor();restored->customSounds.showEditor();pumpCustom(100);p->customSounds.closeEditor();restored->customSounds.closeEditor();
     const auto sf=root.getChildFile("switch.sf2");auto fixture=sf2fixture::bank();check(sf.replaceWithData(fixture.data(),fixture.size()),"Source-switch SF2 fixture failed");p->romHacks.loadFile(sf);check(p->romHacks.waitUntilIdle(10000),"SoundFont switch stalled");check(p->romHacks.enabled()&&!p->customSounds.enabled(),"SoundFont activation did not release custom mode");
     p->customSounds.load(original);check(waitCustom([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Returning to custom bank failed");check(!p->romHacks.enabled(),"Returning to custom bank left SoundFont enabled");
     std::cout<<"PASS private native MSE: audible/finite peak="<<peak<<", output volume, custom Save As/rename/delete, project and scene recall, WAV export, three sample rates, native editor and source switching\n";

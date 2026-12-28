@@ -29,7 +29,7 @@ struct MaizePlayer::Impl {
     juce::File moduleFile;juce::String name;
 #if JUCE_WINDOWS
     HMODULE module=nullptr;Effect* effect=nullptr;int registration=-1;bool opened=false,active=false,processing=false,editing=false;
-    HWND window=nullptr;std::string directory;
+    HWND window=nullptr;HINSTANCE windowInstance=nullptr;std::wstring windowClass;std::string directory;
     std::vector<std::vector<float>> inputs,outputs;std::vector<float*> inputPointers,outputPointers;
     IntPtr dispatch(int op,int index=0,IntPtr value=0,void* data=nullptr,float option=0) const {return effect->dispatcher(effect,op,index,value,data,option);}
     static IntPtr callback(Effect* e,std::int32_t op,std::int32_t index,IntPtr value,void* data,float){
@@ -50,7 +50,7 @@ struct MaizePlayer::Impl {
         if(m==WM_NCCREATE){p=static_cast<Impl*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);SetWindowLongPtrW(h,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(p));}
         if(m==WM_CLOSE&&p){p->closeEditor();return 0;}return DefWindowProcW(h,m,w,l);
     }
-    void closeEditor(){if(editing&&effect){dispatch(15);editing=false;}if(window){auto h=window;window=nullptr;DestroyWindow(h);}}
+    void closeEditor(){if(editing&&effect){dispatch(15);editing=false;}if(window){auto h=window;window=nullptr;DestroyWindow(h);}if(!windowClass.empty()){UnregisterClassW(windowClass.c_str(),windowInstance);windowClass.clear();}}
     ~Impl(){closeEditor();if(effect&&opened){if(processing)dispatch(72);if(active)dispatch(12,0,0);dispatch(1);}if(registration>=0){registry[std::size_t(registration)].effect.store(nullptr);registry[std::size_t(registration)].owner.store(nullptr);}if(module)FreeLibrary(module);}
 #else
     ~Impl()=default;
@@ -124,7 +124,7 @@ void MaizePlayer::render(float* left,float* right,int frames) noexcept {auto& p=
         for(int i=0;i<n;++i){float l=0,r=0;for(int c=0;c<p.effect->outputs;++c){const float x=p.outputs[std::size_t(c)][std::size_t(i)];if(std::isfinite(x)){if(c%2==0)l+=x;else r+=x;}}if(p.effect->outputs==1)r=l;
             const float cutoff=p.cutoff.next(),res=p.resonance.next();if((p.controls++&15)==0){p.filter[0].coefficients(cutoff,res,float(p.rate));p.filter[1].copyTuningFrom(p.filter[0]);}
             l=p.filter[0].next(l,0);r=p.filter[1].next(r,0);p.onset=std::min(1.0f,p.onset+1.0f/std::max(1.0f,float(p.rate)*p.config[gba::Param::Attack]));p.fx.process(l,r,p.config);const float gain=p.volume.next()*p.onset;
-            left[at+i]=std::clamp(l*gain,-.95f,.95f);right[at+i]=std::clamp(r*gain,-.95f,.95f);
+            left[at+i]=std::isfinite(l)?std::clamp(l*gain,-.95f,.95f):0;right[at+i]=std::isfinite(r)?std::clamp(r*gain,-.95f,.95f):0;
         }
         if(p.previewLeft>0){p.previewLeft-=n;if(p.previewLeft==0)midi(0x8e,60,0);}at+=n;
     }
@@ -156,7 +156,9 @@ void MaizePlayer::showEditor(){
 #if JUCE_WINDOWS
     auto& p=*impl;if(p.window){ShowWindow(p.window,SW_SHOWNORMAL);SetForegroundWindow(p.window);return;}if(!(p.effect->flags&1))return;
     struct Rect{short top,left,bottom,right;};Rect* rect=nullptr;p.dispatch(13,0,0,&rect);int w=800,h=500;if(rect){w=std::clamp(int(rect->right-rect->left),100,4096);h=std::clamp(int(rect->bottom-rect->top),100,4096);}
-    WNDCLASSW cls{};cls.lpfnWndProc=Impl::windowProc;cls.hInstance=GetModuleHandleW(nullptr);cls.lpszClassName=L"GbaMaizePlayerWindow";RegisterClassW(&cls);
+    p.windowClass=L"GbaMaizePlayerWindow"+std::to_wstring(reinterpret_cast<std::uintptr_t>(&p));
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&Impl::windowProc),&p.windowInstance);
+    WNDCLASSW cls{};cls.lpfnWndProc=Impl::windowProc;cls.hInstance=p.windowInstance;cls.lpszClassName=p.windowClass.c_str();RegisterClassW(&cls);
     p.window=CreateWindowW(cls.lpszClassName,L"G Boy Advance 2 - Custom Sounds",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,w+20,h+50,nullptr,nullptr,cls.hInstance,&p);
     if(p.window){ShowWindow(p.window,SW_SHOWNORMAL);UpdateWindow(p.window);p.dispatch(14,0,0,p.window);p.editing=true;}
 #endif

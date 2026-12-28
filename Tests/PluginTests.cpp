@@ -294,7 +294,7 @@ int main(int argc,char** argv) {
         float peak=0;for(int i=0;i<64;++i){midi.clear();processor.processBlock(audio,midi);peak=std::max(peak,audio.getMagnitude(0,256));}
         return peak>.0001f?50+processor.romHacks.view().selected:3;
     }
-    if(argc==2&&juce::String(argv[1])=="--custom-sounds-only"){try{std::cout<<"Custom integration checks: "<<runCustomSoundsTests()<<"\n";return 0;}catch(const std::exception& e){std::cerr<<"FAIL custom integration: "<<e.what()<<"\n";return 1;}}
+    if(argc==2&&juce::String(argv[1])=="--custom-sounds-only"){try{const auto total=runCustomSoundsTests();std::cout<<"Custom integration checks: "<<total<<"\n";return 0;}catch(const std::exception& e){std::cerr<<"FAIL custom integration: "<<e.what()<<"\n";return 1;}}
     auto root=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("gba2-tests-"+juce::Uuid().toString());
     try {
         removedVocalProjects(root);
