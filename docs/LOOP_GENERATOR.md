@@ -1,3 +1,11 @@
+# 0.26.0 piano-roll update
+
+Drop one MIDI file directly on the grid. Draw / Select / Erase add and remove
+notes with grouped undo; time/pitch zoom, scrollbars and Fit navigate the roll.
+A larger multi-octave keyboard offers key selection and ordinary instrument
+playing. Smaller windows scroll to reveal every control.
+[Current controls, limits and validation](RELEASE_0_26_0.md).
+
 # 0.25.0 update
 
 Drop one `.mid`/`.midi` onto the main plugin or Loop Generator. Windows stay open;

@@ -16,7 +16,7 @@ public:
         const std::array<int,4> movement{a,b,a,b+response};
         int transpose=(root-clip.root+12)%12;if(transpose>6)transpose-=12;
         EditableSequence result;result.name="Variation / "+std::string(clip.name)+" / "+Composer::seedText(seed);
-        result.root=root;result.minor=clip.minor;result.keyKnown=true;result.scaleId=scaleId;result.origin=1;result.lengthTicks=bars*3840;
+        result.root=root;result.rootReference=clip.root;result.minor=clip.minor;result.keyKnown=true;result.scaleId=scaleId;result.origin=1;result.lengthTicks=bars*3840;
         for(int bar=0;bar<bars;++bar){
             const int originalBar=bar%8,begin=originalBar*3840;
             const int shift=bar==bars-1?0:movement[std::size_t(bar%4)]+(bar>=8?response:0);

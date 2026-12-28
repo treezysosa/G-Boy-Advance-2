@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "MidiImport.h"
 #include "loops/SourceVariation.h"
+#include "loops/LoopRegion.h"
 #include "UiSkins.h"
 #include "PluginEditor.h"
 #include "FactoryData.h"
@@ -263,6 +264,21 @@ juce::Result GbaProcessor::commitLoopMidi(gba::loops::EditableSequence source,bo
     const auto previous=loopPlayer.selectedSnapshot();const auto recipe=loopPlayer.recipe();
     if(!loopPlayer.setCustom(std::move(source)))return juce::Result::fail("Could not publish edited MIDI.");
     if(remember)midiHistory.remember(previous,recipe.root,recipe.bars);loopPlayer.selectCustom(recipe.root,recipe.bars);return juce::Result::ok();
+}
+juce::Result GbaProcessor::editableLoopSnapshot(gba::loops::EditableSequence& result,std::uint64_t& revision) const {
+    const juce::ScopedLock lock(metadataLock);const auto recipe=loopPlayer.recipe();auto source=loopPlayer.selectedSnapshot();gba::loops::LoopRegion region;
+    if(!gba::loops::renderLoopRegion(source,recipe.root,recipe.bars,region,gba::loops::EditableSequence::maxNotes))return juce::Result::fail("This region exceeds 4096 editable notes. Choose fewer bars before editing.");
+    source.notes=std::move(region.notes);if(source.rootReference<0)source.rootReference=source.root;source.root=recipe.root;source.lengthTicks=region.endTick;source.serial=0;
+    if(!source.finish())return juce::Result::fail("This region is too long to edit. Choose fewer bars.");
+    result=std::move(source);revision=loopPlayer.changeRevision();return juce::Result::ok();
+}
+juce::Result GbaProcessor::replaceLoopNotes(std::vector<gba::loops::Note> notes,std::uint64_t expected){
+    const juce::ScopedLock lock(metadataLock);if(loopPlayer.changeRevision()!=expected)return juce::Result::fail("The source changed during the edit. Try the edit again.");
+    gba::loops::EditableSequence source;std::uint64_t revision=0;auto result=editableLoopSnapshot(source,revision);if(result.failed())return result;
+    const auto equal=[](const auto& a,const auto& b){return a.tick==b.tick&&a.duration==b.duration&&a.key==b.key&&a.velocity==b.velocity;};
+    if(notes.size()==source.notes.size()&&std::equal(notes.begin(),notes.end(),source.notes.begin(),equal))return juce::Result::ok();
+    source.notes=std::move(notes);if(!juce::String(source.name).endsWith(" (edited)"))source.name=juce::String(source.name).substring(0,150).toStdString()+" (edited)";
+    result=commitLoopMidi(std::move(source),true);if(result.wasOk()){composition.sourceId.clear();activeLoopSceneId.clear();++performanceChanges;}return result;
 }
 juce::Result GbaProcessor::editLoopNote(std::size_t index,const gba::loops::Note& note,std::uint64_t expected){
     const juce::ScopedLock lock(metadataLock);if(loopPlayer.changeRevision()!=expected)return juce::Result::fail("The source changed during the edit. Select the note again.");

@@ -4,7 +4,7 @@ namespace {
 bool integer(const juce::var& v){return v.isInt()||v.isInt64();}
 juce::var midiJson(const gba::loops::EditableSequence& s){
     auto* o=new juce::DynamicObject();juce::var result(o);o->setProperty("name",juce::String(s.name));o->setProperty("length",s.lengthTicks);o->setProperty("numerator",s.numerator);o->setProperty("denominator",s.denominator);o->setProperty("root",s.root);o->setProperty("minor",s.minor);o->setProperty("keyKnown",s.keyKnown);o->setProperty("sourceTempo",s.sourceTempo);o->setProperty("origin",s.origin);o->setProperty("scale",s.scaleId);
-    juce::Array<juce::var> notes;for(const auto& n:s.notes){juce::Array<juce::var> row;row.add(n.tick);row.add(n.duration);row.add(int(n.key));row.add(int(n.velocity));notes.add(juce::var(row));}o->setProperty("notes",juce::var(notes));return result;
+    o->setProperty("rootReference",s.rootReference);juce::Array<juce::var> notes;for(const auto& n:s.notes){juce::Array<juce::var> row;row.add(n.tick);row.add(n.duration);row.add(int(n.key));row.add(int(n.velocity));notes.add(juce::var(row));}o->setProperty("notes",juce::var(notes));return result;
 }
 bool readMidi(const juce::var& v,gba::loops::EditableSequence& s){
     if(!v.isObject()||!v["name"].isString()||!v["minor"].isBool()||!v["keyKnown"].isBool()||!v["notes"].isArray())return false;
@@ -13,6 +13,7 @@ bool readMidi(const juce::var& v,gba::loops::EditableSequence& s){
     s.name=v["name"].toString().toStdString();s.lengthTicks=int(v["length"]);s.numerator=int(v["numerator"]);s.denominator=int(v["denominator"]);s.root=int(v["root"]);s.minor=bool(v["minor"]);s.keyKnown=bool(v["keyKnown"]);
     if(!v["sourceTempo"].isDouble()&&!integer(v["sourceTempo"]))return false;s.sourceTempo=double(v["sourceTempo"]);
     if(v.getDynamicObject()->hasProperty("origin")){if(!v["origin"].isInt()||!v["scale"].isInt())return false;s.origin=int(v["origin"]);s.scaleId=int(v["scale"]);}
+    if(!v["rootReference"].isVoid()){if(!integer(v["rootReference"])||juce::int64(v["rootReference"])< -1||juce::int64(v["rootReference"])>11)return false;s.rootReference=int(v["rootReference"]);}
     for(const auto& row:*notes){const auto* a=row.getArray();if(!a||a->size()!=4)return false;for(const auto& n:*a)if(!integer(n)||juce::int64(n)<0||juce::int64(n)>gba::loops::EditableSequence::maxTicks)return false;const int key=int((*a)[2]),vel=int((*a)[3]);if(key>127||vel<1||vel>127)return false;s.notes.push_back({int((*a)[0]),int((*a)[1]),std::uint8_t(key),std::uint8_t(vel)});}
     return s.finish();
 }

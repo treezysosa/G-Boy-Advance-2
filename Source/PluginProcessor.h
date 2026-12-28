@@ -68,6 +68,8 @@ public:
     juce::Result shuffleLoopMidi(bool chordBlocks);
     juce::Result editLoopNote(std::size_t,const gba::loops::Note&,std::uint64_t expectedRevision);
     juce::Result deleteLoopNote(std::size_t,std::uint64_t expectedRevision);
+    juce::Result editableLoopSnapshot(gba::loops::EditableSequence&,std::uint64_t& revision) const;
+    juce::Result replaceLoopNotes(std::vector<gba::loops::Note>,std::uint64_t expectedRevision);
     juce::Result undoLoopMidi(bool redo=false);
     bool canUndoLoopMidi() const;
     bool canRedoLoopMidi() const;

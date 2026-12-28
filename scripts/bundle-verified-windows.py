@@ -46,21 +46,32 @@ mode retains the existing 155 takes. FRESH VARIATIONS (on by default) develops n
 MIDI on each Random/take request; disable it for original takes. Both modes have
 the same 20 genres. Composer fills all 4/8/16 bars itself.
 
-Drop one .mid/.midi from Explorer or a DAW file drag onto the loop window or
+Drop one .mid/.midi directly onto the piano roll, elsewhere in the loop window or
 main plugin. Both windows remain open. KEEP ON TOP keeps the loop window visible
 while working in another app; a host can still close its own plugin editor.
+
+PIANO ROLL
+Draw: click empty space, drag for length. Select: move/resize; double-click empty
+space to add. Erase: click/drag across notes; right-click also erases. Delete removes
+a selected note. Each gesture is one Undo; Ctrl+Z / Ctrl+Y are supported.
+TIME -/+ and PITCH -/+ zoom the view; FIT shows the whole region. Ctrl+wheel zooms
+around the cursor, Shift+wheel scrolls time, and normal wheel scrolls pitches.
+The larger multi-octave keyboard has Choose loop key and Play instrument modes.
+Use the root menu to select the loop key while playing. On a smaller window,
+scroll the browser vertically to reach the keyboard, transport and export controls.
+
 
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
 
-See RELEASE_0_25_0.md for controls and limits. Actual FL Studio/hardware handoff
+See RELEASE_0_26_0.md for controls and limits. Actual FL Studio/hardware handoff
 and human listening remain owner checks. Binaries are unsigned; distribution
 licensing remains deferred by the owner.
 """
     for folder in [stage,portable]:
         (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
-    shutil.copy2(ROOT/'docs/RELEASE_0_25_0.md',stage/'RELEASE_0_25_0.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_26_0.md',stage/'RELEASE_0_26_0.md')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

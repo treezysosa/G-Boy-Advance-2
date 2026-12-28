@@ -50,11 +50,13 @@ inline juce::Result readSuppliedMidi(const juce::File& file,gba::loops::Editable
 
 inline juce::ValueTree editableMidiState(const gba::loops::EditableSequence& source){
     juce::ValueTree tree("MIDI_SOURCE");tree.setProperty("name",juce::String(source.name),nullptr);tree.setProperty("length",source.lengthTicks,nullptr);tree.setProperty("numerator",source.numerator,nullptr);tree.setProperty("denominator",source.denominator,nullptr);tree.setProperty("root",source.root,nullptr);tree.setProperty("minor",source.minor,nullptr);tree.setProperty("keyKnown",source.keyKnown,nullptr);tree.setProperty("tempo",source.sourceTempo,nullptr);tree.setProperty("origin",source.origin,nullptr);tree.setProperty("scale",source.scaleId,nullptr);
+    tree.setProperty("rootReference",source.rootReference,nullptr);
     for(const auto& n:source.notes){juce::ValueTree note("N");note.setProperty("t",n.tick,nullptr);note.setProperty("d",n.duration,nullptr);note.setProperty("k",int(n.key),nullptr);note.setProperty("v",int(n.velocity),nullptr);tree.addChild(note,-1,nullptr);}return tree;
 }
 inline bool readEditableMidiState(const juce::ValueTree& tree,gba::loops::EditableSequence& source){
     if(!tree.hasType("MIDI_SOURCE")||tree.getNumChildren()>gba::loops::EditableSequence::maxNotes)return false;
     gba::loops::EditableSequence s;s.name=tree.getProperty("name").toString().toStdString();s.lengthTicks=int(tree.getProperty("length"));s.numerator=int(tree.getProperty("numerator",4));s.denominator=int(tree.getProperty("denominator",4));s.root=int(tree.getProperty("root",0));s.minor=bool(tree.getProperty("minor",false));s.keyKnown=bool(tree.getProperty("keyKnown",false));s.sourceTempo=double(tree.getProperty("tempo",120));s.origin=int(tree.getProperty("origin",0));s.scaleId=int(tree.getProperty("scale",0));
+    const auto reference=tree.getProperty("rootReference",-1);const auto text=reference.toString();if(reference.isBool()||(!reference.isInt()&&!reference.isInt64()&&!reference.isString())||text!=juce::String(text.getIntValue()))return false;s.rootReference=text.getIntValue();
     for(const auto& n:tree){if(!n.hasType("N"))return false;const int key=int(n.getProperty("k",-1)),vel=int(n.getProperty("v",0));if(key<0||key>127||vel<1||vel>127)return false;s.notes.push_back({int(n.getProperty("t",-1)),int(n.getProperty("d",0)),std::uint8_t(key),std::uint8_t(vel)});}
     if(!s.finish())return false;source=std::move(s);return true;
 }

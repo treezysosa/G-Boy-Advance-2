@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "UiSkins.h"
+#include "ConsoleKeyboard.h"
 
 class ConsoleLook final : public juce::LookAndFeel_V4 {
 public:
@@ -25,13 +26,6 @@ public:
     bool keyPressed(const juce::KeyPress&) override;
 private:
     std::array<std::unique_ptr<juce::Button>,4> directions;
-};
-class ConsoleKeyboard final : public juce::MidiKeyboardComponent {
-public:
-    explicit ConsoleKeyboard(juce::MidiKeyboardState& state):MidiKeyboardComponent(state,horizontalKeyboard) {}
-private:
-    void drawWhiteNote(int,juce::Graphics&,juce::Rectangle<float>,bool,bool,juce::Colour,juce::Colour) override;
-    void drawBlackNote(int,juce::Graphics&,juce::Rectangle<float>,bool,bool,juce::Colour) override;
 };
 class ConsoleRoundButton final : public juce::TextButton {
 public:

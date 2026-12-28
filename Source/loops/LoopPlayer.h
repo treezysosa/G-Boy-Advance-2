@@ -73,7 +73,7 @@ public:
         const std::span<const SourceEvent> events=current.imported?std::span<const SourceEvent>(editable->events):source.events;
         const double outputBeats=current.imported?double(current.bars*editable->barTicks())/ticksPerBeat:double(current.bars*4);
         const double window=current.imported?std::min(outputBeats,double(editable->lengthTicks)/ticksPerBeat):(current.bars==4?16.0:32.0);
-        const int sourceRoot=current.imported?editable->root:source.root;
+        const int pitchShift=current.imported?playbackPitchShift(*editable,current.root):nearestRootOffset(current.root,source.root);
         int offset=0;
         while(offset<samples) {
             const bool has=eventIndex<events.size()&&double(events[eventIndex].tick)/ticksPerBeat<window;
@@ -84,8 +84,7 @@ public:
             if(!has){if(!release(offset))break;phase-=window;if(phase<0)phase=0;eventIndex=0;}
             else {
                 const auto e=events[eventIndex++];
-                int transpose=(current.root-sourceRoot+12)%12;if(transpose>6)transpose-=12;
-                const int key=std::clamp(int(e.key)+transpose,0,127);
+                const int key=std::clamp(int(e.key)+pitchShift,0,127);
                 if(!append({offset,std::uint8_t(key),e.velocity,e.on})) {
                     // Oversized host blocks cannot overrun the fixed event buffer
                     // or strand a loop-owned note. No heap work on this path.

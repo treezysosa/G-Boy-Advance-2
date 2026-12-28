@@ -37,6 +37,7 @@ Source: "{#Artifacts}\Standalone\G Boy Advance 2.exe"; DestDir: "{app}"; Flags: 
 Source: "..\docs\USER_MANUAL.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_24_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_25_0.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\RELEASE_0_26_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_23_1.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_23_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\LOOP_GENERATOR.md"; DestDir: "{app}"; Flags: ignoreversion
