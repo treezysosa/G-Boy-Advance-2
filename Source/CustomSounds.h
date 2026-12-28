@@ -30,7 +30,7 @@ public:
     juce::Result saveAs(juce::String,const gba::Settings&);
     juce::Result rename(juce::String,juce::String);
     juce::Result remove(juce::String);
-    std::unique_ptr<MaizePlayer> playbackCopy(double,int,const gba::Settings&,juce::String& error) const;
+    std::shared_ptr<MaizePlayer> playbackCopy(double,int,const gba::Settings&,juce::String& error) const;
     void showEditor();void closeEditor();
     juce::File folder() const{return base;}
     static gba::Settings neutralSettings();
@@ -42,6 +42,7 @@ private:
     Entry selected;juce::String status="Choose your exported x64 Maize player, then import or drop .mse instruments.";juce::File defaultPlayer;
     std::uint64_t pendingGeneration=0;
     bool busy=false;std::atomic<bool> switched{false};std::atomic<std::uint64_t> changes{0},generation{0};
+    mutable std::vector<std::shared_ptr<MaizePlayer>> offlinePlayers;
     std::unique_ptr<MaizePlayer> current;std::vector<std::unique_ptr<MaizePlayer>> retired;
     std::atomic<MaizePlayer*> published{nullptr},hazard{nullptr};std::atomic<double> sampleRate{48000};std::atomic<int> blockSize{512};
     juce::String editorState;

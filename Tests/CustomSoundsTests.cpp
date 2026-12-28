@@ -4,6 +4,7 @@
 #include "SoundFontFixture.h"
 #include <iostream>
 #include <stdexcept>
+#include <thread>
 
 namespace {
 void pumpCustom(int ms=20){juce::MessageManager::getInstance()->runDispatchLoopUntil(ms);}
@@ -71,6 +72,13 @@ int runCustomSoundsTests(){
     p->customSounds.showEditor();restored->customSounds.showEditor();pumpCustom(100);p->customSounds.closeEditor();restored->customSounds.closeEditor();
     const auto sf=root.getChildFile("switch.sf2");auto fixture=sf2fixture::bank();check(sf.replaceWithData(fixture.data(),fixture.size()),"Source-switch SF2 fixture failed");p->romHacks.loadFile(sf);check(p->romHacks.waitUntilIdle(10000),"SoundFont switch stalled");check(p->romHacks.enabled()&&!p->customSounds.enabled(),"SoundFont activation did not release custom mode");
     p->customSounds.load(original);check(waitCustom([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Returning to custom bank failed");check(!p->romHacks.enabled(),"Returning to custom bank left SoundFont enabled");
+    {
+        juce::String error;auto offline=p->customSounds.playbackCopy(48000,257,p->snapshot(),error);check(offline&&offline.use_count()>=2,"Export player has no UI lifetime owner");
+        p->presets.restoreDefault();pumpCustom(150);
+        check(offline.use_count()>=2,"Switching source released the export player's UI owner");
+        std::thread worker([copy=std::move(offline)]() mutable {std::array<float,257> l{},r{};copy->midi(0x90,48,100);copy->render(l.data(),r.data(),257);copy.reset();});worker.join();pumpCustom(150);
+        p->customSounds.load(original);check(waitCustom([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Custom instrument failed after worker retirement/source switch");
+    }
     const auto hostFixture=juce::SystemStats::getEnvironmentVariable("GBA_MAIZE_HOST_STATE_FILE",{});
     if(hostFixture.isNotEmpty()){
         auto hosted=std::make_unique<GbaProcessor>();hosted->setRateAndBufferSizeDetails(48000,257);hosted->prepareToPlay(48000,257);hosted->customSounds.configurePlayer(player);hosted->customSounds.importBank(bank);

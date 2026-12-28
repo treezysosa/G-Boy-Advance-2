@@ -21,7 +21,7 @@
 // Persistent files are intentional: DAW projects may reference dragged WAVs.
 class LoopExport final : private juce::Thread {
 public:
-    struct Job {gba::loops::EditableSequence source;gba::loops::Player::Recipe recipe;gba::Settings settings;juce::var soundFont;double tempo=120,rate=48000;std::unique_ptr<gba::SoundFont> playback;std::unique_ptr<MaizePlayer> customPlayback;juce::File midiFile;};
+    struct Job {gba::loops::EditableSequence source;gba::loops::Player::Recipe recipe;gba::Settings settings;juce::var soundFont;double tempo=120,rate=48000;std::unique_ptr<gba::SoundFont> playback;std::shared_ptr<MaizePlayer> customPlayback;juce::File midiFile;};
     struct View {juce::File wav,midi;juce::String status;bool busy=false,ready=false;std::uint64_t signature=0;bool midiReady=false;float progress=0;};
     explicit LoopExport(juce::File root):Thread("GBA2 requested WAV export"),folder(root.getChildFile("Loop Exports")){summary.status="MIDI prepares independently. Click PREPARE WAV when audio is needed.";}
     ~LoopExport() override {signalThreadShouldExit();++generation;notify();stopThread(-1);}
