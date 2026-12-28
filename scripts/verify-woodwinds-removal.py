@@ -50,6 +50,15 @@ def main():
         assert levels_after[key] == {i: v for i, v in levels_before[key].items() if i not in ids}
     assert levels_after['gainCeilingIds'] == [i for i in levels_before['gainCeilingIds'] if i not in ids]
     assert levels_after['targets'] == {c: v for c, v in levels_before['targets'].items() if c != 'Woodwinds'}
+    expected_levels = dict(levels_before)
+    expected_levels.pop('recipeSha256')
+    for key in ['volumes', 'presetTargets']:
+        expected_levels[key] = {i: v for i, v in expected_levels[key].items() if i not in ids}
+    expected_levels['gainCeilingIds'] = [i for i in expected_levels['gainCeilingIds'] if i not in ids]
+    expected_levels['targets'] = {c: v for c, v in expected_levels['targets'].items() if c != 'Woodwinds'}
+    actual_levels = dict(levels_after)
+    actual_levels.pop('recipeSha256')
+    assert actual_levels == expected_levels, 'Calibration metadata or retained values changed'
     for path in (ROOT / 'Presets').glob('*.json'):
         if path.name not in {'factory.json', 'factory-index.json', 'factory-levels.json', 'expansion-designs.json'}:
             assert path.read_bytes().replace(b'\r\n', b'\n') == (args.reference / 'Presets' / path.name).read_bytes().replace(b'\r\n', b'\n'), path.name

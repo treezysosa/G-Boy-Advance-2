@@ -14,7 +14,13 @@ def main():
     assert all(evidence[c['id']]['sourceTempo']==150 for c in clips if c['style']==19)
     if args.reference:
         old_levels=json.loads((args.reference/'Presets/factory-levels.json').read_text());new_levels=json.loads((ROOT/'Presets/factory-levels.json').read_text())
-        old_levels.pop('recipeSha256');new_levels.pop('recipeSha256');assert old_levels==new_levels,'Factory calibration values changed'
+        old_levels.pop('recipeSha256');new_levels.pop('recipeSha256')
+        if old_levels!=new_levels:
+            # A category retirement may remove its calibration entries, while
+            # every surviving patch and level must still match exactly.
+            import subprocess,sys
+            subprocess.run([sys.executable,str(ROOT/'scripts/verify-woodwinds-removal.py'),
+                            '--reference',str(args.reference)],check=True)
         import re
         source=(args.reference/'Source/loops/LoopBank.h').read_text()
         old_rows=re.findall(r'\{"([^"]+)","[^"]+",\d+,\d+,(?:true|false),notes(\d+),events\d+(?:,(?:true|false))?\}',source)
