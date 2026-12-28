@@ -2,6 +2,8 @@
 
 0.27.1 expands **Detroit / Flint Bounce** in Offline composer with **Classic Bounce, Hammer Keys, Bell Cuts and Minor Stabs**. The FLINT FEEL selector supports direct choices or seeded Random. Try 98 BPM with a piano, bell or loaded SoundFont. Variation, octave controls and chord lock remain available. [Controls and validation](docs/RELEASE_0_27_1.md).
 
+The 0.27.1 x64 build passed **18 Windows / 15 core suites**, 189 native composer-control assertions within **9,020 JUCE checks**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. The native Flint selector, project/scenes, factory synth and loaded SoundFont playback, MIDI/WAV exports and screenshot passed. External reference audio was not auditioned; human style comparison and actual FL Studio/device handoff remain owner checks.
+
 0.27.0 adds a direct **Milwaukee feel selector**, **melody octave range**, **Variation %** and **LOCK CHORDS**. Generate applies the controls; chord lock retains exact chord notes, timing and velocity while varying melody. Projects/scenes and Undo retain explicit note roles. [Controls and validation](docs/RELEASE_0_27_0.md).
 
 The corrected 0.27.0 Windows x64 build passed **17 Windows / 14 core suites**, 161 new native control assertions within **8,992 JUCE checks**, pluginval strictness 10, Steinberg 47/47 and installer lifecycle checks. Normal/compact native screenshots were inspected. Whole-melody transposition includes its final tonic. Actual FL Studio/device handoff and human listening remain owner checks; prepared binaries are unsigned and licensing remains deferred.
