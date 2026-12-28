@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Source/loops/SourceVariation.h', 'docs/RELEASE_0_25_0.md',
     'Source/loops/Composer.h', 'Source/ComposerState.h', 'Source/ComposerControls.h',
     'Tests/ComposerTests.cpp', 'Tests/CompositionIntegrationTests.cpp',
     'scripts/bundle-verified-windows.py', 'docs/RELEASE_0_24_0.md',

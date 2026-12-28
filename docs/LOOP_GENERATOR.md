@@ -1,3 +1,13 @@
+# 0.25.0 update
+
+Drop one `.mid`/`.midi` onto the main plugin or Loop Generator. Windows stay open;
+KEEP ON TOP is enabled by default and can be turned off. Source library defaults
+to FRESH VARIATIONS on each explicit take/random/genre/key request; disable it
+for original takes. The same 20 genres work in Offline composer, which now uses
+recurring motifs, planned chords, smoother voicings and tonic endings.
+[Current controls and validation](RELEASE_0_25_0.md). Earlier sections below
+describe the original source-library workflow and historical releases.
+
 > 0.24.0 adds **Offline composer** and GENERATE NEW: local genre/scale-based melodies and chords, complete 4/8/16-bar composition, reproducible seeds, editing and exports. The source-library mode remains available. [Controls and limits](RELEASE_0_24_0.md).
 
 > 0.23.1 adds **Detroit / Flint Bounce**: ten original phrases, with C minor / 150 BPM source timing and editable MIDI. There are now 155 selectable takes across 20 styles (160 retained records). [Release notes](RELEASE_0_23_1.md).

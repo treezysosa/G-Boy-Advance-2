@@ -75,6 +75,8 @@ public:
     ComposerState composerState() const;
     juce::Result setComposerState(ComposerState);
     juce::Result composeLoop(int root,int bars,bool play=true);
+    juce::Result varySourceLoop(int clip,int root,int bars,bool play=true);
+    juce::Result randomSourceVariation(int style,int root,int bars);
     juce::Result prepareLoopMidi();
     juce::Result renderLoopWave(std::uint64_t signature);
     LoopScene captureLoopScene() const;

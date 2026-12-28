@@ -36,24 +36,31 @@ Open Loop Generator, choose Offline composer, pick a genre, key, scale and
 4/8/16 bars, then press GENERATE NEW. Density, complexity, swing and melody/chord
 parts apply on Generate. Click a piano key to generate in that tonic. Lock the
 16-character seed to reproduce the same request. Unlocked Generate creates
-fresh local note data; no API, internet, account, model or GPU is required.
+fresh local note data with recurring motifs, chord-tone anchors and phrase cadences;
+no API, internet, account, model or GPU is required.
 
 Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
 and save a scene. MIDI drag/copy is available without audio rendering.
 PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
-mode retains the existing 155 takes. Composer fills all 4/8/16 bars itself.
+mode retains the existing 155 takes. FRESH VARIATIONS (on by default) develops new
+MIDI on each Random/take request; disable it for original takes. Both modes have
+the same 20 genres. Composer fills all 4/8/16 bars itself.
+
+Drop one .mid/.midi from Explorer or a DAW file drag onto the loop window or
+main plugin. Both windows remain open. KEEP ON TOP keeps the loop window visible
+while working in another app; a host can still close its own plugin editor.
 
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
 
-See RELEASE_0_24_0.md for controls and limits. Actual FL Studio/hardware handoff
+See RELEASE_0_25_0.md for controls and limits. Actual FL Studio/hardware handoff
 and human listening remain owner checks. Binaries are unsigned; distribution
 licensing remains deferred by the owner.
 """
     for folder in [stage,portable]:
         (folder/'INSTALL-WINDOWS.txt').write_text(guide,encoding='utf-8')
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
-    shutil.copy2(ROOT/'docs/RELEASE_0_24_0.md',stage/'RELEASE_0_24_0.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_25_0.md',stage/'RELEASE_0_25_0.md')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

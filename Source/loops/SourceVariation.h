@@ -1,0 +1,52 @@
+#pragma once
+#include "Composer.h"
+#include <random>
+
+namespace gba::loops {
+// Control-thread development of a library performance. The stored source bank
+// stays unchanged; the completed variation is published as editable MIDI.
+class SourceVariation {
+public:
+    static bool create(const Clip& clip,int root,int bars,std::uint64_t seed,EditableSequence& output){
+        if(root<0||root>11||(bars!=4&&bars!=8&&bars!=16)||clip.root<0||clip.root>11||clip.notes.empty())return false;
+        std::mt19937_64 random(seed);
+        auto pick=[&](int n){return int(random()%std::uint64_t(n));};
+        const int scaleId=clip.minor?1:2;const auto scale=Composer::scale(scaleId);
+        const int a=pick(5)-2,b=pick(5)-2,response=pick(3)-1;
+        const std::array<int,4> movement{a,b,a,b+response};
+        int transpose=(root-clip.root+12)%12;if(transpose>6)transpose-=12;
+        EditableSequence result;result.name="Variation / "+std::string(clip.name)+" / "+Composer::seedText(seed);
+        result.root=root;result.minor=clip.minor;result.keyKnown=true;result.scaleId=scaleId;result.origin=1;result.lengthTicks=bars*3840;
+        for(int bar=0;bar<bars;++bar){
+            const int originalBar=bar%8,begin=originalBar*3840;
+            const int shift=bar==bars-1?0:movement[std::size_t(bar%4)]+(bar>=8?response:0);
+            const int gate=78+pick(28),offbeat=(pick(3)-1)*60;
+            for(auto n:clip.notes){
+                if(n.tick<begin||n.tick>=begin+3840)continue;
+                const int local=n.tick-begin;
+                n.tick=bar*3840+std::clamp(local+(local%960>120?offbeat:0),0,3839);
+                n.key=std::uint8_t(std::clamp(diatonic(int(n.key),clip.root,scale,shift)+transpose,0,127));
+                n.duration=std::clamp(n.duration*gate/100,1,result.lengthTicks-n.tick);
+                n.velocity=std::uint8_t(std::clamp(int(n.velocity)+pick(9)-4,1,127));
+                result.notes.push_back(n);
+            }
+        }
+        if(result.notes.empty()||!result.finish())return false;
+        // Do not extend a retrigger beyond the next onset of the same key.
+        std::array<int,128> next;next.fill(result.lengthTicks);
+        for(auto i=result.notes.rbegin();i!=result.notes.rend();++i){i->duration=std::min(i->duration,next[i->key]-i->tick);next[i->key]=i->tick;}
+        std::erase_if(result.notes,[](const auto& n){return n.duration<=0;});
+        if(!result.finish())return false;
+        output=std::move(result);return true;
+    }
+private:
+    static int diatonic(int key,int root,const Composer::Scale& scale,int movement){
+        int pc=(key-root)%12;if(pc<0)pc+=12;
+        int index=-1;for(int i=0;i<scale.size;++i)if(scale.notes[std::size_t(i)]==pc)index=i;
+        if(index<0)return key; // Retain intentional chromatic source tones.
+        int octave=(key-root-pc)/12;index+=movement;
+        while(index<0){index+=scale.size;--octave;}
+        return root+12*(octave+index/scale.size)+scale.notes[std::size_t(index%scale.size)];
+    }
+};
+}

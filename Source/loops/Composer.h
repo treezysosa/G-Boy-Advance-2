@@ -64,65 +64,84 @@ public:
         return h;
     }
     static std::string seedText(std::uint64_t seed){constexpr char hex[]="0123456789abcdef";std::string s(16,'0');for(int i=15;i>=0;--i){s[std::size_t(i)]=hex[seed&15];seed>>=4;}return s;}
+    struct HarmonyPlan {std::array<int,16> degrees{};int style=0,scale=1;};
+    static HarmonyPlan plan(const Options& o){
+        if(!valid(o))return {};
+        Random random{o.seed};HarmonyPlan p;p.style=o.style<0?random.pick(int(styles.size())):o.style;
+        p.scale=o.scale==0?(styles[std::size_t(p.style)].minor?1:2):o.scale;
+        const auto s=scale(p.scale);const auto& kit=styles[std::size_t(p.style)];
+        const int dominant=s.size==7?4:3;
+        // Four-bar harmonic sentences: tonic, departure, tension, resolution.
+        // Longer forms share a harmonic theme and develop the second sentence.
+        std::array<int,8> theme{};
+        theme[0]=0;theme[1]=s.size==7?(kit.richChords?(random.chance(50)?1:5):(random.chance(50)?3:5)):1+random.pick(s.size-1);
+        theme[2]=s.size==7?(random.chance(50)?3:1):2;theme[3]=dominant;
+        theme[4]=0;theme[5]=s.size==7?(random.chance(50)?5:3):1;
+        theme[6]=dominant;theme[7]=0;
+        if(o.bars==4){theme[2]=dominant;theme[3]=0;}
+        for(int bar=0;bar<o.bars;++bar){p.degrees[std::size_t(bar)]=theme[std::size_t(bar%8)];if(bar>=8&&bar%8==1)p.degrees[std::size_t(bar)]=s.size==7?1:2;}
+        p.degrees[std::size_t(o.bars-1)]=0;return p;
+    }
+    static std::string progressionText(const Options& o){
+        if(!valid(o))return {};
+        const auto p=plan(o);const auto s=scale(p.scale);
+        static constexpr const char* roman[]{"I","II","III","IV","V","VI","VII"};std::string text="Harmony: ";
+        for(int bar=0;bar<o.bars;++bar){if(bar)text+=" - ";const int degree=p.degrees[std::size_t(bar)];std::string label=roman[degree];
+            if(s.size==7){const int third=(s.notes[std::size_t((degree+2)%7)]+12*((degree+2)/7))-s.notes[std::size_t(degree)];if(third==3)for(auto& c:label)c=char(c-'A'+'a');}
+            text+=label;
+        }return text;
+    }
     static bool compose(const Options& options,EditableSequence& output,int& selectedStyle,int& selectedScale){
         if(!valid(options))return false;
-        Random random{options.seed};const int family=options.style<0?random.pick(int(styles.size())):options.style;
-        const auto& kit=styles[std::size_t(family)];const int scaleId=options.scale==0?(kit.minor?1:2):options.scale;const auto notes=scale(scaleId);
+        const auto harmonyPlan=plan(options);const int family=harmonyPlan.style,scaleId=harmonyPlan.scale;
+        const auto& kit=styles[std::size_t(family)];const auto notes=scale(scaleId);Random random{options.seed^0xa0761d6478bd642fULL};
         EditableSequence result;result.origin=2;result.scaleId=scaleId;result.root=options.root;result.minor=notes.minor;result.keyKnown=true;result.lengthTicks=options.bars*4*ticksPerBeat;
         result.name="Composed "+std::string(kit.name)+" / "+std::string(scaleNames[std::size_t(scaleId)])+" / "+seedText(options.seed);
         result.notes.reserve(512);
         const int steps=4*ticksPerBeat/kit.grid;
         std::array<std::array<bool,16>,2> rhythm{};std::array<std::array<int,16>,2> contour{};
         const int probability=std::clamp(18+options.density*55/100+kit.densityBias,8,92);
+        int degree=0;
+        // Compose one two-bar motif once, then reuse its rhythm and contour.
         for(int motif=0;motif<2;++motif){
-            int active=0,degree=random.pick(notes.size);
-            for(int i=0;i<steps;++i){const bool off=(i*kit.grid)%ticksPerBeat!=0;const int weight=probability+(off?kit.syncopation/5:-kit.syncopation/8);rhythm[std::size_t(motif)][std::size_t(i)]=random.chance(weight);active+=rhythm[std::size_t(motif)][std::size_t(i)];degree+=random.pick(options.complexity>65?7:5)-(options.complexity>65?3:2);contour[std::size_t(motif)][std::size_t(i)]=degree;}
-            if(active<2){rhythm[std::size_t(motif)][0]=true;rhythm[std::size_t(motif)][std::size_t(std::min(steps-1,steps/2+1))]=true;}
-        }
-        int chordDegree=0,lastMelody=nearest(kit.registerNote,options.root,scaleId,72,95);std::vector<int> previousChord;
-        for(int bar=0;bar<options.bars;++bar){
-            if(bar>0){
-                // Generic functional degree motion and cadences, not stored songs.
-                const int move=random.pick(100);
-                if(bar==options.bars-1)chordDegree=random.chance(55)?0:notes.size-1;
-                else if(move<22)chordDegree=0;
-                else if(move<52)chordDegree=(chordDegree+3)%notes.size;
-                else if(move<78)chordDegree=(chordDegree+4)%notes.size;
-                else chordDegree=random.pick(notes.size);
+            int active=0;
+            for(int i=0;i<steps;++i){
+                const bool off=(i*kit.grid)%ticksPerBeat!=0;
+                rhythm[std::size_t(motif)][std::size_t(i)]=i==0||random.chance(probability+(off?kit.syncopation/5:-kit.syncopation/8));
+                if(i==steps-1)rhythm[std::size_t(motif)][std::size_t(i)]=false;
+                active+=rhythm[std::size_t(motif)][std::size_t(i)];
+                const int movement=random.pick(100);degree=std::clamp(degree+(movement<24?-1:movement<48?1:movement<65?0:movement<83?-2:2),-3,5);
+                contour[std::size_t(motif)][std::size_t(i)]=degree;
             }
+            if(active<2)rhythm[std::size_t(motif)][std::size_t(steps/2)]=true;
+        }
+        int lastMelody=nearest(kit.registerNote,options.root,scaleId,72,95);std::vector<int> previousChord;
+        for(int bar=0;bar<options.bars;++bar){
             const int base=bar*4*ticksPerBeat;
-            auto harmony=chord(options.root,scaleId,chordDegree,kit,options.complexity,previousChord);
+            auto harmony=chord(options.root,scaleId,harmonyPlan.degrees[std::size_t(bar)],kit,options.complexity,previousChord);
             if(options.parts!=1){
                 const bool chopped=kit.gate<60;const int hits=chopped&&options.density>35?2:1;
-                for(int hit=0;hit<hits;++hit){const int at=base+hit*2*ticksPerBeat;const int duration=chopped?ticksPerBeat*(35+random.pick(45))/100:(hits==1?4*ticksPerBeat-120:2*ticksPerBeat-120);for(int key:harmony)add(result,at,duration,key,66+random.pick(22));}
+                for(int hit=0;hit<hits;++hit){const int at=base+hit*2*ticksPerBeat;const int duration=chopped?ticksPerBeat*(40+random.pick(40))/100:4*ticksPerBeat-120;for(int key:harmony)add(result,at,duration,key,68+random.pick(18));}
             }
             previousChord=harmony;
             if(options.parts==2)continue;
-            const int motif=(bar%4==3||bar%4==1)?1:0;std::vector<Note> melody;melody.reserve(20);
+            const int motif=bar%2;std::vector<Note> melody;melody.reserve(16);
             for(int slot=0;slot<steps;++slot){
-                bool play=rhythm[std::size_t(motif)][std::size_t(slot)];
-                if(bar>=2&&random.chance(options.complexity/3))play=!play;
-                if(!play)continue;
-                int at=base+slot*kit.grid;
-                if((at/480)%2==1)at+=options.swing*240/100;
-                if(options.complexity>35&&slot>0)at+=random.pick(25)-12;
-                at=std::clamp(at,base,base+4*ticksPerBeat-90);
-                int key;
-                if(slot==0||random.chance(70-options.complexity/3)){
-                    key=harmony[std::size_t(random.pick(int(harmony.size())))];while(key<kit.registerNote-3)key+=12;
-                    key=nearest(key,options.root,scaleId,72,95);
-                }else{
-                    int degree=contour[std::size_t(motif)][std::size_t(slot)]+chordDegree;while(degree<0)degree+=notes.size;
-                    key=72+options.root+notes.notes[std::size_t(degree%notes.size)]+12*((degree/notes.size)%2);
-                    key=nearest(key,options.root,scaleId,72,95);
-                }
-                if(bar%4==3&&slot>=steps-3)key=nearest(72+options.root,options.root,scaleId,72,95);
-                if(std::abs(key-lastMelody)>12&&random.chance(70))key=nearest((key+lastMelody)/2,options.root,scaleId,72,95);
-                const int duration=std::max(90,kit.grid*(kit.gate+random.pick(30))/100);
-                melody.push_back({at,duration,std::uint8_t(key),std::uint8_t(76+random.pick(29)+(slot==0?4:0))});lastMelody=key;
+                if(!rhythm[std::size_t(motif)][std::size_t(slot)])continue;
+                const bool ending=bar==options.bars-1;
+                if((ending||bar%4==3)&&slot>steps-3)continue;
+                int at=base+slot*kit.grid;if((at/480)%2==1)at+=options.swing*240/100;
+                int contourDegree=contour[std::size_t(motif)][std::size_t(slot)];
+                if(bar>=8)contourDegree=2-contourDegree;
+                if(bar%4>=2&&slot>=steps/2)contourDegree+=options.complexity>35?(bar%4==2?1:-1):0;
+                const int wanted=scalePitch(72+options.root,contourDegree,notes);
+                const bool strong=(slot*kit.grid)%ticksPerBeat==0;
+                const int key=melodyPitch(wanted,lastMelody,options.root,scaleId,harmony,strong);
+                const int duration=std::max(90,kit.grid*(kit.gate+random.pick(25))/100);
+                melody.push_back({at,duration,std::uint8_t(key),std::uint8_t(80+random.pick(24)+(strong?4:0))});lastMelody=key;
             }
             if(melody.empty())melody.push_back({base,kit.grid,std::uint8_t(lastMelody),90});
-            std::sort(melody.begin(),melody.end(),[](auto a,auto b){return a.tick<b.tick;});
+            if(bar==options.bars-1){melody.back().key=std::uint8_t(72+options.root);melody.back().duration=base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}
             for(std::size_t i=0;i<melody.size();++i){auto n=melody[i];const int end=i+1<melody.size()?melody[i+1].tick:base+4*ticksPerBeat;n.duration=std::min(n.duration,end-n.tick);if(n.duration>0)result.notes.push_back(n);}
         }
         if(result.notes.empty()||!result.finish())return false;
@@ -136,16 +155,28 @@ private:
         bool chance(int percent) noexcept {return pick(100)<std::clamp(percent,0,100);}
     };
     static int nearest(int wanted,int root,int id,int low,int high){int best=low,distance=1000;for(int key=low;key<=high;++key)if(inScale(key,root,id)&&std::abs(key-wanted)<distance){best=key;distance=std::abs(key-wanted);}return best;}
+    static int scalePitch(int tonic,int degree,const Scale& s){int octave=0;while(degree<0){degree+=s.size;--octave;}return tonic+s.notes[std::size_t(degree%s.size)]+12*(octave+degree/s.size);}
+    static int melodyPitch(int wanted,int previous,int root,int id,const std::vector<int>& harmony,bool strong){
+        int best=72,cost=10000;
+        for(int key=72;key<=95;++key){if(!inScale(key,root,id))continue;if(strong&&std::none_of(harmony.begin(),harmony.end(),[&](int chordKey){return key%12==chordKey%12;}))continue;
+            const int movement=std::abs(key-previous);const int candidate=std::abs(key-wanted)*3+movement*2+std::max(0,movement-7)*5;
+            if(candidate<cost){best=key;cost=candidate;}
+        }return best;
+    }
     static void add(EditableSequence& s,int at,int duration,int key,int velocity){if(at>=0&&at<s.lengthTicks&&key>=0&&key<=127&&duration>0)s.notes.push_back({at,std::min(duration,s.lengthTicks-at),std::uint8_t(key),std::uint8_t(std::clamp(velocity,1,127))});}
     static std::vector<int> chord(int root,int id,int degree,const Style& kit,int complexity,const std::vector<int>& previous){
-        const auto s=scale(id);const int tonic=48+root+s.notes[std::size_t(degree%s.size)];std::vector<int> pcs{tonic};
-        if(!kit.powerChords){for(int interval:{3,4,5})if(inScale(tonic+interval,root,id)){pcs.push_back(tonic+interval);break;}}
-        for(int interval:{7,6,8,5})if(inScale(tonic+interval,root,id)&&std::find(pcs.begin(),pcs.end(),tonic+interval)==pcs.end()){pcs.push_back(tonic+interval);break;}
-        if(kit.richChords&&complexity>50)for(int interval:{10,11})if(inScale(tonic+interval,root,id)){pcs.push_back(tonic+interval);break;}
-        for(auto& key:pcs){while(key>68)key-=12;while(key<44)key+=12;}
-        std::sort(pcs.begin(),pcs.end());pcs.erase(std::unique(pcs.begin(),pcs.end()),pcs.end());
-        if(!previous.empty())for(auto& key:pcs){int best=key,cost=1000;for(int shift:{-12,0,12}){const int candidate=key+shift;if(candidate<44||candidate>68)continue;int distance=1000;for(int old:previous)distance=std::min(distance,std::abs(old-candidate));if(distance<cost){best=candidate;cost=distance;}}key=best;}
-        std::sort(pcs.begin(),pcs.end());pcs.erase(std::unique(pcs.begin(),pcs.end()),pcs.end());return pcs;
+        const auto s=scale(id);const int tonic=48+root;std::vector<int> raw{scalePitch(tonic,degree,s)};
+        if(s.size==7){if(!kit.powerChords)raw.push_back(scalePitch(tonic,degree+2,s));raw.push_back(scalePitch(tonic,degree+4,s));if(kit.richChords&&complexity>50)raw.push_back(scalePitch(tonic,degree+6,s));}
+        else {const int first=raw.front();if(!kit.powerChords)for(int interval:{3,4,5})if(inScale(first+interval,root,id)){raw.push_back(first+interval);break;}for(int interval:{7,6,8,5})if(inScale(first+interval,root,id)&&std::find(raw.begin(),raw.end(),first+interval)==raw.end()){raw.push_back(first+interval);break;}}
+        std::sort(raw.begin(),raw.end());std::vector<int> best;int bestCost=100000;
+        // Compare whole inversions, preserving distinct chord voices.
+        for(std::size_t inversion=0;inversion<raw.size();++inversion)for(int octave=-3;octave<=1;++octave){
+            auto candidate=raw;for(std::size_t i=0;i<inversion;++i)candidate[i]+=12;for(auto& key:candidate)key+=octave*12;std::sort(candidate.begin(),candidate.end());if(candidate.front()<44||candidate.back()>68)continue;
+            int cost=0;for(std::size_t i=0;i<candidate.size();++i)cost+=previous.empty()?std::abs(candidate[i]-(48+root+int(i)*4)):std::abs(candidate[i]-previous[std::min(i,previous.size()-1)]);
+            if(cost<bestCost){bestCost=cost;best=std::move(candidate);}
+        }
+        if(best.empty()){for(int key:raw){while(key>68)key-=12;while(key<44)key+=12;best.push_back(key);}std::sort(best.begin(),best.end());}
+        return best;
     }
 };
 }

@@ -764,13 +764,18 @@ void GbaEditor::showLoopGenerator(){
 }
 void GbaEditor::closeOverlay() {overlay.reset();setMainControlsEnabled(true);grabKeyboardFocus();}
 bool GbaEditor::isInterestedInFileDrag(const juce::StringArray& files) {
-    return files.size()==1&&juce::File::isAbsolutePath(files[0])&&juce::File(files[0]).hasFileExtension("sf2");
+    return files.size()==1&&juce::File::isAbsolutePath(files[0])&&juce::File(files[0]).hasFileExtension("sf2;mid;midi");
 }
-void GbaEditor::fileDragEnter(const juce::StringArray& files,int,int) {soundFontDrag=isInterestedInFileDrag(files);repaint();}
-void GbaEditor::fileDragExit(const juce::StringArray&) {soundFontDrag=false;repaint();}
+void GbaEditor::fileDragEnter(const juce::StringArray& files,int,int) {soundFontDrag=isInterestedInFileDrag(files);midiFileDrag=soundFontDrag&&juce::File(files[0]).hasFileExtension("mid;midi");repaint();}
+void GbaEditor::fileDragExit(const juce::StringArray&) {soundFontDrag=false;midiFileDrag=false;repaint();}
 void GbaEditor::filesDropped(const juce::StringArray& files,int,int) {
-    soundFontDrag=false;repaint();
+    soundFontDrag=false;midiFileDrag=false;repaint();
     if(!isInterestedInFileDrag(files))return;
+    if(juce::File(files[0]).hasFileExtension("mid;midi")){
+        showLoopGenerator();
+        if(auto* window=dynamic_cast<LoopBrowserWindow*>(loopWindow.get()))window->importMidi(juce::File(files[0]));
+        return;
+    }
     // Same bounded, asynchronous loader/cache as LOAD SF2. Invalid banks retain
     // the working instrument and report their error inside the ROM Hacks panel.
     processor.romHacks.loadFile(juce::File(files[0]));
@@ -781,7 +786,7 @@ void GbaEditor::paintOverChildren(juce::Graphics& g) {
     auto bounds=getLocalBounds().toFloat().reduced(10);
     g.setColour(juce::Colours::black.withAlpha(.68f));g.fillRoundedRectangle(bounds,18);
     g.setColour(uiColour(*this,0xffb792ff));g.drawRoundedRectangle(bounds.reduced(2),16,3);
-    caption(g,"DROP SF2 TO LOAD ROM HACKS",bounds.withSizeKeepingCentre(bounds.getWidth()-30,50),float(getWidth())/42);
+    caption(g,midiFileDrag?"DROP MIDI INTO LOOP GENERATOR":"DROP SF2 TO LOAD ROM HACKS",bounds.withSizeKeepingCentre(bounds.getWidth()-30,50),float(getWidth())/42);
 }
 bool GbaEditor::keyPressed(const juce::KeyPress& key) {
     if(key==juce::KeyPress::escapeKey&&overlay){closeOverlay();return true;}

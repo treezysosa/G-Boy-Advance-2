@@ -79,7 +79,7 @@ private:
     std::array<int,4> mapping {{-1,-1,-1,-1}};
     std::unique_ptr<juce::Component> overlay;
     bool signalLed=false;
-    bool soundFontDrag=false;
+    bool soundFontDrag=false,midiFileDrag=false;
     juce::Image housingCache;
     float housingScale=0;
     int housingSkin=-1;
