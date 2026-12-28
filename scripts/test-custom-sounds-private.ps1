@@ -52,6 +52,7 @@ try {
     Copy-Item (Join-Path $root 'input/player.dll') $env:GBA_MAIZE_TEST_PLAYER
     Copy-Item (Join-Path $root 'input/instrument.mse') $env:GBA_MAIZE_TEST_BANK
     New-Item -ItemType Directory -Force build/maize-report | Out-Null
+    $env:GBA_MAIZE_HOST_STATE_FILE=Join-Path $root 'private-vst3-state.bin'
     $exe=Join-Path $PWD 'build/gba2-integration_artefacts/Release/gba2-integration.exe'
     $out=Join-Path $root 'raw-stdout.txt'
     $publicOut=Join-Path $PWD 'build/maize-report/custom-integration.txt'
@@ -63,9 +64,29 @@ try {
     [ordered]@{format='gba2.custom-private-result';sourceCommit=$env:GITHUB_SHA;architecture='x64';exitCode=$exit;passed=($exit -eq 0)} | ConvertTo-Json | Set-Content build/maize-report/custom-integration.json
     if(Test-Path $out){Get-Content $out | Where-Object { $_ -match '^(PASS |FAIL custom integration:|Custom integration checks:)' } | Set-Content $publicOut;Get-Content $publicOut}
     if($exit -ne 0){throw ('Custom instrument integration failed with exit code '+$exit)}
+    $expected=Get-Content -Raw build/tested-portable/release-verification.json | ConvertFrom-Json
+    $bundle=Join-Path $PWD 'build/tested-portable/G Boy Advance 2.vst3'
+    $dll=Join-Path $bundle 'Contents/x86_64-win/G Boy Advance 2.vst3'
+    if($expected.sourceCommit -ne '6b158442cd0f9560eba778232111783aed842e66' -or (Get-FileHash -LiteralPath $dll).Hash.ToLowerInvariant() -ne $expected.vst3Sha256){throw 'Hosted VST3 payload differs from the tested runtime.'}
+    $hostExe=Join-Path $PWD 'build/maize-host/GbaMaizeHostedTest_artefacts/Release/GbaMaizeHostedTest.exe'
+    $flHost=Join-Path (Split-Path $hostExe -Parent) 'FL64.exe';Copy-Item $hostExe $flHost
+    foreach($kind in @('normal','fl64-name')){
+        $binary=if($kind -eq 'normal'){$hostExe}else{$flHost}
+        $arguments='"'+$bundle+'" "'+$env:GBA_MAIZE_HOST_STATE_FILE+'"';if($kind -ne 'normal'){$arguments+=' --fl-hostname'}
+        $stdout=Join-Path $root ('host-'+$kind+'.txt');$stderr=Join-Path $root ('host-'+$kind+'-err.txt')
+        $hosted=Start-Process $binary -ArgumentList $arguments -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        if(!$hosted.WaitForExit(90000)){Stop-Process -Id $hosted.Id -Force;throw 'Hosted MSE test exceeded 90 seconds.'}
+        $hosted.Refresh();Get-Content $stderr | Add-Content $stdout
+        Get-Content $stdout | Where-Object {$_ -match '^(PASS actual VST3 MSE:|FAIL hosted MSE:)'} | Set-Content ('build/maize-report/hosted-'+$kind+'.txt')
+        Get-Content ('build/maize-report/hosted-'+$kind+'.txt')
+        if($hosted.ExitCode -ne 0){throw ('Actual VST3 MSE test failed: '+$kind+' '+$hosted.ExitCode)}
+    }
+    [ordered]@{format='gba2.hosted-mse-result';runtimeCommit=$expected.sourceCommit;harnessCommit=$env:GITHUB_SHA;runtimeRun=52398504955;vst3Sha256=$expected.vst3Sha256;architecture='x64';normalHostPassed=$true;flFilenameHostPassed=$true;actualFlStudioTested=$false} | ConvertTo-Json | Set-Content build/maize-report/hosted-result.json
+
 } finally {
     Remove-Item -Force -ErrorAction SilentlyContinue $PrivateKeyPath
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $root
+    Remove-Item Env:GBA_MAIZE_HOST_STATE_FILE -ErrorAction SilentlyContinue
     Remove-Item Env:GBA_MAIZE_TEST_PLAYER -ErrorAction SilentlyContinue
     Remove-Item Env:GBA_MAIZE_TEST_BANK -ErrorAction SilentlyContinue
 }

@@ -71,6 +71,12 @@ int runCustomSoundsTests(){
     p->customSounds.showEditor();restored->customSounds.showEditor();pumpCustom(100);p->customSounds.closeEditor();restored->customSounds.closeEditor();
     const auto sf=root.getChildFile("switch.sf2");auto fixture=sf2fixture::bank();check(sf.replaceWithData(fixture.data(),fixture.size()),"Source-switch SF2 fixture failed");p->romHacks.loadFile(sf);check(p->romHacks.waitUntilIdle(10000),"SoundFont switch stalled");check(p->romHacks.enabled()&&!p->customSounds.enabled(),"SoundFont activation did not release custom mode");
     p->customSounds.load(original);check(waitCustom([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Returning to custom bank failed");check(!p->romHacks.enabled(),"Returning to custom bank left SoundFont enabled");
+    const auto hostFixture=juce::SystemStats::getEnvironmentVariable("GBA_MAIZE_HOST_STATE_FILE",{});
+    if(hostFixture.isNotEmpty()){
+        auto hosted=std::make_unique<GbaProcessor>();hosted->setRateAndBufferSizeDetails(48000,257);hosted->prepareToPlay(48000,257);hosted->customSounds.configurePlayer(player);hosted->customSounds.importBank(bank);
+        check(waitCustom([&]{return hosted->customSounds.enabled()&&!hosted->customSounds.view().loading;}),"Hosted bank fixture did not load into the standard AppData library");
+        juce::MemoryBlock bytes;hosted->getStateInformation(bytes);check(juce::File(hostFixture).replaceWithData(bytes.getData(),bytes.getSize()),"Could not save the private VST3 state fixture");
+    }
     std::cout<<"PASS private native MSE: audible/finite peak="<<peak<<", output volume, custom Save As/rename/delete, project and scene recall, WAV export, three sample rates, native editor and source switching\n";
 #else
     check(false,"Private Maize playback requires Windows x64");
