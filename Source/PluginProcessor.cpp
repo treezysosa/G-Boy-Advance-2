@@ -360,9 +360,9 @@ int GbaProcessor::randomLoop(int style,int root,int bars) {
     const juce::ScopedLock lock(metadataLock);
     midiHistory.clear();composition.enabled=false;++performanceChanges;
     const int clip=loopSelection.choose(style,loopPlayer.recipe().clip,std::uint64_t(juce::Random::getSystemRandom().nextInt64()));
-    composition.sourceId=juce::String(gba::loops::clips[std::size_t(clip)].id.data());loopPlayer.select(clip,root,bars);loopPlayer.play(true);return clip;
+    composition.sourceId.clear();loopPlayer.select(clip,root,bars);loopPlayer.play(true);return clip;
 }
-void GbaProcessor::rememberLoop(int clip) {const juce::ScopedLock lock(metadataLock);midiHistory.clear();composition.enabled=false;if(clip>=0&&clip<int(gba::loops::clips.size()))composition.sourceId=juce::String(gba::loops::clips[std::size_t(clip)].id.data());++performanceChanges;loopSelection.remember(clip);}
+void GbaProcessor::rememberLoop(int clip) {const juce::ScopedLock lock(metadataLock);midiHistory.clear();composition.enabled=false;composition.sourceId.clear();++performanceChanges;loopSelection.remember(clip);}
 int GbaProcessor::loopChoicesRemaining(int style) const {const juce::ScopedLock lock(metadataLock);return loopSelection.remaining(style);}
 void GbaProcessor::getStateInformation(juce::MemoryBlock& destination) {
     const juce::ScopedLock lock(metadataLock);

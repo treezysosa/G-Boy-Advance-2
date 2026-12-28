@@ -47,6 +47,9 @@ pass through an eight-bar source with new articulation/response. Notes stay
 editable; undo/redo, project/scene persistence, MIDI drag/copy and requested WAV
 export retain the exact result. Opening a window alone does not replace saved
 MIDI, and changing instruments does not regenerate it.
+Imported MIDI and older edited library loops without a variation reference keep
+their existing notes when changing key/length; they are not replaced by a fresh
+source performance.
 
 ## Phrase-based Offline composer
 
