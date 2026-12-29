@@ -91,8 +91,8 @@ Choose melody octaves and Variation %. Generate applies settings. Variation 0
 retains compatible current music; 100 generates fresh phrases. Intermediate values
 replace whole bars. Generate Melody + chords first, then enable LOCK CHORDS to
 retain exact chord notes/timing/velocity while varying melody. Unlock before
-changing key, scale or bars, or after manual MIDI edits. Scroll the composition
-column to reach seed/chord locks on a smaller window. Save a scene or project
+changing key, scale or bars, or after manual MIDI edits. Composition
+options are all visible together, including seed/chord locks on a smaller window. Save a scene or project
 to retain both notes and variation context; a seed alone is insufficient for a
 partially retained phrase. Classic Flint retains 0.27.0 rules; other named genres are unchanged.
 
@@ -104,7 +104,9 @@ TIME -/+ and PITCH -/+ zoom the view; FIT shows the whole region. Ctrl+wheel zoo
 around the cursor, Shift+wheel scrolls time, and normal wheel scrolls pitches.
 The larger multi-octave keyboard has Choose loop key and Play instrument modes.
 Use the root menu to select the loop key while playing. On a smaller window,
-scroll the browser vertically to reach the keyboard, transport and export controls.
+the complete layout scales to fit. Keyboard, transport, MIDI and WAV controls stay
+visible together; enlarge the window for a taller piano roll. Source lists and
+the piano roll still scroll through data. See RELEASE_0_28_3.md.
 
 
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
@@ -124,6 +126,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_0.md',stage/'RELEASE_0_28_0.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_1.md',stage/'RELEASE_0_28_1.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_2.md',stage/'RELEASE_0_28_2.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_3.md',stage/'RELEASE_0_28_3.md')
     shutil.copy2(ROOT/'docs/MIDI_HANDOFF_TEST_RESULTS.json',stage/'MIDI_HANDOFF_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MSE_BATCH_TEST_RESULTS.json',stage/'MSE_BATCH_TEST_RESULTS.json')

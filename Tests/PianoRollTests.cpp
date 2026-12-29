@@ -29,7 +29,7 @@ int runPianoRollTests(){
         auto invalid=initial.notes;invalid.front().duration=0;check(p->replaceLoopNotes(invalid,initialRevision).failed()&&rollSame(raw,p->loopPlayer.selectedSnapshot())&&!p->canUndoLoopMidi(),"Invalid replacement changed data or history");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());editor->setSize(1280,646);editor->setVisible(true);auto* cartridge=dynamic_cast<juce::TextButton*>(rollNamed(*editor,"Loop Generator cartridge"));check(cartridge!=nullptr,"Piano roll cartridge missing");cartridge->onClick();juce::MessageManager::getInstance()->runDispatchLoopUntil(80);auto* window=rollWindow();check(window!=nullptr,"Piano roll window missing");auto* content=window->getContentComponent();auto* roll=dynamic_cast<MidiNoteEditor*>(rollNamed(*content,"Loop melody preview"));auto* tool=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"Piano roll tool"));auto* length=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"New note length"));check(roll&&tool&&length,"Draw/erase/length controls missing");
         auto* zoomIn=dynamic_cast<juce::TextButton*>(rollNamed(*content,"Piano roll time zoom in"));auto* zoomOut=dynamic_cast<juce::TextButton*>(rollNamed(*content,"Piano roll time zoom out"));auto* pitchIn=dynamic_cast<juce::TextButton*>(rollNamed(*content,"Piano roll pitch zoom in"));auto* pitchOut=dynamic_cast<juce::TextButton*>(rollNamed(*content,"Piano roll pitch zoom out"));auto* fit=dynamic_cast<juce::TextButton*>(rollNamed(*content,"Piano roll fit"));check(zoomIn&&zoomOut&&pitchIn&&pitchOut&&fit,"Zoom/Fit controls missing");
-        auto* keys=dynamic_cast<juce::MidiKeyboardComponent*>(rollNamed(*content,"Loop key keyboard"));auto* keyboardMode=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"Loop keyboard mode"));auto* root=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"Loop root key"));check(keys&&keyboardMode&&root&&dynamic_cast<ConsoleKeyboard*>(keys)&&keys->getHeight()>=100&&keys->getRangeEnd()-keys->getRangeStart()>=60,"Larger shared-style multi-octave piano missing");
+        auto* keys=dynamic_cast<juce::MidiKeyboardComponent*>(rollNamed(*content,"Loop key keyboard"));auto* keyboardMode=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"Loop keyboard mode"));auto* root=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"Loop root key"));check(keys&&keyboardMode&&root&&dynamic_cast<ConsoleKeyboard*>(keys)&&keys->getHeight()>=80&&keys->getRangeEnd()-keys->getRangeStart()>=60,"Larger shared-style multi-octave piano missing");
         fit->onClick();length->setSelectedId(960,juce::sendNotificationSync);
 #if JUCE_WINDOWS || defined(GBA_CHECK_UI_GESTURES)
         const int firstTick=12*3840+480,secondTick=10*3840+240;
@@ -64,7 +64,36 @@ int runPianoRollTests(){
 #endif
         auto legacyKeyboard=composerStateJson(p->composerState());legacyKeyboard.getDynamicObject()->removeProperty("keyboardPlay");ComposerState legacy;check(readComposerState(legacyKeyboard,legacy)&&!legacy.keyboardPlay,"Legacy keyboard preference did not default to key selection");legacyKeyboard.getDynamicObject()->setProperty("keyboardPlay","yes");check(!readComposerState(legacyKeyboard,legacy),"Malformed keyboard mode accepted");
         auto sourceState=editableMidiState(p->loopPlayer.selectedSnapshot());sourceState.setProperty("rootReference","6junk",nullptr);gba::loops::EditableSequence badReference;check(!readEditableMidiState(sourceState,badReference),"Malformed project pitch reference accepted");auto sceneState=LoopScenes::encode(p->captureLoopScene());sceneState.getDynamicObject()->setProperty("id",juce::Uuid().toString());sceneState.getDynamicObject()->setProperty("name","Reference validation");sceneState["midi"].getDynamicObject()->setProperty("rootReference",12);LoopScene badScene;check(LoopScenes::decode(sceneState,badScene).failed(),"Out-of-range scene pitch reference accepted");sceneState["midi"].getDynamicObject()->removeProperty("rootReference");check(LoopScenes::decode(sceneState,badScene).wasOk()&&badScene.source.rootReference== -1,"Legacy scene pitch reference did not default correctly");
-        fit->onClick();window->setSize(1140,1020);juce::MessageManager::getInstance()->runDispatchLoopUntil(60);rollPicture(*content,"Loop-Piano-Roll-0260.png");zoomIn->onClick();pitchIn->onClick();rollPicture(*content,"Loop-Piano-Zoom-0260.png");window->setSize(860,810);juce::MessageManager::getInstance()->runDispatchLoopUntil(40);auto* view=dynamic_cast<juce::Viewport*>(rollNamed(*content,"Loop Generator scroll view"));check(view&&view->getViewedComponent()&&view->getViewedComponent()->getHeight()>=920&&view->getVerticalScrollBar().isVisible(),"Compact window lost scroll access to the larger keyboard/controls");view->setViewPosition(0,view->getViewedComponent()->getHeight()-view->getMaximumVisibleHeight());check(keys->isShowing()&&content->getLocalArea(keys,keys->getLocalBounds()).intersects(content->getLocalBounds()),"Compact scroll view lost the keyboard");rollPicture(*content,"Loop-Piano-Compact-0260.png");check(p->getParameters().size()==64&&p->getNumPrograms()==754,"Piano editor changed stable sound parameters/programs");
+        fit->onClick();window->setSize(1140,1020);juce::MessageManager::getInstance()->runDispatchLoopUntil(60);rollPicture(*content,"Loop-Piano-Roll-0260.png");zoomIn->onClick();pitchIn->onClick();rollPicture(*content,"Loop-Piano-Zoom-0260.png");
+        auto* layout=rollNamed(*content,"Loop Generator fitted layout");auto* mode=dynamic_cast<juce::ComboBox*>(rollNamed(*content,"Loop composition mode"));
+        check(layout&&mode&&!rollNamed(*content,"Loop Generator scroll view"),"Whole-panel scrolling remains in the compact browser");
+        const auto retained=p->loopPlayer.selectedSnapshot();
+        for(int modeId:{1,2}){
+            mode->setSelectedId(modeId,juce::sendNotificationSync);
+            for(const auto size:{juce::Point<int>(1040,640),juce::Point<int>(1000,600),juce::Point<int>(832,512),juce::Point<int>(760,480),juce::Point<int>(1280,720),juce::Point<int>(1440,900)}){
+                window->setContentComponentSize(size.x,size.y);juce::MessageManager::getInstance()->runDispatchLoopUntil(25);
+                std::vector<juce::Component*> visible;
+                for(auto* child:layout->getChildren())if(child->isVisible()){
+                    const auto area=content->getLocalArea(child,child->getLocalBounds());
+                    check(!area.isEmpty()&&content->getLocalBounds().contains(area),("Compact control is clipped: "+child->getName()).toRawUTF8());
+                    for(auto* earlier:visible)check(!earlier->getBounds().intersects(child->getBounds()),("Compact controls overlap: "+earlier->getName()+" / "+child->getName()).toRawUTF8());
+                    visible.push_back(child);
+                    if(dynamic_cast<juce::Button*>(child)||dynamic_cast<juce::ComboBox*>(child)){
+                        auto* hit=content->getComponentAt(content->getLocalPoint(child,child->getLocalBounds().getCentre()));
+                        check(hit&&(hit==child||child->isParentOf(hit)),("Compact control cannot receive a click: "+child->getName()).toRawUTF8());
+                    }
+                }
+                if(modeId==2){
+                    auto* view=dynamic_cast<juce::Viewport*>(rollNamed(*content,"Composer control scroll view"));
+                    check(view&&view->getViewedComponent()&&!view->getVerticalScrollBar().isVisible()&&!view->getHorizontalScrollBar().isVisible(),"Composer options require scrolling in compact layout");
+                    for(auto* child:view->getViewedComponent()->getChildren())if(child->isVisible())check(content->getLocalBounds().contains(content->getLocalArea(child,child->getLocalBounds())),("Compact composer option is clipped: "+child->getName()).toRawUTF8());
+                }
+                check(rollSame(retained,p->loopPlayer.selectedSnapshot()),"Resizing or changing the layout generated or edited notes");
+                if(size==juce::Point<int>(1040,640))rollPicture(*content,modeId==1?"Loop-Compact-Source-0283.png":"Loop-Compact-Composer-0283.png");
+                if(modeId==2&&size==juce::Point<int>(832,512))rollPicture(*content,"Loop-Compact-Laptop-0283.png");
+            }
+        }
+        check(p->getParameters().size()==64&&p->getNumPrograms()==754,"Piano editor changed stable sound parameters/programs");
         editor.reset();p->releaseResources();restored.reset();p.reset();
     }
     folder.deleteRecursively();std::cout<<"PASS "<<checks<<" piano roll checks: direct MIDI drops, draw/erase/move, grouped undo, zoom/scroll, independent repeats, root mapping, persistence, exports and large synth/SF2 keyboard.\n";return checks;

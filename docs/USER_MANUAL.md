@@ -1,3 +1,5 @@
+> 0.28.3: Loop Generator uses a compact 1040 × 640 layout. All main controls and composer options fit without scrolling; smaller windows scale to fit. Lists and the piano roll still scroll through data. [Current guide](RELEASE_0_28_3.md).
+
 > 0.28.2: Loop Generator stays open while you select another instrument, even if FL closes the main editor. COPY MIDI supports Piano Roll File → Paste from MIDI clipboard (Ctrl+Shift+V). Ordinary Channel Rack Ctrl+V remains FL-internal. [Instructions](RELEASE_0_28_2.md).
 
 # G BOY ADVANCE 2 user manual

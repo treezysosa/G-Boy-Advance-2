@@ -29,14 +29,14 @@ class LoopBrowserPanel final : public juce::Component,private juce::ListBoxModel
 public:
     explicit LoopBrowserPanel(GbaProcessor& p):processor(p),piano(p.keyboard),roll(p),composerControls(p),takes("Loop takes",this) {
         setName("Loop Generator browser");setWantsKeyboardFocus(true);
-        addAndMakeVisible(viewport);viewport.setName("Loop Generator scroll view");viewport.setViewedComponent(&body,false);viewport.setScrollBarsShown(true,true);viewport.setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never);
+        addAndMakeVisible(body);body.setName("Loop Generator fitted layout");
         body.addAndMakeVisible(keepOnTop);body.addAndMakeVisible(freshSources);
         keepOnTop.setName("Keep loop window on top");keepOnTop.setTooltip("Keep the floating browser above the DAW while switching instruments or transferring MIDI. It stays open when the main plugin editor closes; close this browser with its own X button.");
         keepOnTop.onClick=[this]{auto state=processor.composerState();state.keepOnTop=keepOnTop.getToggleState();processor.setComposerState(state);getTopLevelComponent()->setAlwaysOnTop(state.keepOnTop);};
         freshSources.setName("Fresh source variations");freshSources.setTooltip("New MIDI variations from the selected source performance. Turn off to audition the original, unchanged library takes.");
         freshSources.onClick=[this]{auto state=processor.composerState();state.freshSources=freshSources.getToggleState();processor.setComposerState(state);refresh();};
         for(auto* c:std::initializer_list<juce::Component*>{&style,&bars,&tempo,&follow,&piano,&roll,&takes,&random,&play,&stop,&save,&title,&keyLabel,&soundLabel,&help,&instrument,&loadMidi,&useImported,&shuffleNotes,&shuffleChords,&playlist,&dragMidi,&copyMidi,&exports,&exportStatus,&undo,&redo,&erase,&snap,&editHelp,&prepareWave,&cancelWave,&scenesButton,&noteStart,&noteLength,&notePitch,&noteVelocity,&startLabel,&lengthLabel,&pitchLabel,&velocityLabel,&mode,&generate,&composerControls})body.addAndMakeVisible(c);
-        title.setText("LOOP GENERATOR",juce::dontSendNotification);title.setFont(juce::Font(juce::FontOptions(24,juce::Font::bold)));
+        title.setText("LOOP GENERATOR",juce::dontSendNotification);title.setFont(juce::Font(juce::FontOptions(20,juce::Font::bold)));
         mode.setName("Loop composition mode");mode.addItem("Source library",1);mode.addItem("Offline composer",2);mode.setSelectedId(processor.composerState().enabled?2:1,juce::dontSendNotification);
         mode.onChange=[this]{if(updatingMode)return;auto s=processor.composerState();s.enabled=mode.getSelectedId()==2;s.options.style=style.getSelectedId()-2;if(!s.enabled)s.options.lockChords=false;processor.setComposerState(s);if(!s.enabled)refreshList();refresh();};
         generate.setName("Generate new MIDI composition");generate.onClick=[this]{generateNew(processor.loopPlayer.recipe().root);};composerControls.message=[this](juce::String text){notice(text);};
@@ -90,10 +90,10 @@ public:
         prepareWave.setTooltip("Render audio only when requested. MIDI drag/copy never waits for this render.");
         takes.setRowHeight(34);takes.setName("Loop takes");
         help.setText("Random cycles through existing Sound-created takes.\n16 bars repeats an 8-bar phrase. Audition uses MIDI channel 16.",juce::dontSendNotification);
-        help.setFont(juce::Font(juce::FontOptions(12)));help.setJustificationType(juce::Justification::topLeft);
+        help.setFont(juce::Font(juce::FontOptions(11)));help.setJustificationType(juce::Justification::topLeft);
         refreshList();refresh();startTimerHz(12);
     }
-    ~LoopBrowserPanel() override {stopTimer();takes.setModel(nullptr);viewport.setViewedComponent(nullptr,false);}
+    ~LoopBrowserPanel() override {stopTimer();takes.setModel(nullptr);}
     void lookAndFeelChanged() override {
         piano.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId,getLookAndFeel().findColour(juce::Slider::thumbColourId).withAlpha(.65f));
         piano.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId,getLookAndFeel().findColour(juce::Slider::thumbColourId).withAlpha(.3f));
@@ -101,22 +101,27 @@ public:
     }
     void paint(juce::Graphics& g) override {g.fillAll(getLookAndFeel().findColour(juce::PopupMenu::backgroundColourId).brighter(.25f));}
     void resized() override {
-        viewport.setBounds(getLocalBounds());for(int i=0;i<2;++i)body.setSize(std::max(840,viewport.getMaximumVisibleWidth()),std::max(920,viewport.getMaximumVisibleHeight()));
-        const int w=body.getWidth(),h=body.getHeight(),cell=(w-59)/4;const int editorHeight=h-678,end=172+editorHeight;
-        title.setBounds(22,10,260,32);mode.setBounds(290,13,205,27);keepOnTop.setBounds(506,13,w-721,27);scenesButton.setBounds(w-205,12,183,28);
-        const int sw=(w-65)/3;style.setBounds(22,52,sw,28);bars.setBounds(32+sw,52,104,28);instrument.setBounds(146+sw,52,w-168-sw,28);
-        juce::Button* imports[]{&loadMidi,&useImported,&shuffleNotes,&shuffleChords};for(int i=0;i<4;++i)imports[i]->setBounds(22+i*(cell+5),92,cell,28);
-        freshSources.setBounds(22,132,214,28);editTool.setBounds(250,132,88,28);drawLength.setBounds(343,132,88,28);
-        juce::Button* zoomButtons[]{&timeOut,&timeIn,&pitchOut,&pitchIn};for(int i=0;i<4;++i)zoomButtons[i]->setBounds(436+i*81,132,76,28);fitRoll.setBounds(760,132,48,28);rollZoomLabel.setBounds(22,160,214,12);
-        takes.setBounds(22,172,214,editorHeight);composerControls.setBounds(22,172,214,editorHeight);roll.setBounds(250,172,w-272,editorHeight);
-        keyLabel.setBounds(22,end+4,210,24);soundLabel.setBounds(235,end+4,w-257,24);
-        undo.setBounds(22,end+32,105,28);redo.setBounds(132,end+32,105,28);erase.setBounds(242,end+32,105,28);snap.setBounds(352,end+32,126,28);editHelp.setBounds(490,end+29,w-512,34);
-        juce::Slider* fields[]{&noteStart,&noteLength,&notePitch,&noteVelocity};juce::Label* labels[]{&startLabel,&lengthLabel,&pitchLabel,&velocityLabel};for(int i=0;i<4;++i){labels[i]->setBounds(22+i*(cell+5),end+68,cell,16);fields[i]->setBounds(22+i*(cell+5),end+84,cell,24);}
-        keyboardLabel.setBounds(22,end+116,88,24);keyboardMode.setBounds(115,end+116,170,24);rootChoice.setBounds(295,end+116,80,24);
-        piano.setBounds(22,end+146,w-44,116);piano.setKeyWidth(std::clamp(float(w-44)/42.f,18.f,30.f));
-        tempo.setBounds(22,end+272,w-230,28);follow.setBounds(w-198,end+272,176,28);
-        juce::Button* primary[]{&random,&play,&stop,&save};juce::Button* transfers[]{&playlist,&dragMidi,&copyMidi,&exports};for(int i=0;i<4;++i){primary[i]->setBounds(22+i*(cell+5),end+316,cell,32);transfers[i]->setBounds(22+i*(cell+5),end+360,cell,32);}generate.setBounds(random.getBounds());
-        prepareWave.setBounds(22,end+404,158,30);cancelWave.setBounds(190,end+404,126,30);exportStatus.setBounds(330,end+401,w-352,36);help.setBounds(22,end+450,w-44,48);
+        if(getWidth()<=0||getHeight()<=0)return;
+        // Reflow at normal sizes. Below the compact reference size, fit the
+        // complete control surface uniformly instead of introducing UI scroll.
+        const float scale=std::min({1.0f,float(getWidth())/1040.0f,float(getHeight())/640.0f});
+        const int w=std::max(1040,int(std::floor(float(getWidth())/scale))),h=std::max(640,int(std::floor(float(getHeight())/scale)));
+        body.setBounds(0,0,w,h);body.setTransform(juce::AffineTransform::scale(scale));
+        constexpr int right=244;const int rw=w-right-12,cell=(rw-18)/4;
+        const int pianoHeight=std::clamp(80+(h-640)/5,80,128),extra=pianoHeight-80,end=h-208-extra;
+        title.setBounds(12,8,198,26);mode.setBounds(218,10,180,24);keepOnTop.setBounds(404,10,144,24);freshSources.setBounds(554,10,174,24);scenesButton.setBounds(w-192,10,180,24);
+        style.setBounds(12,40,230,26);bars.setBounds(248,40,82,26);instrument.setBounds(336,40,w-348,26);
+        takes.setBounds(12,76,220,end-76);composerControls.setBounds(takes.getBounds());
+        juce::Button* imports[]{&loadMidi,&useImported,&shuffleNotes,&shuffleChords};for(int i=0;i<4;++i)imports[i]->setBounds(right+i*(cell+6),76,cell,24);
+        editTool.setBounds(right,106,84,24);drawLength.setBounds(right+90,106,88,24);undo.setBounds(right+184,106,80,24);redo.setBounds(right+270,106,80,24);erase.setBounds(right+356,106,88,24);snap.setBounds(right+450,106,100,24);
+        juce::Button* zoomButtons[]{&timeOut,&timeIn,&pitchOut,&pitchIn};for(int i=0;i<4;++i)zoomButtons[i]->setBounds(right+i*70,136,64,24);fitRoll.setBounds(right+280,136,48,24);rollZoomLabel.setBounds(right+334,136,124,24);keyLabel.setBounds(right+464,136,rw-464,24);
+        roll.setBounds(right,168,rw,end-238);soundLabel.setBounds(right,end-66,rw,18);
+        juce::Slider* fields[]{&noteStart,&noteLength,&notePitch,&noteVelocity};juce::Label* labels[]{&startLabel,&lengthLabel,&pitchLabel,&velocityLabel};for(int i=0;i<4;++i){labels[i]->setBounds(right+i*(cell+6),end-44,cell,12);fields[i]->setBounds(right+i*(cell+6),end-30,cell,24);}
+        keyboardLabel.setBounds(12,end+6,78,24);keyboardMode.setBounds(96,end+6,170,24);rootChoice.setBounds(272,end+6,66,24);tempo.setBounds(344,end+6,w-516,24);follow.setBounds(w-166,end+6,154,24);
+        piano.setBounds(12,end+36,w-24,pianoHeight);piano.setKeyWidth(std::clamp(float(w-24)/42.f,18.f,30.f));
+        juce::Button* primary[]{&random,&play,&stop,&save,&prepareWave,&cancelWave};constexpr int widths[]{144,104,64,100,138,100};int x=12;for(int i=0;i<6;++i){primary[i]->setBounds(x,end+122+extra,widths[i],26);x+=widths[i]+6;}generate.setBounds(random.getBounds());help.setBounds(x,end+122+extra,w-x-12,26);
+        juce::Button* transfers[]{&playlist,&dragMidi,&copyMidi,&exports};constexpr int transferWidths[]{170,184,118,140};x=12;for(int i=0;i<4;++i){transfers[i]->setBounds(x,end+154+extra,transferWidths[i],26);x+=transferWidths[i]+6;}editHelp.setBounds(x,end+154+extra,w-x-12,26);
+        exportStatus.setBounds(12,h-22,w-24,16);
         if(scenesOverlay)scenesOverlay->setBounds(getLocalBounds().reduced(10));
     }
     bool keyPressed(const juce::KeyPress& key) override {
@@ -132,7 +137,7 @@ public:
     void paintOverChildren(juce::Graphics& g) override {if(!midiDragging)return;const auto box=getLocalBounds().toFloat().reduced(10);g.setColour(juce::Colours::black.withAlpha(.7f));g.fillRoundedRectangle(box,12);g.setColour(juce::Colours::white);g.drawRoundedRectangle(box,12,2);g.setFont(juce::Font(juce::FontOptions(24,juce::Font::bold)));g.drawFittedText("DROP MIDI - WINDOW STAYS OPEN",getLocalBounds().reduced(30),juce::Justification::centred,2);}
     void loadMidiFile(const juce::File& file){auto result=processor.importLoopMidi(file);if(result.wasOk()&&scenesOverlay)scenesOverlay->setVisible(false);notice(result.wasOk()?"MIDI loaded. Draw/erase directly in the piano roll; PLAY auditions the selected bars.":result.getErrorMessage());if(result.wasOk())roll.fitToNotes();refresh();}
 private:
-    GbaProcessor& processor;juce::Viewport viewport;juce::Component body;KeyPiano piano;MidiNoteEditor roll;ComposerControls composerControls;
+    GbaProcessor& processor;juce::Component body;KeyPiano piano;MidiNoteEditor roll;ComposerControls composerControls;
     juce::TooltipWindow tooltip{this,650};
     juce::ToggleButton keepOnTop{"KEEP ON TOP"},freshSources{"FRESH VARIATIONS"};bool midiDragging=false;
     juce::ComboBox editTool,drawLength,keyboardMode,rootChoice;juce::TextButton timeOut{"TIME -"},timeIn{"TIME +"},pitchOut{"PITCH -"},pitchIn{"PITCH +"},fitRoll{"FIT"};juce::Label rollZoomLabel,keyboardLabel;
@@ -177,18 +182,19 @@ private:
         tempo.setValue(processor.loopPlayer.manualTempo(),juce::dontSendNotification);follow.setToggleState(processor.loopPlayer.followsTempo(),juce::dontSendNotification);
         const int shownId=r.imported?(custom&&custom->origin==1?currentSource():-2):r.clip;
         if(shownClip!=shownId){updating=true;if(shownId<0)takes.deselectAllRows();else for(std::size_t i=0;i<listed.size();++i)if(listed[i]==shownId)takes.selectRow(int(i));updating=false;}
-        syncInstruments();prepareTransfer();roll.synchronize();updateRollView();const auto transfer=processor.loopExport.view();undo.setEnabled(processor.canUndoLoopMidi());redo.setEnabled(processor.canRedoLoopMidi());erase.setEnabled(roll.selectedNote().has_value());prepareWave.setEnabled(!transfer.busy);prepareWave.setButtonText(transfer.busy?"RENDERING "+juce::String(int(transfer.progress*100))+"%":"PREPARE WAV");cancelWave.setEnabled(transfer.busy);if(juce::Time::getMillisecondCounterHiRes()>=noticeUntil)userNotice.clear();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);
+        syncInstruments();prepareTransfer();roll.synchronize();updateRollView();const auto transfer=processor.loopExport.view();undo.setEnabled(processor.canUndoLoopMidi());redo.setEnabled(processor.canRedoLoopMidi());erase.setEnabled(roll.selectedNote().has_value());prepareWave.setEnabled(!transfer.busy);prepareWave.setButtonText(transfer.busy?"RENDERING "+juce::String(int(transfer.progress*100))+"%":"PREPARE WAV");cancelWave.setEnabled(transfer.busy);if(juce::Time::getMillisecondCounterHiRes()>=noticeUntil)userNotice.clear();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);exportStatus.setTooltip(exportStatus.getText());
         const int family=style.getSelectedId()-2,remaining=processor.loopChoicesRemaining(family);
         if(composition.enabled){auto applied=composition.options;applied.root=r.root;applied.bars=r.bars;const bool milwaukee=applied.style==2;help.setText((applied.lockChords?juce::String("CHORDS LOCKED: notes, timing and velocity retained. Unlock to change key, scale or bars."):juce::String(gba::loops::Composer::progressionText(applied)))+(applied.style==19?"\nChoose a Flint feel directly. Try 98 BPM. Variation 0 keeps a compatible phrase; 100 starts fresh.":milwaukee?"\nChoose a Milwaukee feel directly. Try 176-190 BPM. Variation 0 keeps a compatible phrase; 100 starts fresh.":"\nVariation changes compatible bars. Scroll composition options for seed and chord lock. Generate applies settings."),juce::dontSendNotification);shownStyle=-99;}
         else if(shownStyle!=family||shownRemaining!=remaining){
             help.setText(juce::String(int(listed.size()))+" source takes / "+juce::String(remaining)+" unused. FRESH VARIATIONS develops new MIDI on each request.\nTurn it off for original takes. Drop one .mid/.midi anywhere; keep the window on top while using your DAW.",juce::dontSendNotification);
             shownStyle=family;shownRemaining=remaining;
         }
+        help.setTooltip(help.getText());
         const bool playing=processor.loopPlayer.playing();if(playing||wasPlaying||shownClip!=shownId||shownBars!=r.bars||r.imported)roll.repaint();
         shownClip=shownId;shownBars=r.bars;wasPlaying=playing;
     }
     void timerCallback() override {if(isShowing())refresh();}
-    void notice(const juce::String& message){userNotice=message;noticeUntil=juce::Time::getMillisecondCounterHiRes()+4500;exportStatus.setText(message,juce::dontSendNotification);}
+    void notice(const juce::String& message){userNotice=message;noticeUntil=juce::Time::getMillisecondCounterHiRes()+4500;exportStatus.setText(message,juce::dontSendNotification);exportStatus.setTooltip(message);}
     void chooseMidi(){chooser=std::make_unique<juce::FileChooser>("Import MIDI notes",juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),"*.mid;*.midi",true,false,this);juce::Component::SafePointer<LoopBrowserPanel> safe(this);chooser->launchAsync(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles,[safe](const juce::FileChooser& c){if(safe&&c.getResult()!=juce::File())safe->loadMidiFile(c.getResult());});}
     void syncInstruments(){
         const auto revision=processor.romHacks.revision(),presets=processor.presets.revision();const auto customRevision=processor.customSounds.revision();if(customRevision!=customSoundRevision||revision!=soundRevision||presets!=presetRevision){
@@ -223,8 +229,16 @@ private:
 class LoopBrowserWindow final : public juce::DocumentWindow {
 public:
     explicit LoopBrowserWindow(GbaProcessor& p):DocumentWindow("Loop Generator",juce::Colour(0xff11143d),DocumentWindow::closeButton),processor(p){
-        look.setSkin(p.editorSkin.load());setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);setResizeLimits(760,600,1800,1400);
-        auto* content=new LoopBrowserPanel(p);content->setSize(1120,980);setContentOwned(content,true);content->sendLookAndFeelChange();if(const auto* display=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()){const auto area=display->userArea;centreWithSize(std::clamp(getWidth(),760,std::max(760,area.getWidth()-40)),std::clamp(getHeight(),600,std::max(600,area.getHeight()-40)));}else centreWithSize(getWidth(),getHeight());setVisible(true);
+        look.setSkin(p.editorSkin.load());setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);
+        auto* content=new LoopBrowserPanel(p);content->setSize(1040,640);setContentOwned(content,true);content->sendLookAndFeelChange();
+        if(const auto* display=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()){
+            // userArea excludes the taskbar. Reserve space for the native frame
+            // and title bar as well, including on a high-DPI laptop display.
+            const auto area=display->userArea;const int availableWidth=std::max(320,area.getWidth()-40),availableHeight=std::max(240,area.getHeight()-64);
+            setResizeLimits(std::min(832,availableWidth),std::min(512,availableHeight),1800,1400);
+            centreWithSize(std::min(getWidth(),availableWidth),std::min(getHeight(),availableHeight));
+        }else {setResizeLimits(832,512,1800,1400);centreWithSize(getWidth(),getHeight());}
+        setVisible(true);
         setAlwaysOnTop(p.composerState().keepOnTop);
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
         if(auto* peer=getPeer()){const int software=peer->getAvailableRenderingEngines().indexOf("Software Renderer");if(software>=0)peer->setCurrentRenderingEngine(software);}

@@ -1,3 +1,5 @@
+> 0.28.3: Loop Generator uses a compact 1040 × 640 layout. All main controls and composer options fit without scrolling; smaller windows scale to fit. Lists and the piano roll still scroll through data. [Current guide](RELEASE_0_28_3.md).
+
 > 0.28.2: The floating browser survives main-editor closure/recreation. COPY MIDI supports FL Piano Roll **File → Paste from MIDI clipboard (Ctrl+Shift+V)**. Channel Rack ordinary Ctrl+V remains FL-internal. [Handoff instructions](RELEASE_0_28_2.md).
 
 > 0.27.1: Choose Offline composer → Detroit / Flint Bounce and select a FLINT FEEL: Classic Bounce, Hammer Keys, Bell Cuts or Minor Stabs. Try 98 BPM. [Current guide](RELEASE_0_27_1.md).

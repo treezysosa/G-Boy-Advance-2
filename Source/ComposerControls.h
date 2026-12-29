@@ -27,11 +27,11 @@ public:
     }
     ~ComposerControls() override {seed.onFocusLost=nullptr;seed.onReturnKey=nullptr;message={};view.setViewedComponent(nullptr,false);}
     void resized() override {
-        view.setBounds(getLocalBounds());for(int i=0;i<2;++i)body.setSize(std::max(170,view.getMaximumVisibleWidth()),std::max(368,view.getMaximumVisibleHeight()));const int w=body.getWidth(),half=(w-5)/2;
-        title.setBounds(0,0,w,18);feelLabel.setBounds(0,21,w,11);feel.setBounds(0,34,w,24);scales.setBounds(0,64,w,24);parts.setBounds(0,94,w,24);
-        rangeLabel.setBounds(0,123,w,11);low.setBounds(0,136,half,24);high.setBounds(half+5,136,half,24);
-        juce::Slider* sliders[]{&density,&complexity,&swing,&variation};juce::Label* labels[]{&densityLabel,&complexityLabel,&swingLabel,&variationLabel};for(int i=0;i<4;++i){labels[i]->setBounds(0,166+i*35,w,11);sliders[i]->setBounds(0,177+i*35,w,19);}
-        seed.setBounds(0,309,std::max(70,w-67),24);locked.setBounds(w-65,309,65,24);chordsLocked.setBounds(0,339,w,24);
+        view.setBounds(getLocalBounds());for(int i=0;i<2;++i)body.setSize(std::max(170,view.getMaximumVisibleWidth()),std::max(352,view.getMaximumVisibleHeight()));const int w=body.getWidth(),half=(w-5)/2;
+        title.setBounds(0,0,w,18);feelLabel.setBounds(0,20,w,11);feel.setBounds(0,33,w,24);scales.setBounds(0,62,w,24);parts.setBounds(0,91,w,24);
+        rangeLabel.setBounds(0,120,w,11);low.setBounds(0,133,half,24);high.setBounds(half+5,133,half,24);
+        juce::Slider* sliders[]{&density,&complexity,&swing,&variation};juce::Label* labels[]{&densityLabel,&complexityLabel,&swingLabel,&variationLabel};for(int i=0;i<4;++i){labels[i]->setBounds(0,163+i*31,w,11);sliders[i]->setBounds(0,174+i*31,w,19);}
+        seed.setBounds(0,292,std::max(70,w-67),24);locked.setBounds(w-65,292,65,24);chordsLocked.setBounds(0,322,w,24);
     }
     void sync(){
         updating=true;const auto state=processor.composerState();const auto& o=state.options;const int family=o.style==19?19:2;
