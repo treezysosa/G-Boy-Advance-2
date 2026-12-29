@@ -35,6 +35,7 @@ UninstallDisplayName=G Boy Advance 2{#AppSuffix}
 Source: "{#Artifacts}\VST3\G Boy Advance 2.vst3\*"; DestDir: "{#CommonFolder}\VST3\G Boy Advance 2.vst3"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#Artifacts}\Standalone\G Boy Advance 2.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\USER_MANUAL.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\RELEASE_0_28_2.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_24_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_25_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_26_0.md"; DestDir: "{app}"; Flags: ignoreversion

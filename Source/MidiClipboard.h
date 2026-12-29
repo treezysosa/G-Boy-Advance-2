@@ -9,6 +9,7 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+#include <shlobj.h>
 #endif
 
 namespace gba_ui {

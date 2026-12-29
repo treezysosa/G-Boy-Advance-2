@@ -1,3 +1,5 @@
+> 0.28.2: Loop Generator stays open while you select another instrument, even if FL closes the main editor. COPY MIDI supports Piano Roll File → Paste from MIDI clipboard (Ctrl+Shift+V). Ordinary Channel Rack Ctrl+V remains FL-internal. [Instructions](RELEASE_0_28_2.md).
+
 # G BOY ADVANCE 2 user manual
 
 ## Import several MSE instruments

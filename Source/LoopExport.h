@@ -7,16 +7,6 @@
 #include "MidiClipboard.h"
 #include <mutex>
 #include <optional>
-#include <cstring>
-#include <cwchar>
-#if JUCE_WINDOWS
-#ifndef NOMINMAX
-#define NOMINMAX 1
-#endif
-#include <windows.h>
-#include <shellapi.h>
-#include <shlobj.h>
-#endif
 
 // Render an existing MIDI performance with the chosen instrument on a worker.
 // Persistent files are intentional: DAW projects may reference dragged WAVs.
