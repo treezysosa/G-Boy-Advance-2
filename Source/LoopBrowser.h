@@ -148,7 +148,7 @@ private:
     juce::TextButton undo{"UNDO MIDI"},redo{"REDO MIDI"},erase{"DELETE NOTE"},prepareWave{"PREPARE WAV"},cancelWave{"CANCEL WAV"},scenesButton{"SCENES / FAVORITES"};juce::ComboBox snap;juce::Label editHelp,startLabel,lengthLabel,pitchLabel,velocityLabel;juce::Slider noteStart,noteLength,notePitch,noteVelocity;bool updatingNote=false;std::unique_ptr<LoopScenesPanel> scenesOverlay;
     std::uint64_t midiHash=~std::uint64_t(0);
     juce::Label exportStatus;juce::String userNotice;double noticeUntil=0;std::uint64_t exportHash=0,soundRevision=~std::uint64_t(0),presetRevision=~std::uint64_t(0);juce::StringArray instrumentIds,customInstrumentIds;std::uint64_t customSoundRevision=~std::uint64_t(0);bool updatingInstrument=false,cachedSfEnabled=false;int cachedSfSelected=0;
-    juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;int shownRoot=-1,shownClip=-1,shownBars=-1,shownStyle=-99,shownRemaining=-1;bool wasPlaying=false;
+    juce::Label title,keyLabel,soundLabel,help;std::vector<int> listed;bool updating=false;int shownRoot=-1,shownClip=-1,shownBars=-1,shownStyle=-99,shownRemaining=-1;bool wasPlaying=false,shownFresh=false;
     std::unique_ptr<juce::FileChooser> chooser;
     int getNumRows() override{return int(listed.size());}
     void paintListBoxItem(int row,juce::Graphics& g,int width,int height,bool selected) override {
@@ -184,10 +184,15 @@ private:
         if(shownClip!=shownId){updating=true;if(shownId<0)takes.deselectAllRows();else for(std::size_t i=0;i<listed.size();++i)if(listed[i]==shownId)takes.selectRow(int(i));updating=false;}
         syncInstruments();prepareTransfer();roll.synchronize();updateRollView();const auto transfer=processor.loopExport.view();undo.setEnabled(processor.canUndoLoopMidi());redo.setEnabled(processor.canRedoLoopMidi());erase.setEnabled(roll.selectedNote().has_value());prepareWave.setEnabled(!transfer.busy);prepareWave.setButtonText(transfer.busy?"RENDERING "+juce::String(int(transfer.progress*100))+"%":"PREPARE WAV");cancelWave.setEnabled(transfer.busy);if(juce::Time::getMillisecondCounterHiRes()>=noticeUntil)userNotice.clear();exportStatus.setText(userNotice.isNotEmpty()?userNotice:transfer.status,juce::dontSendNotification);exportStatus.setTooltip(exportStatus.getText());
         const int family=style.getSelectedId()-2,remaining=processor.loopChoicesRemaining(family);
-        if(composition.enabled){auto applied=composition.options;applied.root=r.root;applied.bars=r.bars;const bool milwaukee=applied.style==2;help.setText((applied.lockChords?juce::String("CHORDS LOCKED: notes, timing and velocity retained. Unlock to change key, scale or bars."):juce::String(gba::loops::Composer::progressionText(applied)))+(applied.style==19?"\nChoose a Flint feel directly. Try 98 BPM. Variation 0 keeps a compatible phrase; 100 starts fresh.":milwaukee?"\nChoose a Milwaukee feel directly. Try 176-190 BPM. Variation 0 keeps a compatible phrase; 100 starts fresh.":"\nVariation changes compatible bars. Scroll composition options for seed and chord lock. Generate applies settings."),juce::dontSendNotification);shownStyle=-99;}
-        else if(shownStyle!=family||shownRemaining!=remaining){
-            help.setText(juce::String(int(listed.size()))+" source takes / "+juce::String(remaining)+" unused. FRESH VARIATIONS develops new MIDI on each request.\nTurn it off for original takes. Drop one .mid/.midi anywhere; keep the window on top while using your DAW.",juce::dontSendNotification);
-            shownStyle=family;shownRemaining=remaining;
+        if(composition.enabled){
+            auto applied=composition.options;applied.root=r.root;applied.bars=r.bars;
+            const juce::String heading=applied.lockChords?"CHORDS LOCKED: exact chord notes retained.":juce::String(gba::loops::Composer::progressionText(applied));
+            const juce::String hint=applied.lockChords?"Unlock before changing key, scale or bars.":applied.style==19?"Flint: try 98 BPM. Generate applies settings.":applied.style==2?"Milwaukee: try 176-190 BPM. Apply with Generate.":"Generate applies the settings and locks at left.";
+            help.setText(heading+"\n"+hint,juce::dontSendNotification);shownStyle=-99;
+        }
+        else if(shownStyle!=family||shownRemaining!=remaining||shownFresh!=composition.freshSources){
+            help.setText(juce::String(int(listed.size()))+" takes / "+juce::String(remaining)+" unused. "+(composition.freshSources?"Fresh variations on.":"Original takes.")+"\nDrop MIDI here; drag or copy it to your DAW.",juce::dontSendNotification);
+            shownStyle=family;shownRemaining=remaining;shownFresh=composition.freshSources;
         }
         help.setTooltip(help.getText());
         const bool playing=processor.loopPlayer.playing();if(playing||wasPlaying||shownClip!=shownId||shownBars!=r.bars||r.imported)roll.repaint();
