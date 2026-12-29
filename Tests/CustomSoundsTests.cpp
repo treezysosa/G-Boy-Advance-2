@@ -90,8 +90,14 @@ int runCustomSoundsTests(){
         const auto one=root.getChildFile("Multi one"),two=root.getChildFile("Multi two");one.createDirectory();two.createDirectory();
         const auto first=one.getChildFile(bank.getFileName()),second=two.getChildFile(bank.getFileName());check(bank.copyFileTo(first)&&bank.copyFileTo(second),"Private batch fixture copy failed");
         std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());auto* gba=dynamic_cast<GbaEditor*>(editor.get());check(gba!=nullptr,"Real batch drop editor missing");
+        struct BatchAudio {
+            std::atomic<bool> stop{false},finite{true};std::atomic<float> peak{0};std::thread thread;
+            void join(){stop=true;if(thread.joinable())thread.join();}~BatchAudio(){join();}
+        } sounding;
+        sounding.thread=std::thread([&]{juce::AudioBuffer<float> audio(2,257);int blocks=0;while(!sounding.stop.load()||blocks<8){juce::MidiBuffer midi;if(blocks++==0)midi.addEvent(juce::MidiMessage::noteOn(1,48,.8f),0);p->processBlock(audio,midi);for(int c=0;c<2;++c)for(int i=0;i<257;++i)if(!std::isfinite(audio.getSample(c,i)))sounding.finite=false;sounding.peak=std::max(sounding.peak.load(),audio.getMagnitude(0,257));std::this_thread::sleep_for(std::chrono::milliseconds(1));}juce::MidiBuffer off;off.addEvent(juce::MidiMessage::noteOff(1,48),0);p->processBlock(audio,off);});
         gba->filesDropped({first.getFullPathName(),second.getFullPathName()},100,100);
         check(waitCustom([&]{auto v=p->customSounds.view();return !v.loading&&v.batch.total==2;}),"Multi-file UI drop did not finish importing real MSE banks");
+        sounding.join();check(sounding.finite&&sounding.peak.load()>.0001f,"Live audio stopped or became nonfinite during multi-file copying");
         const auto imported=p->customSounds.view();check(imported.entries.size()==before.entries.size()+2&&imported.batch.imported==2&&imported.batch.failed==0,"Real MSE batch dropped files");
         check(imported.enabled&&imported.selected==before.selected&&p->presetId()==active&&p->rawSnapshot().values==saved.values,"Bulk import replaced the currently playing instrument or settings");
         check(customNote(*p)>.0001f,"Current instrument stopped playing after bulk import");
