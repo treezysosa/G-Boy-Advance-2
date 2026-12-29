@@ -49,7 +49,7 @@ MIDI bytes with the exported file, parse the MIDI, check Unicode file paths
 and ensure invalid input retains the previous clipboard. UI tests cover
 copy without rendering, all 50 independent browser themes, editor destruction
 and recreation, two instances, explicit browser Close and instrument removal.
-The separate VST3 host test exercises the compiled DLL's native F4 shortcut and
+The separate VST3 host test exercises the compiled DLL's native cartridge button and
 floating window across six editor attach/resize/hide/destroy/reopen cycles with
 concurrent audio. An FL64-named test host covers JUCE's host detection only;
 it is not FL Studio.

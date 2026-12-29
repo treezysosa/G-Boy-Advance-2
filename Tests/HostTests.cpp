@@ -69,11 +69,20 @@ HWND floatingLoop(){
     },reinterpret_cast<LPARAM>(&found));return found;
 }
 void openHostedLoop(juce::Component& parent){
-    // The plugin's JUCE Desktop and components are in the loaded DLL. Exercise
-    // the actual native F4 shortcut rather than casting the host's wrapper.
-    EnumChildWindows(static_cast<HWND>(parent.getPeer()->getNativeHandle()),[](HWND child,LPARAM)->BOOL{
-        if(IsWindowVisible(child)){SendMessageW(child,WM_KEYDOWN,VK_F4,1);SendMessageW(child,WM_KEYUP,VK_F4,1);}return TRUE;
-    },0);pump(80);
+    // The plugin has its own JUCE Desktop inside the DLL. Deliver a native
+    // mouse click to the cartridge; the host wrapper consumes keyboard input.
+    std::vector<HWND> children;
+    EnumChildWindows(static_cast<HWND>(parent.getPeer()->getNativeHandle()),[](HWND child,LPARAM result)->BOOL{
+        if(IsWindowVisible(child))reinterpret_cast<std::vector<HWND>*>(result)->push_back(child);return TRUE;
+    },reinterpret_cast<LPARAM>(&children));
+    for(auto child:children){
+        RECT client{};GetClientRect(child,&client);if(client.right<100||client.bottom<100)continue;
+        const auto point=MAKELPARAM(client.right*860/1280,client.bottom*260/646);
+        SetFocus(child);SendMessageW(child,WM_MOUSEMOVE,0,point);
+        SendMessageW(child,WM_LBUTTONDOWN,MK_LBUTTON,point);SendMessageW(child,WM_LBUTTONUP,0,point);pump(80);
+        if(auto window=floatingLoop();window&&IsWindowVisible(window))return;
+        wchar_t name[128]{};GetClassNameW(child,name,128);std::cout<<"Native cartridge target "<<juce::String(name)<<" "<<client.right<<"x"<<client.bottom<<std::endl;
+    }
 }
 #endif
 void* editorLifecycle(Plugin& p) {
@@ -127,7 +136,7 @@ void* editorLifecycle(Plugin& p) {
         check(editor->isShowing(),"Actual VST3 editor did not reshow");
 #if JUCE_WINDOWS
         openHostedLoop(parent);const auto browser=floatingLoop();
-        check(browser&&IsWindowVisible(browser),"Actual VST3 F4 did not open its floating browser");
+        check(browser&&IsWindowVisible(browser),"Actual VST3 cartridge did not open its floating browser");
         if(floating)check(browser==static_cast<HWND>(floating),"Actual VST3 recreated its browser when the main editor reopened");else floating=browser;
 #endif
         parent.removeChildComponent(editor.get());editor.reset();pump(30);

@@ -1,0 +1,104 @@
+name: Validate MIDI handoff against the compiled x64 runtime
+on:
+  push:
+    branches: ['support/midi-handoff-validation-0282']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    env:
+      GBA_TESTED_RUNTIME_COMMIT: 35643f6052864d183a1537d0345f0f2365f67c4a
+      GBA_RUNTIME_VALIDATION_RUN: ${{ github.run_id }}
+      GBA_HOSTED_VALIDATION_RUN: ${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.6
+          path: Dependencies/JUCE
+      - uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          ref: cc2adc90382dded9e347caf74e4532f1458715db
+          submodules: recursive
+          path: Dependencies/vst3sdk
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Windows-x64
+          run-id: 52425154962
+          github-token: ${{ github.token }}
+          path: .
+      - name: Verify unchanged product sources and exact compiled payload
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin $env:GBA_TESTED_RUNTIME_COMMIT
+          if($LASTEXITCODE -ne 0){throw 'Runtime source fetch failed.'}
+          git diff --exit-code $env:GBA_TESTED_RUNTIME_COMMIT -- Source CMakeLists.txt Presets
+          if($LASTEXITCODE -ne 0){throw 'Product sources changed after the native build.'}
+          python scripts/verify-midi-handoff-runtime.py
+          if($LASTEXITCODE -ne 0){throw 'Runtime or original regression evidence did not match.'}
+      - name: Build only the corrected native host harness
+        run: |
+          cmake -S Tools/HandoffHost -B build-handoff-host -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE"
+          cmake --build build-handoff-host --config Release --parallel 2
+      - name: Test the actual VST3 cartridge and persistent browser in both hosts
+        shell: pwsh
+        run: |
+          $hostExe='build-handoff-host/gba2-handoff-host_artefacts/Release/gba2-handoff-host.exe'
+          $bundle=(Resolve-Path 'build/GBoyAdvance2_artefacts/Release/VST3/G Boy Advance 2.vst3').Path
+          New-Item -ItemType Directory -Force build/validation-logs | Out-Null
+          & $hostExe $bundle 2>&1 | Tee-Object build/validation-logs/midi-handoff-host.txt
+          if($LASTEXITCODE -ne 0){throw 'Actual VST3 cartridge/lifetime acceptance failed.'}
+          $fl=Join-Path (Split-Path $hostExe) 'FL64.exe'
+          Copy-Item -LiteralPath $hostExe -Destination $fl -Force
+          & $fl $bundle --fl-hostname 2>&1 | Tee-Object build/validation-logs/midi-handoff-fl-filename.txt
+          if($LASTEXITCODE -ne 0){throw 'FL-named native host acceptance failed.'}
+          python scripts/verify-midi-handoff-runtime.py --hosted
+          if($LASTEXITCODE -ne 0){throw 'Hosted evidence did not match the runtime.'}
+      - name: Validate the exact VST3 in pluginval
+        shell: pwsh
+        run: ./scripts/validate-windows.ps1 -Strictness 10
+      - name: Validate the exact VST3 with Steinberg
+        shell: pwsh
+        run: ./scripts/validate-steinberg-windows.ps1
+      - name: Package the tested x64 binaries
+        shell: pwsh
+        run: |
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Source packaging failed.'}
+          ./scripts/package-windows.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 52421927519
+          github-token: ${{ github.token }}
+          path: build/previous-installer
+      - name: Test upgrade, reinstall, standalone launch and uninstall
+        shell: pwsh
+        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe -PreviousVersion 0.28.1
+      - name: Bundle verified downloads
+        run: python scripts/bundle-verified-windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          path: dist/Installer-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          path: dist/G Boy Advance 2-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MIDI-Handoff-native-validation
+          path: |
+            build/validation-logs/**
+            build/Testing/Temporary/LastTest.log
+            dist/release-verification.json
+            dist/*.zip
