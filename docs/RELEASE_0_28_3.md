@@ -33,6 +33,8 @@ compiled VST3 with concurrent audio. An FL64-named host tests JUCE host detectio
 it is not FL Studio. Actual FL Studio 20.8.3 and physical display/DPI behavior
 remain owner verification tasks.
 
+Automated Windows validation passed **3 UI / native-host suites**, **28,039 integration checks**, pluginval strictness **10**, Steinberg **47/47**, and the **0.28.2 → 0.28.3** installer upgrade/reinstall/launch/uninstall checks. The CI source comparison verified that only the two intended UI headers changed under Source/Presets; the sound engine and preset data were retained. [Machine-readable results](COMPACT_LOOP_TEST_RESULTS.json).
+
 Close FL Studio and the standalone, extract the Windows x64 installer ZIP and
 run `G-Boy-Advance-2-Setup-x64.exe`. The installer retains user libraries and
 updates the VST3 under `C:\Program Files\Common Files\VST3\G Boy Advance 2.vst3\`.

@@ -1,0 +1,60 @@
+{
+  "format": "gba2.compact-loop-validation",
+  "version": "0.28.3",
+  "runtimeCommit": "ea0f762f03ed10438343d5bb7339ecd7dad6502a",
+  "buildRun": 52433789459,
+  "windowsSuites": 3,
+  "juceIntegrationChecks": 28039,
+  "referenceContentSize": [
+    1040,
+    640
+  ],
+  "requestedContentSizes": [
+    [
+      1040,
+      640
+    ],
+    [
+      1000,
+      600
+    ],
+    [
+      832,
+      512
+    ],
+    [
+      760,
+      480
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "sourceAndComposerModesPassed": true,
+  "wholePanelViewportRemoved": true,
+  "visibleControlsWithinPanelPassed": true,
+  "controlOverlapChecksPassed": true,
+  "transformedControlClickTargetsPassed": true,
+  "composerOptionsNeedNoScrolling": true,
+  "resizeRetainsNotes": true,
+  "all50SkinsPassed": true,
+  "actualVst3HostsPassed": true,
+  "actualVst3ConcurrentAudioPassed": true,
+  "flFilenameHostPassed": true,
+  "pluginvalStrictness": 10,
+  "steinbergPassed": 47,
+  "installerUpgradeFrom": "0.28.2",
+  "installerLifecyclePassed": true,
+  "audioAndPresetSourcesUnchanged": true,
+  "actualFlStudioTested": false,
+  "physicalDisplayDpiMatrixTested": false,
+  "vst3Sha256": "981c03ba507ae93be2575310515737bd762ea6960081c83be187cfaa8f9d4495",
+  "standaloneSha256": "576c1c402a8d10d43d0a78625da031f482776c473e5c71e53492a28ef1f3e4ac",
+  "signed": false,
+  "distributionLicensing": "owner deferred"
+}
