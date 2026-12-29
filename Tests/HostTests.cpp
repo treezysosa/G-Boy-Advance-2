@@ -65,7 +65,7 @@ HWND floatingLoop(){
     HWND found=nullptr;
     EnumWindows([](HWND window,LPARAM result)->BOOL{
         DWORD process=0;GetWindowThreadProcessId(window,&process);wchar_t title[128]{};GetWindowTextW(window,title,128);
-        if(process==GetCurrentProcessId()&&std::wcscmp(title,L"Loop Generator")==0){*reinterpret_cast<HWND*>(result)=window;return FALSE;}return TRUE;
+        if(process==GetCurrentProcessId()&&(std::wcscmp(title,L"Loop Generator window")==0||std::wcscmp(title,L"Loop Generator")==0)){*reinterpret_cast<HWND*>(result)=window;return FALSE;}return TRUE;
     },reinterpret_cast<LPARAM>(&found));return found;
 }
 void openHostedLoop(juce::Component& parent){
