@@ -115,6 +115,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_0.md',stage/'RELEASE_0_28_0.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_1.md',stage/'RELEASE_0_28_1.md')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
+    shutil.copy2(ROOT/'docs/MSE_BATCH_TEST_RESULTS.json',stage/'MSE_BATCH_TEST_RESULTS.json')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)
     print(json.dumps(record,indent=2))

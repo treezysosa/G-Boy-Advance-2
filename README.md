@@ -1,6 +1,6 @@
 # G BOY ADVANCE 2 — 0.28.1
 
-0.28.1 adds **multi-file MSE import** (up to 512 files per background batch), with progress, per-file failure reporting and continued playback of the current sound. Select several files in **IMPORT MSE FILES** or drop them together. [Batch import instructions](docs/RELEASE_0_28_1.md). Windows checks for this update are in progress.
+0.28.1 adds **multi-file MSE import** (up to 512 files per background batch), with progress, per-file failure reporting and continued playback of the current sound. Select several files in **IMPORT MSE FILES** or drop them together. [Batch import instructions](docs/RELEASE_0_28_1.md). Passed 18 Windows / 15 core suites, 9,327 JUCE checks, pluginval 10, Steinberg 47/47, installer lifecycle and 308 private batch/playback checks.
 
 0.28.0 added **Custom Sounds** for MSE instruments using your matching exported Windows x64 Maize player DLL. Open **START → Custom Sounds**, choose the player once, then import or drop `.mse` files. Custom presets, project/scene recall and loop WAV rendering use that player. The normal download contains no third-party player or bank. [Instructions and validation status](docs/RELEASE_0_28_0.md).
 
