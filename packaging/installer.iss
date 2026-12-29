@@ -41,6 +41,7 @@ Source: "..\docs\RELEASE_0_26_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_26_1.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_27_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_27_1.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\RELEASE_0_28_1.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_28_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_27_2.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_23_1.md"; DestDir: "{app}"; Flags: ignoreversion

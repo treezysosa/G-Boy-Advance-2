@@ -6,6 +6,7 @@
 #include <stdexcept>
 #include <thread>
 
+int runCustomSoundsBatchTests();
 namespace {
 void pumpCustom(int ms=20){juce::MessageManager::getInstance()->runDispatchLoopUntil(ms);}
 bool waitCustom(const std::function<bool()>& ready){const auto end=juce::Time::getMillisecondCounterHiRes()+20000;while(juce::Time::getMillisecondCounterHiRes()<end){pumpCustom();if(ready())return true;}return false;}
@@ -15,7 +16,7 @@ float customNote(GbaProcessor& p,int key=48){juce::AudioBuffer<float> audio(2,25
 void customSet(GbaProcessor& p,const char* id,float value){auto* param=p.state.getParameter(id);if(!param)throw std::runtime_error("Custom output parameter missing");param->setValueNotifyingHost(param->convertTo0to1(value));}
 }
 int runCustomSoundsTests(){
-    int checks=0;auto check=[&](bool okay,const char* message){++checks;if(!okay)throw std::runtime_error(message);};
+    int checks=runCustomSoundsBatchTests();auto check=[&](bool okay,const char* message){++checks;if(!okay)throw std::runtime_error(message);};
     const auto root=juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("gba2-custom-test-"+juce::Uuid().toString());
     struct Cleanup{juce::File root;~Cleanup(){root.deleteRecursively();}} cleanup{root};
     auto p=std::make_unique<GbaProcessor>(root);p->setRateAndBufferSizeDetails(48000,257);p->prepareToPlay(48000,257);
@@ -33,6 +34,11 @@ int runCustomSoundsTests(){
         check(customNamed(*editor,"Custom Sounds browser")!=nullptr,"Custom Sounds category failed to open real controls");
         auto* panel=dynamic_cast<CustomSoundsPanel*>(customNamed(*editor,"Custom Sounds browser"));check(panel!=nullptr,"Custom browser import target missing");
         check(gba->isInterestedInFileDrag({root.getChildFile("bank.mse").getFullPathName()})&&panel->isInterestedInFileDrag({root.getChildFile("player.dll").getFullPathName(),root.getChildFile("bank.mse").getFullPathName()}),"MSE and matching player drag target rejected");
+        juce::StringArray many;for(int i=0;i<CustomSounds::maxImportFiles;++i)many.add(root.getChildFile("Drop "+juce::String(i)+".mse").getFullPathName());
+        check(gba->isInterestedInFileDrag(many)&&panel->isInterestedInFileDrag(many),"Main window or browser rejected a full multi-file MSE selection");
+        many.add(root.getChildFile("player.dll").getFullPathName());check(gba->isInterestedInFileDrag(many)&&panel->isInterestedInFileDrag(many),"Batch plus matching player DLL was rejected");
+        many.add(root.getChildFile("Overflow.mse").getFullPathName());check(!gba->isInterestedInFileDrag(many)&&!panel->isInterestedInFileDrag(many),"Oversized drop was accepted");
+        check(customButton(*panel,"IMPORT MSE FILES")!=nullptr,"Clear multi-file import control is missing");
         check(!gba->isInterestedInFileDrag({root.getChildFile("bank.ch1").getFullPathName()})&&!panel->isInterestedInFileDrag({"../bank.mse"}),"Removed CH1 or relative path accepted");
         const auto picture=juce::File::getCurrentWorkingDirectory().getChildFile("ui-snapshots/Custom-Sounds-empty.png");picture.getParentDirectory().createDirectory();juce::FileOutputStream output(picture);output.setPosition(0);output.truncate();juce::PNGImageFormat png;check(png.writeImageToStream(editor->createComponentSnapshot(editor->getLocalBounds()),output),"Custom browser screenshot failed");
     }
@@ -78,6 +84,20 @@ int runCustomSoundsTests(){
         check(offline.use_count()>=2,"Switching source released the export player's UI owner");
         std::thread worker([copy=std::move(offline)]() mutable {std::array<float,257> l{},r{};copy->midi(0x90,48,100);copy->render(l.data(),r.data(),257);copy.reset();});worker.join();pumpCustom(150);
         p->customSounds.load(original);check(waitCustom([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Custom instrument failed after worker retirement/source switch");
+    }
+    {
+        const auto before=p->customSounds.view();const auto active=p->presetId();const auto saved=p->rawSnapshot();
+        const auto one=root.getChildFile("Multi one"),two=root.getChildFile("Multi two");one.createDirectory();two.createDirectory();
+        const auto first=one.getChildFile(bank.getFileName()),second=two.getChildFile(bank.getFileName());check(bank.copyFileTo(first)&&bank.copyFileTo(second),"Private batch fixture copy failed");
+        std::unique_ptr<juce::AudioProcessorEditor> editor(p->createEditor());auto* gba=dynamic_cast<GbaEditor*>(editor.get());check(gba!=nullptr,"Real batch drop editor missing");
+        gba->filesDropped({first.getFullPathName(),second.getFullPathName()},100,100);
+        check(waitCustom([&]{auto v=p->customSounds.view();return !v.loading&&v.batch.total==2;}),"Multi-file UI drop did not finish importing real MSE banks");
+        const auto imported=p->customSounds.view();check(imported.entries.size()==before.entries.size()+2&&imported.batch.imported==2&&imported.batch.failed==0,"Real MSE batch dropped files");
+        check(imported.enabled&&imported.selected==before.selected&&p->presetId()==active&&p->rawSnapshot().values==saved.values,"Bulk import replaced the currently playing instrument or settings");
+        check(customNote(*p)>.0001f,"Current instrument stopped playing after bulk import");
+        for(const auto& e:imported.entries)if(std::none_of(before.entries.begin(),before.entries.end(),[&](const auto& old){return old.id==e.id;})){
+            p->customSounds.load(e.id);check(waitCustom([&]{auto v=p->customSounds.view();return !v.loading&&v.selected==e.id&&v.enabled;}),"A newly batch-imported bank could not load");check(customNote(*p)>.0001f,"A newly batch-imported MSE bank is silent");
+        }
     }
     const auto hostFixture=juce::SystemStats::getEnvironmentVariable("GBA_MAIZE_HOST_STATE_FILE",{});
     if(hostFixture.isNotEmpty()){

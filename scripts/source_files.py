@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Tests/CustomSoundsBatchTests.cpp', 'docs/RELEASE_0_28_1.md',
     'Tools/MaizeHost/CMakeLists.txt', 'Tools/MaizeHost/main.cpp', 'docs/CUSTOM_SOUNDS_TEST_RESULTS.json', 'scripts/test-custom-sounds-private.ps1', '.github/workflows/custom-sounds-private.yml', '.github/workflows/finish-custom-sounds-0280.yml',
     'Source/MaizePlayer.h', 'Source/MaizePlayer.cpp', 'Source/maize/LegacyHostAbi.h', 'Source/CustomSounds.h', 'Source/CustomSounds.cpp', 'Source/CustomSoundsPanel.h', 'Tests/CustomSoundsTests.cpp', 'docs/RELEASE_0_28_0.md', 'docs/MAIZE_COMPATIBILITY.md',
     'Tests/RemovedWoodwindPatches.h', 'scripts/verify-woodwinds-removal.py', 'docs/RELEASE_0_27_2.md',

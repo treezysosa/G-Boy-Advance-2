@@ -130,12 +130,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: G-Boy-Advance-2-Installer-x64
-          run-id: 43254175776
+          run-id: 52406828942
           github-token: ${{ github.token }}
           path: build/previous-installer
       - name: Exercise install, upgrade, reinstall, standalone launch and uninstall
         shell: pwsh
-        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe
+        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe -PreviousVersion 0.28.0
       - name: Prepare verified installer download and SHA-256 records
         run: python scripts/bundle-verified-windows.py
       - uses: actions/upload-artifact@v4

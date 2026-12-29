@@ -788,9 +788,8 @@ void GbaEditor::showLoopGenerator(){
 }
 void GbaEditor::closeOverlay() {overlay.reset();setMainControlsEnabled(true);grabKeyboardFocus();}
 bool GbaEditor::isInterestedInFileDrag(const juce::StringArray& files) {
-    if(files.isEmpty()||files.size()>32)return false;
     if(files.size()==1&&juce::File::isAbsolutePath(files[0])&&juce::File(files[0]).hasFileExtension("sf2;mid;midi"))return true;
-    for(const auto& path:files)if(!juce::File::isAbsolutePath(path)||!juce::File(path).hasFileExtension("mse;dll"))return false;return true;
+    return CustomSoundsPanel::acceptsFiles(files);
 }
 void GbaEditor::fileDragEnter(const juce::StringArray& files,int,int) {soundFontDrag=isInterestedInFileDrag(files);midiFileDrag=soundFontDrag&&juce::File(files[0]).hasFileExtension("mid;midi");customFileDrag=soundFontDrag&&juce::File(files[0]).hasFileExtension("mse;dll");repaint();}
 void GbaEditor::fileDragExit(const juce::StringArray&) {soundFontDrag=false;midiFileDrag=false;customFileDrag=false;repaint();}

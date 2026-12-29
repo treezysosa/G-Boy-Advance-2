@@ -21,21 +21,22 @@ public:
         remove.onClick=[this]{auto id=selectedId();if(id.isEmpty())return;juce::Component::SafePointer<CustomSoundsPanel> safe(this);
             (void)juce::AlertWindow::showOkCancelBox(juce::MessageBoxIconType::QuestionIcon,"Delete custom preset?","Remove this preset from Custom Sounds? Cached instruments remain available to saved projects.","Delete","Cancel",this,juce::ModalCallbackFunction::create([safe,id](int answer){if(safe&&answer==1)safe->showResult(safe->processor.customSounds.remove(id));}));};
         player.setTooltip("Choose the exported Windows x64 Maize player DLL that belongs to your instrument library. The player is copied privately; the authoring installer is not a player.");
-        import.setTooltip("Copy .mse instruments into your persistent Custom Sounds folder using the configured player. You can also drag files here.");
+        import.setName("Import MSE files");import.setTooltip("Select multiple files with Ctrl/Shift, or drag up to 512 .mse files here together. Files are copied in one background batch; your current instrument keeps playing.");
         editor.setTooltip("Open the active instrument's original player controls.");save.setTooltip("Save this instrument's player state and the plugin's current output settings as another custom preset.");
         list.setRowHeight(34);list.setMultipleSelectionEnabled(false);processor.customSounds.refresh();refresh(true);startTimerHz(10);
     }
     ~CustomSoundsPanel() override {stopTimer();list.setModel(nullptr);}
-    bool isInterestedInFileDrag(const juce::StringArray& paths) override {
-        if(paths.isEmpty()||paths.size()>32)return false;
-        for(const auto& path:paths)if(!juce::File::isAbsolutePath(path)||!juce::File(path).hasFileExtension("mse;dll"))return false;return true;
+    static bool acceptsFiles(const juce::StringArray& paths){
+        if(paths.isEmpty()||paths.size()>CustomSounds::maxImportFiles+1)return false;
+        int players=0,banks=0;for(const auto& path:paths){if(!juce::File::isAbsolutePath(path))return false;const juce::File file(path);if(file.hasFileExtension("dll"))++players;else if(file.hasFileExtension("mse"))++banks;else return false;}
+        return players<=1&&banks<=CustomSounds::maxImportFiles;
     }
+    bool isInterestedInFileDrag(const juce::StringArray& paths) override {return acceptsFiles(paths);}
     void filesDropped(const juce::StringArray& paths,int,int) override {
-        dragging=false;if(!isInterestedInFileDrag(paths))return;
-        int players=0;for(const auto& path:paths)if(juce::File(path).hasFileExtension("dll"))++players;
-        if(players>1){notice="Choose one matching player DLL at a time.";refresh(true);return;}
-        for(const auto& path:paths)if(juce::File(path).hasFileExtension("dll"))processor.customSounds.configurePlayer(juce::File(path));
-        for(const auto& path:paths)if(juce::File(path).hasFileExtension("mse"))processor.customSounds.importBank(juce::File(path));notice.clear();refresh(true);
+        dragging=false;if(!acceptsFiles(paths)){notice="Drop up to "+juce::String(CustomSounds::maxImportFiles)+" .mse files and at most one matching player DLL.";refresh(true);return;}
+        std::vector<juce::File> banks;
+        for(const auto& path:paths){const juce::File file(path);if(file.hasFileExtension("dll"))processor.customSounds.configurePlayer(file);else banks.push_back(file);}
+        if(!banks.empty())processor.customSounds.importBanks(banks);notice.clear();refresh(true);
     }
     void fileDragEnter(const juce::StringArray& f,int,int) override {dragging=isInterestedInFileDrag(f);repaint();}
     void fileDragExit(const juce::StringArray&) override {dragging=false;repaint();}
@@ -54,10 +55,10 @@ public:
     }
 private:
     GbaProcessor& processor;std::function<void()> closePanel;bool inBrowser=false,dragging=false,refreshing=false,pendingPreview=false;juce::String previewId;std::uint64_t seen=~std::uint64_t(0);juce::String notice,shown;
-    juce::TextButton back{"BACK / START"},player{"CHOOSE PLAYER DLL"},import{"IMPORT MSE"},refreshButton{"REFRESH"},folder{"OPEN FOLDER"},load{"LOAD"},preview{"A PREVIEW"},stop{"B STOP"},editor{"EDIT PLAYER"},synth{"RETURN TO SYNTH"},save{"SAVE AS"},rename{"RENAME"},remove{"DELETE"};
+    juce::TextButton back{"BACK / START"},player{"CHOOSE PLAYER DLL"},import{"IMPORT MSE FILES"},refreshButton{"REFRESH"},folder{"OPEN FOLDER"},load{"LOAD"},preview{"A PREVIEW"},stop{"B STOP"},editor{"EDIT PLAYER"},synth{"RETURN TO SYNTH"},save{"SAVE AS"},rename{"RENAME"},remove{"DELETE"};
     juce::TextEditor search,name;juce::ListBox list;juce::Label status,playerLabel;std::vector<CustomSounds::Entry> rows;std::unique_ptr<juce::FileChooser> chooser;
     juce::String selectedId() const {auto row=list.getSelectedRow();return row>=0&&row<int(rows.size())?rows[std::size_t(row)].id:juce::String();}
-    void choose(bool dll){chooser=std::make_unique<juce::FileChooser>(dll?"Choose matching exported x64 Maize player":"Import Maize instruments",juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),dll?"*.dll":"*.mse",true);juce::Component::SafePointer<CustomSoundsPanel> safe(this);
+    void choose(bool dll){chooser=std::make_unique<juce::FileChooser>(dll?"Choose matching exported x64 Maize player":"Import MSE files (Ctrl/Shift selects multiple)",juce::File::getSpecialLocation(juce::File::userDocumentsDirectory),dll?"*.dll":"*.mse",true);juce::Component::SafePointer<CustomSoundsPanel> safe(this);
         chooser->launchAsync(juce::FileBrowserComponent::openMode|juce::FileBrowserComponent::canSelectFiles|(dll?0:juce::FileBrowserComponent::canSelectMultipleItems),[safe](const juce::FileChooser& f){if(!safe)return;juce::StringArray paths;for(const auto& file:f.getResults())paths.add(file.getFullPathName());safe->filesDropped(paths,0,0);});}
     void showResult(juce::Result r){notice=r.failed()?r.getErrorMessage():juce::String();refresh(true);}
     void activate(bool audition){auto id=selectedId();if(id.isEmpty())return;if(id!=processor.customSounds.view().selected||!processor.customSounds.enabled())processor.customSounds.load(id);if(audition){if(id==processor.customSounds.view().selected&&processor.customSounds.enabled())processor.preview();else{pendingPreview=true;previewId=id;}}notice.clear();refresh(true);}

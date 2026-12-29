@@ -35,9 +35,13 @@ Existing user presets, SoundFonts, Custom Sounds, loop scenes and exports are re
 CUSTOM SOUNDS (MSE)
 START > Custom Sounds > CHOOSE PLAYER DLL: select the matching exported Windows
 x64 Maize player supplied with your library. Import or drop .mse instruments.
+Use IMPORT MSE FILES to select several with Ctrl/Shift/Ctrl+A, or drop up to 512
+MSE files together. One background batch copies them into your Custom Sounds
+library, with progress and a failure summary. Your current instrument keeps
+playing; select a copied bank and press LOAD when ready.
 Files are copied privately into AppData/Treezy Audio/G Boy Advance 2/Custom Sounds.
 Use LOAD, EDIT PLAYER and SAVE AS. No third-party player/bank is bundled.
-See RELEASE_0_28_0.md. Back up this cache when moving saved projects.
+See RELEASE_0_28_1.md and RELEASE_0_28_0.md. Back up this cache when moving saved projects.
 
 LOCAL COMPOSITION
 Open Loop Generator, choose Offline composer, pick a genre, key, scale and
@@ -109,6 +113,7 @@ licensing remains deferred by the owner.
         shutil.copy2(DIST/'release-verification.json',folder/'release-verification.json')
     shutil.copy2(ROOT/'docs/RELEASE_0_27_2.md',stage/'RELEASE_0_27_2.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_0.md',stage/'RELEASE_0_28_0.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_1.md',stage/'RELEASE_0_28_1.md')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'
     (stage/'SHA256SUMS.txt').write_text(sums)

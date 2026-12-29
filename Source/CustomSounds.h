@@ -6,7 +6,9 @@
 class CustomSounds final : private juce::Thread,private juce::AsyncUpdater,private juce::Timer {
 public:
     struct Entry {juce::String id,name,tags,asset,state;gba::Settings settings;};
-    struct View {std::vector<Entry> entries;juce::String selected,name,status,player;bool loading=false,enabled=false;};
+    static constexpr int maxImportFiles=512;
+    struct ImportProgress {int total=0,processed=0,imported=0,failed=0;bool active=false;juce::String summary;};
+    struct View {std::vector<Entry> entries;juce::String selected,name,status,player;bool loading=false,enabled=false;ImportProgress batch;};
     explicit CustomSounds(juce::File root);
     ~CustomSounds() override;
     void shutdown();
@@ -14,6 +16,7 @@ public:
     std::function<void(const Entry&)> onActivate;
     void configurePlayer(const juce::File&);
     void importBank(const juce::File&);
+    void importBanks(const std::vector<juce::File>&);
     void refresh();
     void load(const juce::String&);
     void use(bool enabled) noexcept;
@@ -36,18 +39,21 @@ public:
     static gba::Settings neutralSettings();
     static bool validReference(const juce::var&);
 private:
-    struct Task{int type=0;juce::File file;std::uint64_t token=0;};
+    struct Task{int type=0;juce::File file;std::uint64_t token=0;std::vector<juce::File> files;};
     juce::File base,presetsFolder,assetsFolder,playersFolder,preferences;
     mutable std::mutex guard;std::deque<Task> tasks;std::vector<Entry> entries;std::optional<Entry> pending,desired;
     Entry selected;juce::String status="Choose your exported x64 Maize player, then import or drop .mse instruments.";juce::File defaultPlayer;
     std::uint64_t pendingGeneration=0;
-    bool busy=false;std::atomic<bool> switched{false};std::atomic<std::uint64_t> changes{0},generation{0};
+    ImportProgress importProgress;
+    bool workerBusy=false,busy=false;std::atomic<bool> switched{false};std::atomic<std::uint64_t> changes{0},generation{0};
     mutable std::vector<std::shared_ptr<MaizePlayer>> offlinePlayers;
     std::unique_ptr<MaizePlayer> current;std::vector<std::unique_ptr<MaizePlayer>> retired;
     std::atomic<MaizePlayer*> published{nullptr},hazard{nullptr};std::atomic<double> sampleRate{48000};std::atomic<int> blockSize{512};
     juce::String editorState;
     void enqueue(Task);void run() override;void handleAsyncUpdate() override;void timerCallback() override;
-    void scan();void installPlayer(const juce::File&);void copyBank(const juce::File&,std::uint64_t);void request(Entry);
+    void scan();void installPlayer(const juce::File&);void copyBanks(const Task&);
+    juce::Result copyBank(const juce::File&,const juce::File& player,Entry&);
+    juce::Result copyManagedFile(const juce::File&,const juce::File&);void request(Entry);
     void report(juce::String);void reclaim();
     juce::Result read(const juce::File&,Entry&) const;juce::Result write(const Entry&) const;
     juce::Result assetFiles(const Entry&,juce::File&,juce::File&) const;

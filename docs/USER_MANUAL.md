@@ -1,5 +1,9 @@
 # G BOY ADVANCE 2 user manual
 
+## Import several MSE instruments
+
+Use **START → Custom Sounds → IMPORT MSE FILES** and select multiple files with Ctrl, Shift or Ctrl+A, or drop up to 512 MSE files together onto the main window or Custom Sounds. They import as one background batch. Watch progress and the completion summary; select any imported sound and press LOAD. Multi-file importing keeps your current instrument playing. [Details](RELEASE_0_28_1.md).
+
 ## Custom Sounds — Maize instruments (Windows x64)
 
 Open **START → Custom Sounds**. Configure the exported player DLL supplied with your library, then import or drop `.mse` instruments. Imported files are copied into `%APPDATA%\Treezy Audio\G Boy Advance 2\Custom Sounds`. Use LOAD, EDIT PLAYER and SAVE AS to play and keep custom variants. Project/scene recall needs this cache; back it up with your projects. The Loop Generator instrument menu and WAV export support the selected custom sound. [Full setup and limitations](RELEASE_0_28_0.md).
