@@ -45,6 +45,7 @@ jobs:
       - name: Build only the corrected native host harness
         run: |
           cmake -S Tools/HandoffHost -B build-handoff-host -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE"
+          if($LASTEXITCODE -ne 0){throw 'Native host harness configuration failed.'}
           cmake --build build-handoff-host --config Release --parallel 2
       - name: Test the actual VST3 cartridge and persistent browser in both hosts
         shell: pwsh
