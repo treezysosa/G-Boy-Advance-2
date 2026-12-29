@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Source/ConsoleLook.h', 'Source/MidiClipboard.h', 'docs/RELEASE_0_28_2.md',
     'docs/MSE_BATCH_TEST_RESULTS.json', '.github/workflows/finish-mse-batch-0281.yml',
     'Tests/CustomSoundsBatchTests.cpp', 'docs/RELEASE_0_28_1.md',
     'Tools/MaizeHost/CMakeLists.txt', 'Tools/MaizeHost/main.cpp', 'docs/CUSTOM_SOUNDS_TEST_RESULTS.json', 'scripts/test-custom-sounds-private.ps1', '.github/workflows/custom-sounds-private.yml', '.github/workflows/finish-custom-sounds-0280.yml',

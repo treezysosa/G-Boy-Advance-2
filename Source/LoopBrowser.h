@@ -5,6 +5,8 @@
 #include "LoopScenesPanel.h"
 #include "ComposerControls.h"
 #include "ConsoleKeyboard.h"
+#include "ConsoleLook.h"
+#include "UiSkins.h"
 
 class LoopBrowserPanel final : public juce::Component,private juce::ListBoxModel,private juce::Timer,public juce::FileDragAndDropTarget {
     class KeyPiano final : public ConsoleKeyboard,public juce::SettableTooltipClient {
@@ -29,7 +31,7 @@ public:
         setName("Loop Generator browser");setWantsKeyboardFocus(true);
         addAndMakeVisible(viewport);viewport.setName("Loop Generator scroll view");viewport.setViewedComponent(&body,false);viewport.setScrollBarsShown(true,true);viewport.setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never);
         body.addAndMakeVisible(keepOnTop);body.addAndMakeVisible(freshSources);
-        keepOnTop.setName("Keep loop window on top");keepOnTop.setTooltip("Keep the floating Loop Generator visible while using the DAW or dragging MIDI. The DAW still controls the lifetime of the plugin editor.");
+        keepOnTop.setName("Keep loop window on top");keepOnTop.setTooltip("Keep the floating browser above the DAW while switching instruments or transferring MIDI. It stays open when the main plugin editor closes; close this browser with its own X button.");
         keepOnTop.onClick=[this]{auto state=processor.composerState();state.keepOnTop=keepOnTop.getToggleState();processor.setComposerState(state);getTopLevelComponent()->setAlwaysOnTop(state.keepOnTop);};
         freshSources.setName("Fresh source variations");freshSources.setTooltip("New MIDI variations from the selected source performance. Turn off to audition the original, unchanged library takes.");
         freshSources.onClick=[this]{auto state=processor.composerState();state.freshSources=freshSources.getToggleState();processor.setComposerState(state);refresh();};
@@ -69,7 +71,10 @@ public:
         shuffleChords.onClick=[this]{auto result=processor.shuffleLoopMidi(true);notice(result.wasOk()?"Existing chord blocks rearranged.":result.getErrorMessage());refresh();};
         playlist.drag=[this](bool alt){dragExport(alt,&playlist);};dragMidi.drag=[this](bool){dragExport(true,&dragMidi);};
         playlist.onClick=[this]{if(!processor.loopExport.view().ready)requestWave();else notice("Drag FL PLAYLIST into the Playlist. Hold Alt/Option for immediate MIDI.");};dragMidi.onClick=[this]{notice("Drag MIDI TO INSTRUMENT onto the target Piano Roll.");};
-        copyMidi.onClick=[this]{prepareTransfer(true);const auto view=processor.loopExport.view();if(!view.midiReady){notice("MIDI export is unavailable. Check the source and export folder.");return;}void* window=getPeer()?getPeer()->getNativeHandle():nullptr;notice(LoopExport::copyMidiFile(view.midi,window)?"MIDI file copied. Paste into a folder, or use MIDI drag for another instrument.":"Clipboard is busy; try again.");};
+        copyMidi.setName("Copy MIDI to clipboard");
+        copyMidi.setTooltip("Copies MIDI notes and a .mid file. In FL Studio open the destination instrument's Piano Roll, then use File > Paste from MIDI clipboard (Ctrl+Shift+V). Channel Rack Ctrl+V uses FL's internal clipboard. This browser stays open.");
+        dragMidi.setTooltip("Drag the .mid file into the destination Piano Roll. In FL Studio this keeps the destination instrument. The Loop Generator stays open while you select another channel.");
+        copyMidi.onClick=[this]{prepareTransfer(true);const auto view=processor.loopExport.view();if(!view.midiReady){notice("MIDI export is unavailable. Check the source and export folder.");return;}void* window=getPeer()?getPeer()->getNativeHandle():nullptr;notice(LoopExport::copyMidiFile(view.midi,window)?"MIDI copied. FL: destination Piano Roll > File > Paste from MIDI clipboard (Ctrl+Shift+V).":"MIDI clipboard copy failed. Close any clipboard popup and try again, or drag MIDI.");};
         exports.onClick=[this]{processor.loopExport.exportFolder().createDirectory();processor.loopExport.exportFolder().revealToUser();};
         instrument.setName("Loop instrument");instrument.setTooltip("Changes the instrument used by loop playback and the main keyboard.");instrument.onChange=[this]{if(updatingInstrument)return;const int id=instrument.getSelectedId();if(id>=200000&&id-200000<int(customInstrumentIds.size()))processor.customSounds.load(customInstrumentIds[id-200000]);else if(id>=100000&&id-100000<int(instrumentIds.size()))processor.presets.load(instrumentIds[id-100000]);else if(id>0)processor.romHacks.select(id-1);const auto r=processor.loopPlayer.recipe();if(r.imported)processor.loopPlayer.selectCustom(r.root,r.bars);else processor.loopPlayer.select(r.clip,r.root,r.bars);};
         exportStatus.setFont(juce::Font(juce::FontOptions(11)));exportStatus.setJustificationType(juce::Justification::centredLeft);
@@ -133,7 +138,7 @@ private:
     juce::ComboBox editTool,drawLength,keyboardMode,rootChoice;juce::TextButton timeOut{"TIME -"},timeIn{"TIME +"},pitchOut{"PITCH -"},pitchIn{"PITCH +"},fitRoll{"FIT"};juce::Label rollZoomLabel,keyboardLabel;
     juce::ComboBox style,bars,instrument,mode;juce::TextButton generate{"GENERATE NEW"};bool updatingMode=false;juce::Slider tempo;juce::ToggleButton follow{"DAW TEMPO"};
     juce::ListBox takes;juce::TextButton random{"RANDOM MELODY"},play{"PLAY LOOP"},stop{"STOP"},save{"SAVE MIDI"};
-    juce::TextButton loadMidi{"LOAD MIDI"},useImported{"USE IMPORTED"},shuffleNotes{"SHUFFLE NOTES"},shuffleChords{"SHUFFLE CHORDS"},copyMidi{"COPY MIDI FILE"},exports{"EXPORTS FOLDER"};
+    juce::TextButton loadMidi{"LOAD MIDI"},useImported{"USE IMPORTED"},shuffleNotes{"SHUFFLE NOTES"},shuffleChords{"SHUFFLE CHORDS"},copyMidi{"COPY MIDI"},exports{"EXPORTS FOLDER"};
     TransferButton playlist{"FL PLAYLIST / DRAG"},dragMidi{"MIDI TO INSTRUMENT"};
     juce::TextButton undo{"UNDO MIDI"},redo{"REDO MIDI"},erase{"DELETE NOTE"},prepareWave{"PREPARE WAV"},cancelWave{"CANCEL WAV"},scenesButton{"SCENES / FAVORITES"};juce::ComboBox snap;juce::Label editHelp,startLabel,lengthLabel,pitchLabel,velocityLabel;juce::Slider noteStart,noteLength,notePitch,noteVelocity;bool updatingNote=false;std::unique_ptr<LoopScenesPanel> scenesOverlay;
     std::uint64_t midiHash=~std::uint64_t(0);
@@ -217,8 +222,8 @@ private:
 
 class LoopBrowserWindow final : public juce::DocumentWindow {
 public:
-    LoopBrowserWindow(GbaProcessor& p,juce::LookAndFeel& look):DocumentWindow("Loop Generator",juce::Colour(0xff11143d),DocumentWindow::closeButton),processor(p){
-        setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);setResizeLimits(760,600,1800,1400);
+    explicit LoopBrowserWindow(GbaProcessor& p):DocumentWindow("Loop Generator",juce::Colour(0xff11143d),DocumentWindow::closeButton),processor(p){
+        look.setSkin(p.editorSkin.load());setName("Loop Generator window");setLookAndFeel(&look);setUsingNativeTitleBar(true);setResizable(true,false);setResizeLimits(760,600,1800,1400);
         auto* content=new LoopBrowserPanel(p);content->setSize(1120,980);setContentOwned(content,true);content->sendLookAndFeelChange();if(const auto* display=juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()){const auto area=display->userArea;centreWithSize(std::clamp(getWidth(),760,std::max(760,area.getWidth()-40)),std::clamp(getHeight(),600,std::max(600,area.getHeight()-40)));}else centreWithSize(getWidth(),getHeight());setVisible(true);
         setAlwaysOnTop(p.composerState().keepOnTop);
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
@@ -226,7 +231,8 @@ public:
 #endif
     }
     ~LoopBrowserWindow() override {processor.loopPlayer.play(false);clearContentComponent();setLookAndFeel(nullptr);}
+    void syncSkin(){if(look.skin()!=gba_ui::validSkin(processor.editorSkin.load())){look.setSkin(processor.editorSkin.load());sendLookAndFeelChange();repaint();}}
     void closeButtonPressed() override {processor.loopPlayer.play(false);setVisible(false);}
     void importMidi(const juce::File& file){if(auto* panel=dynamic_cast<LoopBrowserPanel*>(getContentComponent()))panel->loadMidiFile(file);setVisible(true);toFront(true);}
-private:GbaProcessor& processor;
+private:GbaProcessor& processor;ConsoleLook look;
 };

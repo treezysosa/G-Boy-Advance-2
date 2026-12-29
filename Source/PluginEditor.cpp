@@ -590,7 +590,7 @@ GbaEditor::GbaEditor(GbaProcessor& p):AudioProcessorEditor(p),processor(p),keybo
     setResizable(true,true);setResizeLimits(960,485,1920,970);getConstrainer()->setFixedAspectRatio(1280.0/646.0);
     int w=processor.editorWidth.load();setSize(w,int(std::round(double(w)*646/1280)));keyboard.setLowestVisibleKey(48);updateMacros();timerCallback();startTimerHz(25);
 }
-GbaEditor::~GbaEditor() {stopTimer();loopWindow.reset();processor.customSounds.closeEditor();processor.uiPitch(8192);processor.keyboard.allNotesOff(0);overlay.reset();setLookAndFeel(nullptr);}
+GbaEditor::~GbaEditor() {stopTimer();processor.customSounds.closeEditor();processor.uiPitch(8192);processor.keyboard.allNotesOff(0);overlay.reset();setLookAndFeel(nullptr);}
 void GbaEditor::configureRenderer() {
 #if JUCE_WINDOWS && GBA_WINDOWS_SOFTWARE_EDITOR
     // The VST3 wrapper owns the native peer; it does not exist in our constructor.
@@ -744,7 +744,6 @@ void GbaEditor::updateMacros() {
 }
 void GbaEditor::applySkin() {
     look.setSkin(processor.editorSkin.load());sendLookAndFeelChange();
-    if(loopWindow){loopWindow->sendLookAndFeelChange();loopWindow->repaint();}
     keyboard.setColour(juce::MidiKeyboardComponent::blackNoteColourId,look.colour(juce::Colour(0xff080c25)));
     keyboard.setColour(juce::MidiKeyboardComponent::keyDownOverlayColourId,look.colour(juce::Colour(0xff7943ff)).withAlpha(.7f));
     keyboard.setColour(juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId,look.colour(juce::Colour(0xff7943ff)).withAlpha(.3f));
@@ -782,9 +781,26 @@ void GbaEditor::showCustomSounds(){
     if(dynamic_cast<CustomSoundsPanel*>(overlay.get()))return;
     overlay=std::make_unique<CustomSoundsPanel>(processor,[this]{closeOverlay();});addAndMakeVisible(*overlay);setMainControlsEnabled(false);resized();overlay->toFront(true);
 }
-void GbaEditor::showLoopGenerator(){
-    if(!loopWindow)loopWindow=std::make_unique<LoopBrowserWindow>(processor,look);
-    loopWindow->setVisible(true);loopWindow->toFront(true);
+void GbaEditor::showLoopGenerator(){processor.showLoopBrowser();}
+void GbaProcessor::showLoopBrowser(){
+    jassert(juce::MessageManager::existsAndIsCurrentThread());
+    initializeEditorAppearance();
+    if(!loopBrowserWindow)loopBrowserWindow=std::make_unique<LoopBrowserWindow>(*this);
+    syncLoopBrowserSkin();loopBrowserWindow->setVisible(true);loopBrowserWindow->toFront(true);
+}
+void GbaProcessor::importLoopBrowserMidi(const juce::File& file){
+    showLoopBrowser();
+    if(auto* window=dynamic_cast<LoopBrowserWindow*>(loopBrowserWindow.get()))window->importMidi(file);
+}
+void GbaProcessor::syncLoopBrowserSkin(){
+    if(auto* window=dynamic_cast<LoopBrowserWindow*>(loopBrowserWindow.get()))window->syncSkin();
+}
+void GbaProcessor::destroyLoopBrowser(){
+    if(!loopBrowserWindow)return;
+    // Hosts normally remove instruments on the UI thread. Also serialize GUI
+    // teardown if a host destroys a processor on its non-audio worker thread.
+    const juce::MessageManagerLock lock;
+    loopBrowserWindow.reset();
 }
 void GbaEditor::closeOverlay() {overlay.reset();setMainControlsEnabled(true);grabKeyboardFocus();}
 bool GbaEditor::isInterestedInFileDrag(const juce::StringArray& files) {
@@ -798,8 +814,7 @@ void GbaEditor::filesDropped(const juce::StringArray& files,int,int) {
     if(!isInterestedInFileDrag(files))return;
     if(juce::File(files[0]).hasFileExtension("mse;dll")){showCustomSounds();if(auto* custom=dynamic_cast<CustomSoundsPanel*>(overlay.get()))custom->filesDropped(files,0,0);return;}
     if(juce::File(files[0]).hasFileExtension("mid;midi")){
-        showLoopGenerator();
-        if(auto* window=dynamic_cast<LoopBrowserWindow*>(loopWindow.get()))window->importMidi(juce::File(files[0]));
+        processor.importLoopBrowserMidi(juce::File(files[0]));
         return;
     }
     // Same bounded, asynchronous loader/cache as LOAD SF2. Invalid banks retain

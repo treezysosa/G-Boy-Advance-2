@@ -71,7 +71,7 @@ GbaProcessor::GbaProcessor(juce::File dataRoot)
     romHacks.onActivate=[this]{customSounds.use(false);};
     keyboard.addListener(this);presets.restoreDefault(false);romHacks.armStartupRecall();loopRevision=loopPlayer.changeRevision();startTimerHz(20);
 }
-GbaProcessor::~GbaProcessor() {stopTimer();customSounds.shutdown();keyboard.removeListener(this);}
+GbaProcessor::~GbaProcessor() {stopTimer();destroyLoopBrowser();customSounds.shutdown();keyboard.removeListener(this);}
 double GbaProcessor::getTailLengthSeconds() const {
     const auto s=snapshot();
     // Include the envelope and cascaded echo/room decay, down to -100 dB
@@ -192,7 +192,7 @@ void GbaProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer,juce::M
 }
 void GbaProcessor::setCurrentProgram(int i) {if(i>=0&&i<getNumPrograms())pendingProgram.store(i);}
 const juce::String GbaProcessor::getProgramName(int i) {return i>=0&&i<getNumPrograms()?juce::String(gba::factoryPrograms[std::size_t(i)].name):juce::String();}
-void GbaProcessor::timerCallback(){servicePendingProgram();const auto r=romHacks.revision(),l=loopPlayer.changeRevision(),p=performanceChanges.load();const auto c=customSounds.revision();if(c!=customRevision||r!=soundFontRevision||l!=loopRevision||p!=shownPerformanceChanges){customRevision=c;soundFontRevision=r;loopRevision=l;shownPerformanceChanges=p;updateHostDisplay(juce::AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(true));}}
+void GbaProcessor::timerCallback(){servicePendingProgram();syncLoopBrowserSkin();const auto r=romHacks.revision(),l=loopPlayer.changeRevision(),p=performanceChanges.load();const auto c=customSounds.revision();if(c!=customRevision||r!=soundFontRevision||l!=loopRevision||p!=shownPerformanceChanges){customRevision=c;soundFontRevision=r;loopRevision=l;shownPerformanceChanges=p;updateHostDisplay(juce::AudioProcessorListener::ChangeDetails{}.withNonParameterStateChanged(true));}}
 void GbaProcessor::servicePendingProgram() {
     const int i=pendingProgram.exchange(-1);if(i<0||i>=getNumPrograms())return;
     if(customSounds.enabled()&&customProgramEcho.exchange(-1)==i)return;

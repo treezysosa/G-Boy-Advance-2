@@ -1,4 +1,6 @@
-# G BOY ADVANCE 2 — 0.28.1
+# G BOY ADVANCE 2 — 0.28.2
+
+0.28.2 keeps the **Loop Generator open when FL Studio closes/recreates the main editor** while you select another instrument. **COPY MIDI** now publishes Standard MIDI File clipboard data as well as the persistent .mid file. In the destination Piano Roll use **File → Paste from MIDI clipboard (Ctrl+Shift+V)**. Ordinary Channel Rack Ctrl+V uses FL's separate internal note clipboard and is not implemented. [MIDI handoff instructions and validation](docs/RELEASE_0_28_2.md).
 
 0.28.1 adds **multi-file MSE import** (up to 512 files per background batch), with progress, per-file failure reporting and continued playback of the current sound. Select several files in **IMPORT MSE FILES** or drop them together. [Batch import instructions](docs/RELEASE_0_28_1.md). Passed 18 Windows / 15 core suites, 9,327 JUCE checks, pluginval 10, Steinberg 47/47, installer lifecycle and 308 private batch/playback checks.
 

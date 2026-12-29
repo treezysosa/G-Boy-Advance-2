@@ -1,3 +1,5 @@
+> 0.28.2: The floating browser survives main-editor closure/recreation. COPY MIDI supports FL Piano Roll **File → Paste from MIDI clipboard (Ctrl+Shift+V)**. Channel Rack ordinary Ctrl+V remains FL-internal. [Handoff instructions](RELEASE_0_28_2.md).
+
 > 0.27.1: Choose Offline composer → Detroit / Flint Bounce and select a FLINT FEEL: Classic Bounce, Hammer Keys, Bell Cuts or Minor Stabs. Try 98 BPM. [Current guide](RELEASE_0_27_1.md).
 
 > 0.27.0: Offline composer adds direct Milwaukee feel selection, melody octave range, Variation % and LOCK CHORDS. Generate Melody + chords first, then lock chords and reroll the melody. Scroll the composition column for the lower controls. [Current guide](RELEASE_0_27_0.md).
@@ -31,8 +33,10 @@ describe the original source-library workflow and historical releases.
 # Loop Generator — 0.24.0
 
 Click the Loop Generator cartridge beside the volume knob, opposite ROM Hacks,
-or press F4. It opens a separate resizable window. Closing the window or plugin
-editor stops audition. The main keyboard continues to play the selected sound.
+or press F4. It opens a separate resizable window. Closing that browser stops
+audition. Closing the main plugin editor leaves the floating browser open and
+audition running; removing the instrument closes it. The main keyboard continues
+to play the selected sound.
 
 ## Compose new MIDI offline
 
@@ -103,10 +107,11 @@ preparation and readiness. Brief action messages clear after a few seconds.
 - Drag FL PLAYLIST / DRAG into the FL Studio Playlist to drop the rendered WAV.
   Hold Alt/Option during the drag for MIDI instead.
 - Drag MIDI TO INSTRUMENT onto the target Piano Roll to use another instrument.
-- COPY MIDI FILE uses the Windows file clipboard. Paste the file into a folder,
-  or use MIDI drag for another instrument. Ordinary Ctrl+V note pasting into
-  FL Studio uses a different clipboard format and is not provided. Other
-  source-build platforms copy the path; use MIDI drag there.
+- COPY MIDI publishes Standard MIDI File data and a Windows file clipboard
+  entry. Open the destination instrument's Piano Roll and use File → Paste from
+  MIDI clipboard (Ctrl+Shift+V). Ordinary Channel Rack Ctrl+V uses FL's separate
+  internal clipboard and is not provided. Explorer can still paste the .mid file
+  into a folder. Other source-build platforms copy the path; use MIDI drag there.
 - SAVE MIDI opens a file dialog for a standard channel-1 MIDI note file, including
   tempo and meter. It has no patch audio or program changes.
 - EXPORTS FOLDER opens the persistent export directory.

@@ -4,6 +4,7 @@
 #include "dsp/SynthEngine.h"
 #include "dsp/SoundFont.h"
 #include "MaizePlayer.h"
+#include "MidiClipboard.h"
 #include <mutex>
 #include <optional>
 #include <cstring>
@@ -48,15 +49,7 @@ public:
     }
     bool waitUntilReady(int milliseconds){const auto end=juce::Time::getMillisecondCounterHiRes()+milliseconds;while(juce::Time::getMillisecondCounterHiRes()<end){auto s=view();if(!s.busy)return s.ready;juce::Thread::sleep(1);}return false;}
     static bool copyMidiFile(const juce::File& file,void* nativeWindow){
-        if(!file.existsAsFile())return false;
-#if JUCE_WINDOWS
-        const auto pathText=file.getFullPathName();const auto path=pathText.toWideCharPointer();const auto characters=std::wcslen(path)+2;
-        HGLOBAL memory=GlobalAlloc(GMEM_MOVEABLE|GMEM_ZEROINIT,sizeof(DROPFILES)+characters*sizeof(wchar_t));if(!memory)return false;
-        auto* drop=static_cast<DROPFILES*>(GlobalLock(memory));if(!drop){GlobalFree(memory);return false;}drop->pFiles=sizeof(DROPFILES);drop->fWide=TRUE;std::memcpy(reinterpret_cast<char*>(drop)+sizeof(DROPFILES),path,(characters-1)*sizeof(wchar_t));GlobalUnlock(memory);
-        HWND window=static_cast<HWND>(nativeWindow);if(!window)window=GetForegroundWindow();if(!OpenClipboard(window)){GlobalFree(memory);return false;}EmptyClipboard();const bool ok=SetClipboardData(CF_HDROP,memory)!=nullptr;if(ok){const auto format=RegisterClipboardFormatW(L"Preferred DropEffect");HGLOBAL effect=GlobalAlloc(GMEM_MOVEABLE,sizeof(DWORD));if(effect){auto* flag=static_cast<DWORD*>(GlobalLock(effect));if(flag){*flag=1;GlobalUnlock(effect);if(!SetClipboardData(format,effect))GlobalFree(effect);}else GlobalFree(effect);}}CloseClipboard();if(!ok)GlobalFree(memory);return ok;
-#else
-        juce::ignoreUnused(nativeWindow);juce::SystemClipboard::copyTextToClipboard(file.getFullPathName());return true;
-#endif
+        return gba_ui::MidiClipboard::copy(file,nativeWindow);
     }
 private:
     struct Pending {Job job;std::uint64_t generation;};

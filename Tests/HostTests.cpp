@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cwchar>
 #include <limits>
 #include <iostream>
 #include <stdexcept>
@@ -59,7 +60,23 @@ float render(Plugin& p,juce::AudioBuffer<float>& audio,int blocks) {
     float peak=0;for(int i=0;i<blocks;++i){juce::MidiBuffer midi;peak=std::max(peak,process(p,audio,midi));}return peak;
 }
 void pump(int ms) {juce::MessageManager::getInstance()->runDispatchLoopUntil(ms);}
-void editorLifecycle(Plugin& p) {
+#if JUCE_WINDOWS
+HWND floatingLoop(){
+    HWND found=nullptr;
+    EnumWindows([](HWND window,LPARAM result)->BOOL{
+        DWORD process=0;GetWindowThreadProcessId(window,&process);wchar_t title[128]{};GetWindowTextW(window,title,128);
+        if(process==GetCurrentProcessId()&&std::wcscmp(title,L"Loop Generator")==0){*reinterpret_cast<HWND*>(result)=window;return FALSE;}return TRUE;
+    },reinterpret_cast<LPARAM>(&found));return found;
+}
+void openHostedLoop(juce::Component& parent){
+    // The plugin's JUCE Desktop and components are in the loaded DLL. Exercise
+    // the actual native F4 shortcut rather than casting the host's wrapper.
+    EnumChildWindows(static_cast<HWND>(parent.getPeer()->getNativeHandle()),[](HWND child,LPARAM)->BOOL{
+        if(IsWindowVisible(child)){SendMessageW(child,WM_KEYDOWN,VK_F4,1);SendMessageW(child,WM_KEYUP,VK_F4,1);}return TRUE;
+    },0);pump(80);
+}
+#endif
+void* editorLifecycle(Plugin& p) {
     std::cout<<"Opening actual VST3 editor under a native parent while audio runs"<<std::endl;
     dry(p);prepare(p,48000,64);
     juce::AudioBuffer<float> warmup(2,64);juce::MidiBuffer note;
@@ -71,6 +88,7 @@ void editorLifecycle(Plugin& p) {
     parent.setVisible(true);
     std::atomic<bool> bad{false},audible{false};std::atomic<int> blocks{0};
     AudioWorker audio;
+    void* floating=nullptr;
     audio.thread=std::thread([&] {
         try {
             juce::AudioBuffer<float> buffer(2,64);
@@ -107,13 +125,26 @@ void editorLifecycle(Plugin& p) {
         check(saved.getSize()>0,"State serialization failed with visible VST3 editor");
         editor->setVisible(false);pump(20);editor->setVisible(true);pump(30);
         check(editor->isShowing(),"Actual VST3 editor did not reshow");
+#if JUCE_WINDOWS
+        openHostedLoop(parent);const auto browser=floatingLoop();
+        check(browser&&IsWindowVisible(browser),"Actual VST3 F4 did not open its floating browser");
+        if(floating)check(browser==static_cast<HWND>(floating),"Actual VST3 recreated its browser when the main editor reopened");else floating=browser;
+#endif
         parent.removeChildComponent(editor.get());editor.reset();pump(30);
         check(p.getActiveEditor()==nullptr,"Destroyed VST3 editor remains active");
+#if JUCE_WINDOWS
+        check(IsWindow(static_cast<HWND>(floating))&&IsWindowVisible(static_cast<HWND>(floating)),"Host editor teardown closed the actual VST3 loop browser");
+#endif
     }
     audio.stopAndJoin();
     check(!bad&&blocks>0&&audible,"Editor lifecycle interrupted finite audible processing");
     parent.removeFromDesktop();p.reset();
+#if JUCE_WINDOWS
+    SendMessageW(static_cast<HWND>(floating),WM_CLOSE,0,0);pump(30);
+    check(IsWindow(static_cast<HWND>(floating))&&!IsWindowVisible(static_cast<HWND>(floating)),"Explicit browser Close did not hide the actual VST3 window");
+#endif
     std::cout<<"PASS native VST3 editor lifecycle; processed "<<blocks<<" concurrent audio blocks"<<std::endl;
+    return floating;
 }
 }
 int main(int argc,char** argv) {
@@ -253,8 +284,13 @@ int main(int argc,char** argv) {
         set(*p,gba::Param::Reverb,.8f);set(*p,gba::Param::ReverbSize,1);set(*p,gba::Param::Release,12);
         render(*p,audio,2);check(p->getTailLengthSeconds()>120,"VST3 wrapper truncated long export-tail estimate");
         p->releaseResources();restored->releaseResources();
-        editorLifecycle(*p);
-        p->releaseResources();
+        const auto floating=editorLifecycle(*p);
+        p->releaseResources();p.reset();
+#if JUCE_WINDOWS
+        check(!IsWindow(static_cast<HWND>(floating)),"Removing the actual VST3 leaked its floating browser");
+#else
+        juce::ignoreUnused(floating);
+#endif
         std::cout<<"PASS "<<checks<<" actual VST3 host checks; prepared latency 16 samples at 44.1/48/96 kHz.\n";
         return 0;
     } catch(const std::exception& ex){std::cerr<<"FAIL host acceptance: "<<ex.what()<<"\n";return 1;}

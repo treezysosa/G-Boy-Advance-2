@@ -51,3 +51,13 @@ pluginval 1.0.4 strictness 10 passed (seed `0x7760ed3`); the separate Steinberg 
 Local Linux application/DSP ASan/UBSan passed 282 checks; its cached JUCE module objects were uninstrumented and leak detection was disabled. All eight local software-rendered UI snapshots match the previous version byte for byte. Downloaded GitHub digests, ZIP integrity, AMD64 PE headers, the 410-preset payload and all 18 notice hashes were verified. The installer-only artifact contains exactly one setup EXE identical to the tested installer. The portable artifact exposes the complete VST3 folder at its root; all files match the tested portable ZIP.
 
 The 0.10.1 results in PHASE_10_FINALIZATION.md remain historical evidence. **The owner has since confirmed loading 0.10.2 through the x64 launcher. Full manual DAW/device/state acceptance and owner testing of the 0.10.3 CPU build remain open.** The underlying reported crash is not reproduced or diagnosed from a crash dump here. This is a compatibility candidate, with no production release tag or certification.
+
+## Loop Generator MIDI handoff (0.28.2)
+
+The floating browser now survives main-editor closure/recreation while switching
+Channel Rack instruments. Leave KEEP ON TOP enabled to keep it visible. Click
+COPY MIDI, open the destination Piano Roll, and use File → Paste from MIDI
+clipboard (Ctrl+Shift+V). Ordinary Channel Rack Ctrl+V uses FL's internal note
+clipboard and is not implemented by the VST3. After importing, FL's own Ctrl+A /
+Ctrl+C permits its normal Channel Rack Paste workflow. MIDI drag-out remains
+available. [Controls, limits and validation](RELEASE_0_28_2.md).

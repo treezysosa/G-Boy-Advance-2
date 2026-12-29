@@ -2,21 +2,7 @@
 #include "PluginProcessor.h"
 #include "UiSkins.h"
 #include "ConsoleKeyboard.h"
-
-class ConsoleLook final : public juce::LookAndFeel_V4 {
-public:
-    ConsoleLook();
-    void setSkin(int);
-    int skin() const noexcept {return currentSkin;}
-    juce::Colour colour(juce::Colour) const;
-    juce::Colour shell(juce::Colour,bool body=false) const;
-    void drawRotarySlider(juce::Graphics&,int,int,int,int,float,float,float,juce::Slider&) override;
-    void drawButtonBackground(juce::Graphics&,juce::Button&,const juce::Colour&,bool,bool) override;
-    void drawButtonText(juce::Graphics&,juce::TextButton&,bool,bool) override;
-    void drawLinearSlider(juce::Graphics&,int,int,int,int,float,float,float,juce::Slider::SliderStyle,juce::Slider&) override;
-private:
-    int currentSkin=0;
-};
+#include "ConsoleLook.h"
 class DirectionPad final : public juce::Component {
 public:
     std::function<void(int)> onDirection;
@@ -65,7 +51,6 @@ private:
     DirectionPad dpad;
     RomCartridgeButton romCartridge;
     RomCartridgeButton loopCartridge {"Loop Generator"};
-    std::unique_ptr<juce::DocumentWindow> loopWindow;
     juce::Slider volume,glide,pitch;
     std::array<juce::Slider,4> macros;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volumeAttachment,glideAttachment;

@@ -60,7 +60,16 @@ the same 20 genres. Composer fills all 4/8/16 bars itself.
 
 Drop one .mid/.midi directly onto the piano roll, elsewhere in the loop window or
 main plugin. Both windows remain open. KEEP ON TOP keeps the loop window visible
-while working in another app; a host can still close its own plugin editor.
+while working in another app. The browser remains open if the host closes or
+recreates the main plugin editor while you select another Channel Rack instrument.
+Close the browser with its own X to stop audition; removing the plugin destroys it.
+
+COPY MIDI now includes Standard MIDI File clipboard data. In FL Studio select
+the destination instrument, open its Piano Roll and use File > Paste from MIDI
+clipboard (Ctrl+Shift+V). Ordinary Channel Rack Ctrl+V uses FL's internal note
+clipboard and is not provided. After import, FL's own Ctrl+A / Ctrl+C lets you
+paste notes through the Channel Rack. Explorer folder paste of the .mid file
+and MIDI TO INSTRUMENT drag-out remain available. See RELEASE_0_28_2.md.
 
 MILWAUKEE
 Choose Offline composer > Milwaukee Hip Hop. Select a feel directly or use Random for seeded
@@ -114,6 +123,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_27_2.md',stage/'RELEASE_0_27_2.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_0.md',stage/'RELEASE_0_28_0.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_1.md',stage/'RELEASE_0_28_1.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_2.md',stage/'RELEASE_0_28_2.md')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MSE_BATCH_TEST_RESULTS.json',stage/'MSE_BATCH_TEST_RESULTS.json')
     sums='\n'.join(record[k]+'  '+name for k,name in [('setupSha256',setup.name),('vst3Sha256','G Boy Advance 2.vst3 DLL'),('standaloneSha256','G Boy Advance 2.exe'),('sourceZipSha256','G-Boy-Advance-2-Source.zip')])+'\n'

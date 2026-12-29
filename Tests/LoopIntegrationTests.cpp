@@ -12,7 +12,7 @@ juce::Component* named(juce::Component& c,const juce::String& name){if(c.getName
 juce::TextButton* button(juce::Component& c,const juce::String& label){if(auto* b=dynamic_cast<juce::TextButton*>(&c);b&&b->getButtonText()==label)return b;for(auto* child:c.getChildren())if(auto* b=button(*child,label))return b;return nullptr;}
 void set(GbaProcessor& p,const char* id,float value){auto* parameter=p.state.getParameter(id);ensure(parameter!=nullptr,"Loop test parameter missing");parameter->setValueNotifyingHost(parameter->convertTo0to1(value));}
 float render(GbaProcessor& p,int blocks){float peak=0;juce::AudioBuffer<float> audio(2,257);for(int i=0;i<blocks;++i){juce::MidiBuffer midi;p.processBlock(audio,midi);peak=std::max(peak,audio.getMagnitude(0,257));}return peak;}
-juce::DocumentWindow* window(){auto& desktop=juce::Desktop::getInstance();for(int i=0;i<desktop.getNumComponents();++i)if(auto* w=dynamic_cast<juce::DocumentWindow*>(desktop.getComponent(i));w&&w->getName()=="Loop Generator window")return w;return nullptr;}
+juce::DocumentWindow* window(juce::DocumentWindow* skip=nullptr){auto& desktop=juce::Desktop::getInstance();for(int i=0;i<desktop.getNumComponents();++i)if(auto* w=dynamic_cast<juce::DocumentWindow*>(desktop.getComponent(i));w&&w!=skip&&w->getName()=="Loop Generator window")return w;return nullptr;}
 void picture(juce::Component& c,const juce::String& name){auto image=c.createComponentSnapshot(c.getLocalBounds());const auto file=juce::File::getCurrentWorkingDirectory().getChildFile("ui-snapshots/"+name);ensure(file.getParentDirectory().createDirectory().wasOk(),"Loop screenshot directory failed");juce::FileOutputStream output(file);ensure(output.openedOk(),"Loop screenshot file failed");ensure(juce::PNGImageFormat().writeImageToStream(image,output),"Loop screenshot encode failed");}
 }
 int runLoopIntegrationTests(){
@@ -92,17 +92,38 @@ int runLoopIntegrationTests(){
         const auto transfer=p->loopExport.view();ensure(transfer.ready&&transfer.wav.existsAsFile()&&transfer.midi.existsAsFile(),"UI background transfer never became ready");
         ensure(button(*content,"FL PLAYLIST / DRAG")&&button(*content,"MIDI TO INSTRUMENT"),"WAV/MIDI drag controls missing");
 #if JUCE_WINDOWS
-        ensure(LoopExport::copyMidiFile(transfer.midi,popup->getPeer()->getNativeHandle()),"Windows MIDI file clipboard copy failed");
-        ensure(OpenClipboard(static_cast<HWND>(popup->getPeer()->getNativeHandle()))!=FALSE,"Could not inspect MIDI clipboard");const auto data=GetClipboardData(CF_HDROP);ensure(data!=nullptr,"Clipboard does not contain a MIDI file list");wchar_t copied[32768]{};const auto copiedLength=DragQueryFileW(static_cast<HDROP>(data),0,copied,32768);CloseClipboard();ensure(copiedLength>0&&juce::File(juce::String(copied))==transfer.midi,"Clipboard path does not match exported MIDI");
+        auto* copy=dynamic_cast<juce::TextButton*>(named(*content,"Copy MIDI to clipboard"));ensure(copy!=nullptr,"MIDI clipboard control missing");
+        const auto beforeCopy=p->loopPlayer.selectedSnapshot();copy->onClick();
+        ensure(OpenClipboard(static_cast<HWND>(popup->getPeer()->getNativeHandle()))!=FALSE,"Could not inspect MIDI clipboard");
+        const auto standard=GetClipboardData(RegisterClipboardFormatW(L"Standard MIDI File"));
+        juce::MemoryBlock actual;const auto* pointer=standard?GlobalLock(standard):nullptr;
+        juce::MemoryBlock expected;transfer.midi.loadFileAsData(expected);
+        if(pointer&&GlobalSize(standard)>=expected.getSize())actual.append(pointer,expected.getSize());if(pointer)GlobalUnlock(standard);
+        const auto data=GetClipboardData(CF_HDROP);wchar_t copied[32768]{};const auto copiedLength=data?DragQueryFileW(static_cast<HDROP>(data),0,copied,32768):0;
+        CloseClipboard();
+        ensure(actual==expected&&actual.getSize()>14,"Standard MIDI clipboard is not the exact SMF payload");
+        juce::MemoryInputStream clipboardInput(actual,false);juce::MidiFile clipboardMidi;ensure(clipboardMidi.readFrom(clipboardInput)&&clipboardMidi.getNumTracks()==1&&clipboardMidi.getTimeFormat()==960,"MIDI clipboard cannot be parsed as a note track");
+        ensure(copiedLength>0&&juce::File(juce::String(copied))==transfer.midi,"Clipboard file path does not match exported MIDI");
+        ensure(popup->isVisible()&&gba::loops::Composer::fingerprint(p->loopPlayer.selectedSnapshot())==gba::loops::Composer::fingerprint(beforeCopy)&&!p->loopExport.view().busy,"MIDI copy closed the browser, changed notes or started a WAV render");
+        const auto sequence=GetClipboardSequenceNumber();const auto malformed=folder.getChildFile("Invalid clipboard.mid");ensure(malformed.replaceWithText("not MIDI"),"Invalid clipboard fixture failed");
+        ensure(!LoopExport::copyMidiFile(malformed,popup->getPeer()->getNativeHandle())&&GetClipboardSequenceNumber()==sequence,"Invalid MIDI destroyed the existing clipboard");
+        const auto unicode=folder.getChildFile(juce::String::fromUTF8("Copied Notes \xc3\xa9.mid"));ensure(transfer.midi.copyFileTo(unicode)&&LoopExport::copyMidiFile(unicode,popup->getPeer()->getNativeHandle()),"Unicode MIDI clipboard copy failed");
+        ensure(OpenClipboard(static_cast<HWND>(popup->getPeer()->getNativeHandle()))!=FALSE,"Could not inspect Unicode MIDI clipboard");const auto unicodeData=GetClipboardData(CF_HDROP);wchar_t unicodePath[32768]{};const auto unicodeLength=unicodeData?DragQueryFileW(static_cast<HDROP>(unicodeData),0,unicodePath,32768):0;CloseClipboard();ensure(unicodeLength>0&&juce::File(juce::String(unicodePath))==unicode,"Unicode MIDI path was corrupted");
 #endif
         auto* instrument=dynamic_cast<juce::ComboBox*>(named(*content,"Loop instrument"));ensure(instrument&&instrument->getNumItems()>=int(p->presets.all().size()),"Loop instrument selector is missing presets");
         instrument->setSelectedId(2,juce::sendNotificationSync);ensure(p->romHacks.enabled()&&p->romHacks.view().selected==1,"Loop instrument selector did not choose loaded SoundFont");instrument->setSelectedId(100000,juce::sendNotificationSync);ensure(!p->romHacks.enabled(),"Loop instrument selector did not switch back to synth");
         picture(*content,"Loop-Generator-0231.png");picture(*editor,"Loop-Cartridges-0231.png");
-        for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(45);ensure(&content->getLookAndFeel()==&editor->getLookAndFeel(),"Loop window lost the selected skin");}
+        for(int skin=0;skin<50;++skin){p->setEditorSkin(skin);juce::MessageManager::getInstance()->runDispatchLoopUntil(65);auto* theme=dynamic_cast<ConsoleLook*>(&content->getLookAndFeel());ensure(theme&&theme->skin()==skin&& &content->getLookAndFeel()!=&editor->getLookAndFeel(),"Independent loop window lost the selected skin");}
         popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&!popup->isVisible(),"Closing the loop browser left hidden playback running");loop->onClick();ensure(window()==popup&&popup->isVisible(),"Reopening created a duplicate loop browser");
         const int beforeClose=p->loopChoicesRemaining(style->getSelectedId()-2);popup->closeButtonPressed();loop->onClick();ensure(p->loopChoicesRemaining(style->getSelectedId()-2)==beforeClose,"Closing the loop window reset its shuffle history");
-        p->loopPlayer.play(true);editor.reset();ensure(!p->loopPlayer.playing()&&window()==nullptr,"Editor shutdown retained the loop window or its audio");
-        p->releaseResources();restored.reset();p.reset();
+        const auto retainedNotes=gba::loops::Composer::fingerprint(p->loopPlayer.selectedSnapshot());
+        p->loopPlayer.play(true);editor.reset();ensure(p->loopPlayer.playing()&&window()==popup&&popup->isVisible()&&popup->getContentComponent()==content,"Host editor shutdown destroyed the floating browser or its playback");
+        p->setEditorSkin(3);juce::MessageManager::getInstance()->runDispatchLoopUntil(75);auto* retainedTheme=dynamic_cast<ConsoleLook*>(&content->getLookAndFeel());ensure(retainedTheme&&retainedTheme->skin()==3,"Floating browser's theme depended on a destroyed editor");
+        editor.reset(p->createEditor());editor->setVisible(true);auto* reopened=dynamic_cast<juce::TextButton*>(named(*editor,"Loop Generator cartridge"));ensure(reopened!=nullptr,"Recreated host editor lost cartridge");reopened->onClick();ensure(window()==popup&&popup->getContentComponent()==content&&gba::loops::Composer::fingerprint(p->loopPlayer.selectedSnapshot())==retainedNotes,"Editor recreation replaced the browser or its notes");
+        restored->showLoopBrowser();auto* second=window(popup);ensure(second&&second!=popup&&second->isVisible(),"Two instances shared a floating browser");
+        restored->loopPlayer.play(true);popup->closeButtonPressed();ensure(!p->loopPlayer.playing()&&restored->loopPlayer.playing()&&second->isVisible(),"Closing one browser stopped or hid another instance");
+        juce::Component::SafePointer<juce::DocumentWindow> secondLifetime(second);restored.reset();ensure(secondLifetime==nullptr&&window()==popup,"Removing one instance damaged another browser");
+        juce::Component::SafePointer<juce::DocumentWindow> lifetime(popup);editor.reset();p->releaseResources();p.reset();ensure(lifetime==nullptr&&window()==nullptr,"Instrument removal leaked its floating browser");
     }
     folder.deleteRecursively();std::cout<<"PASS "<<checks<<" Loop Generator integration checks: synth audio, stop, project state, MIDI export, mirrored cartridge, separate browser, genre/bar/key controls and 50 skins.\n";return checks;
 }

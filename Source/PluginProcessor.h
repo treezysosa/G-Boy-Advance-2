@@ -83,6 +83,11 @@ public:
     juce::Result varySourceLoop(int clip,int root,int bars,bool play=true,int style=-2);
     juce::Result randomSourceVariation(int style,int root,int bars);
     juce::Result prepareLoopMidi();
+    // Message-thread UI services. The instrument owns the floating browser so
+    // selecting another Channel Rack instrument can close/recreate the main
+    // host editor without destroying the browser or its in-progress edits.
+    void showLoopBrowser();
+    void importLoopBrowserMidi(const juce::File&);
     juce::Result renderLoopWave(std::uint64_t signature);
     LoopScene captureLoopScene() const;
     juce::Result saveLoopScene(juce::String name,juce::String tags,juce::String replaceId={});
@@ -93,6 +98,9 @@ public:
     int loopChoicesRemaining(int style) const;
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 private:
+    std::unique_ptr<juce::DocumentWindow> loopBrowserWindow;
+    void syncLoopBrowserSkin();
+    void destroyLoopBrowser();
     struct Command {int kind=0,channel=1,note=60;float value=0;};
     std::array<Command,256> commands{};
     juce::AbstractFifo commandFifo {256}; // Message thread produces; audio thread consumes.
