@@ -54,6 +54,8 @@ floating window across six editor attach/resize/hide/destroy/reopen cycles with
 concurrent audio. An FL64-named test host covers JUCE's host detection only;
 it is not FL Studio.
 
+Automated validation passed **18 combined Windows / 15 core suites**, **9,339 JUCE integration checks**, pluginval strictness **10**, Steinberg **47/47**, and the **0.28.1 → 0.28.2** installer upgrade, reinstall, standalone launch and uninstall checks. The initial 16 Windows regression suites and the two corrected native-cartridge host tests together passed. Windows clipboard and persistent-browser checks passed, including the actual VST3 DLL under normal and FL64-named test hosts with concurrent audio. The FL64-named host is not FL Studio. [Machine-readable results](MIDI_HANDOFF_TEST_RESULTS.json).
+
 Build logs and `release-verification.json` identify the tested runtime and
 installer. Actual FL Studio 20.8.3 clipboard import/focus behavior requires
 verification in that DAW; the Cloud build machine does not have it installed.

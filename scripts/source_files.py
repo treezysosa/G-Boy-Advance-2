@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Tools/HandoffHost/CMakeLists.txt', '.github/workflows/midi-handoff-validation-0282.yml', 'scripts/verify-midi-handoff-runtime.py',
+    'docs/MIDI_HANDOFF_TEST_RESULTS.json', '.github/workflows/finish-midi-handoff-0282.yml',
     'Source/ConsoleLook.h', 'Source/MidiClipboard.h', 'docs/RELEASE_0_28_2.md',
     'docs/MSE_BATCH_TEST_RESULTS.json', '.github/workflows/finish-mse-batch-0281.yml',
     'Tests/CustomSoundsBatchTests.cpp', 'docs/RELEASE_0_28_1.md',
