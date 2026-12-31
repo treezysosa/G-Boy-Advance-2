@@ -2,7 +2,7 @@
 
 **Source library > Dark Trap** contains the five supplied MIDI files, retaining
 all 259 notes, their original velocities, sustained bass/chords and source length.
-They use F minor at 135/150/160 BPM, E-flat minor at 150 BPM and C minor at 160 BPM.
+They use F minor at 135/150/160 BPM, E-flat (D#) minor at 150 BPM and C minor at 160 BPM.
 Keys were inferred from the note/bass content; no key-signature event is present.
 The original sources are documented losslessly in USER_MIDI_SOURCES.json.
 
@@ -42,12 +42,23 @@ Custom presets: %APPDATA%\Treezy Audio\G Boy Advance 2\Custom Sounds\Presets
 Startup reference: the same Custom Sounds folder's library.json.
 Back up the entire Custom Sounds folder when moving to another computer.
 
-Validation is pending for this source candidate. New tests compare every
-supplied MIDI note against production import/export, exercise key/tempo/length,
-shuffle protection/diversity/undo, and fresh-instance recall using an original
-legacy-ABI test player. This fixture does not validate every vendor Maize bank.
-The normal full Windows suites, pluginval and Steinberg checks are required.
-Actual FL Studio 20.8.3 and human listening remain owner-side checks.
+Windows validation passed **19/19 suites**, **28,857 JUCE integration checks**,
+pluginval strictness **10**, Steinberg **47/47**, and the **0.28.3 → 0.28.4**
+installer upgrade/reinstall/launch/uninstall checks. The source comparison verified
+unchanged synth DSP, factory presets, parameter definitions and 50 skins.
+
+The new coverage includes **776 supplied-MIDI checks** (all 259 original notes and
+185 MIDI exports), **9,864 shuffle checks** (196 arrangements from 200 seeds), and
+**28 Custom Sounds startup checks** including a separate OS process. Two separate
+hosts loaded the actual VST3, passed 906/907 checks and verified concurrent audio,
+editor lifetime and state at standard rates. The FL64-named host is a test host,
+not FL Studio. [Machine-readable results](DARK_MIDI_TEST_RESULTS.json).
+
+Startup tests use an original legacy-ABI player fixture. The existing Maize host
+implementation is unchanged; every vendor DLL/bank has not been revalidated.
+Actual FL Studio 20.8.3, audio-device behavior and human listening remain owner
+checks. No CPU-percentage improvement or royalty-free status for third-party
+source MIDI is claimed.
 
 Close FL Studio and the standalone, extract the Windows x64 installer ZIP, run
 G-Boy-Advance-2-Setup-x64.exe, then reopen FL64.exe with a fresh plugin instance.

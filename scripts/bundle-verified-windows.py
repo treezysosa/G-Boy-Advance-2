@@ -109,6 +109,7 @@ visible together; enlarge the window for a taller piano roll. Source lists and
 the piano roll still scroll through data. See RELEASE_0_28_3.md.
 
 DARK TRAP / SHUFFLE / CUSTOM STARTUP
+The bank has 160 selectable takes, 5 compatibility records and 21 genres.
 Source library > Dark Trap contains your five supplied references at 135/150/160
 BPM. Double-click a take for its original key; disable DAW TEMPO to hear its manual
 source BPM. FRESH VARIATIONS reshapes it; disable for the original notes. Offline
@@ -137,6 +138,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_2.md',stage/'RELEASE_0_28_2.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_3.md',stage/'RELEASE_0_28_3.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_4.md',stage/'RELEASE_0_28_4.md')
+    for folder in (stage,portable):shutil.copy2(ROOT/'docs/DARK_MIDI_TEST_RESULTS.json',folder/'DARK_MIDI_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/COMPACT_LOOP_TEST_RESULTS.json',stage/'COMPACT_LOOP_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MIDI_HANDOFF_TEST_RESULTS.json',stage/'MIDI_HANDOFF_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')

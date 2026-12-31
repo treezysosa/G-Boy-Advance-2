@@ -1,0 +1,99 @@
+{
+  "format": "gba2.dark-midi-release-validation",
+  "version": "0.28.4",
+  "runtimeCommit": "681e9ebaf5778d54b29776b981b8447a61b94a5c",
+  "runtimeValidationRun": 52893774966,
+  "runtimeValidationUrl": "https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/52893774966",
+  "architecture": "x64",
+  "windowsSuites": {
+    "passed": 19,
+    "failed": 0,
+    "juceIntegrationChecks": 28857,
+    "normalVst3HostChecks": 906,
+    "fl64FilenameHostChecks": 907
+  },
+  "suppliedMidi": {
+    "files": 5,
+    "exactNotes": 259,
+    "nativeChecks": 776,
+    "midiExports": 185,
+    "keys": 12,
+    "barLengths": [
+      4,
+      8,
+      16
+    ],
+    "bpm": [
+      135,
+      150,
+      160
+    ],
+    "keySignatures": "Inferred from supplied notes/bass; no source key-signature events.",
+    "originalFilesPreservedIn": "USER_MIDI_SOURCES.json"
+  },
+  "musicalShuffle": {
+    "checks": 9864,
+    "seeds": 200,
+    "distinctArrangements": 196,
+    "protects": [
+      "simultaneous chords",
+      "held/low bass",
+      "opening and final notes",
+      "timing",
+      "duration",
+      "velocity",
+      "register"
+    ],
+    "undoAndProjectState": "passed"
+  },
+  "customStartup": {
+    "checks": 28,
+    "separateOsProcess": true,
+    "immediateShutdownFlush": true,
+    "cachedAssetsWithoutOriginalInputs": true,
+    "outputSettings": true,
+    "projectAndExplicitSelectionPriority": true,
+    "soundFontStartupPriority": true,
+    "hostProgramEcho": true,
+    "missingAssetDiagnostic": true,
+    "playerFixture": "Original legacy-ABI test player; not vendor Maize validation."
+  },
+  "sourceBank": {
+    "retained": 165,
+    "selectable": 160,
+    "genres": 21,
+    "old160SourcesUnchanged": true
+  },
+  "preserved": {
+    "factorySounds": 634,
+    "factoryCategories": 19,
+    "skins": 50,
+    "parameterIds": 64,
+    "hostPrograms": 754,
+    "dspAndFactorySourceIdentity": "Matched 0.28.3 validated baseline; no Source/dsp, Presets or UiSkins changes."
+  },
+  "pluginvalStrictness": 10,
+  "steinberg": {
+    "passed": 47,
+    "failed": 0
+  },
+  "installer": {
+    "upgradeFrom": "0.28.3",
+    "upgradeTo": "0.28.4",
+    "reinstall": true,
+    "installedBinaryHashChecks": true,
+    "standaloneLaunchSmoke": true,
+    "uninstall": true,
+    "userLibrariesPreserved": true,
+    "standaloneAudioDeviceTested": false
+  },
+  "vst3Sha256": "7c14e656a83ad2f93871338e79eebdc68d5e0ccb183beae10cb48dbbcfde1040",
+  "standaloneSha256": "d3d36e1f5f71c856a94fe13543ff4753d9325b69ae7097a992c03d907ebfca1d",
+  "limitations": {
+    "actualFLStudio2083Tested": false,
+    "humanListeningPerformed": false,
+    "vendorMaizeRevalidatedThisRevision": false,
+    "signing": "unsigned prepared build",
+    "distributionLicensing": "deferred by owner"
+  }
+}
