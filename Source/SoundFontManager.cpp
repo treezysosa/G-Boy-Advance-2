@@ -130,13 +130,19 @@ void SoundFontManager::loadBank(const Request& item){
 }
 
 void SoundFontManager::armStartupRecall(bool defer){std::lock_guard lock(mutex);startupGeneration=generation;startupDeferred=defer;}
-void SoundFontManager::completeStartupRecall(bool allow){std::lock_guard lock(mutex);startupAllowed=allow;startupDeferred=false;if(startupPending)recallStartupBank();notify();}
+void SoundFontManager::completeStartupRecall(bool allow){
+    std::lock_guard lock(mutex);startupAllowed=allow;startupDeferred=false;
+    // Invalidate only the automatic startup job, never an explicit bank load
+    // or project restoration which has its own, newer generation.
+    if(!allow&&startupRequestId!=0&&generation==startupRequestId){++generation;request.reset();summary.loading=false;}
+    if(startupPending)recallStartupBank();notify();
+}
 void SoundFontManager::recallStartupBank(){
     if(startupDeferred){startupPending=true;return;}startupPending=false;
     if(startupAllowed&&library.rememberLast&&validBankReference(lastBank)&&generation==startupGeneration){
         activeFile=juce::File(lastBank["path"].toString());activeIndex=int(lastBank["preset"]);
         summary.fileName=lastBank["name"].toString().substring(0,260);summary.loading=true;summary.status="Restoring your last SoundFont...";switchedOn=true;
-        library.source=lastBank["source"].toString();request=Request{activeFile,activeIndex,false,++generation,false};
+        library.source=lastBank["source"].toString();startupRequestId=++generation;request=Request{activeFile,activeIndex,false,startupRequestId,false};
     }
 }
 void SoundFontManager::startLibrary(){

@@ -48,6 +48,11 @@ int runCustomStartupTests(){int checks=0;
  p->customSounds.load(selected);check(waitRecall([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Custom source could not be reselected");p.reset();
  p=instance(root);check(waitRecall([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading&&!p->romHacks.view().loading;}),"Startup source-priority recall stalled");juce::MessageManager::getInstance()->runDispatchLoopUntil(300);
  check(p->customSounds.enabled()&&!p->romHacks.enabled()&&recallNote(*p)>.001f,"Delayed SoundFont startup replaced Custom Sound");
+ p.reset();
+ // Explicit Custom selection before the audio device starts must also beat
+ // SoundFont startup, even when the UI queue is not pumped for a moment.
+ p=std::make_unique<GbaProcessor>(root);check(waitRecall([&]{return !p->customSounds.view().loading;}),"Pre-device library scan stalled");p->customSounds.load(selected);p->setRateAndBufferSizeDetails(48000,257);p->prepareToPlay(48000,257);juce::Thread::sleep(150);
+ check(waitRecall([&]{return p->customSounds.enabled()&&!p->customSounds.view().loading;}),"Explicit Custom choice was replaced by delayed SoundFont startup");check(!p->romHacks.enabled()&&recallNote(*p)>.001f,"Explicit Custom choice lost source priority");
  const auto reference=p->customSounds.saveState();p.reset();
  // Missing cache produces a visible diagnostic without silently choosing a different bank.
  const auto asset=root.getChildFile("Custom Sounds/Assets").getChildFile(reference["asset"].toString());const auto moved=asset.getSiblingFile(asset.getFileName()+"-held");check(asset.moveFileTo(moved),"Missing-asset fixture move failed");

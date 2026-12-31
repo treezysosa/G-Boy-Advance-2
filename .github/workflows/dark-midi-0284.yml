@@ -46,6 +46,10 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Complete source packaging failed.'}
       - name: Configure Visual Studio 2022 x64
         run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE" -DBUILD_TESTING=ON -DGBA_BUILD_BENCHMARKS=OFF
+      - name: Build the processor integration and startup test player first
+        run: cmake --build build --config Release --target gba2-integration --parallel 2
+      - name: Test supplied MIDI, shuffle and restart recall before building the remaining targets
+        run: ctest --test-dir build -C Release -R plugin-state-and-presets --output-on-failure
       - name: Build VST3, standalone, test player and full test suite
         run: cmake --build build --config Release --parallel 2
       - name: Run all synthesis, source MIDI, shuffle, startup and host integration tests

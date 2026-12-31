@@ -47,7 +47,7 @@ private:
     View summary;juce::File activeFile;int activeIndex=0;std::uint64_t generation=0;
     LibraryView library;
     juce::var lastBank;
-    std::uint64_t startupGeneration=0,folderRevision=0;
+    std::uint64_t startupGeneration=0,startupRequestId=0,folderRevision=0;
     bool libraryStarted=false,initializePending=false,scanPending=false,workerBusy=false;
     bool startupDeferred=false,startupAllowed=true,startupPending=false;
     int dirtyPreferences=0;

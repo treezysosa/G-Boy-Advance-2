@@ -20,7 +20,7 @@ void CustomSounds::importBank(const juce::File& file){importBanks({file});}
 void CustomSounds::importBanks(const std::vector<juce::File>& files){
     Task batch;batch.type=2;batch.token=generation.load();
     for(const auto& file:files){if(std::find(batch.files.begin(),batch.files.end(),file)==batch.files.end())batch.files.push_back(file);if(batch.files.size()>std::size_t(maxImportFiles)){report("Choose up to "+juce::String(maxImportFiles)+" MSE files per batch.");return;}}
-    if(batch.files.empty()){report("Choose or drop one or more .mse instruments.");return;}enqueue(std::move(batch));
+    if(batch.files.empty()){report("Choose or drop one or more .mse instruments.");return;}if(batch.files.size()==1){batch.token=++generation;if(onStartupDecision)onStartupDecision(true);}enqueue(std::move(batch));
 }
 void CustomSounds::refresh(){enqueue({0,{}});}
 void CustomSounds::report(juce::String s){std::lock_guard lock(guard);status=std::move(s);++changes;}
@@ -101,7 +101,7 @@ juce::Result CustomSounds::write(const Entry& e) const{return jsonWrite(presetsF
 juce::Result CustomSounds::assetFiles(const Entry& e,juce::File& player,juce::File& bank) const{if(!identifier(e.asset,"asset."))return juce::Result::fail("Invalid custom asset identity.");auto directory=assetsFolder.getChildFile(e.asset);if(directory.isSymbolicLink())return juce::Result::fail("Linked custom assets are unsupported.");juce::var v;auto r=jsonRead(directory.getChildFile("asset.json"),v,16384);if(r.failed())return r;
     const auto p=v["player"].toString(),b=v["bank"].toString();const auto legal=[](const juce::String& s){return s.isNotEmpty()&&s.length()<=240&&!s.containsAnyOf("/\\:")&&s!="."&&s!="..";};if(v["format"].toString()!="gba2.custom-asset"||!v["version"].isInt()||int(v["version"])!=1||!legal(p)||!legal(b))return juce::Result::fail("Invalid custom asset filenames.");
     player=directory.getChildFile(p);bank=directory.getChildFile(player.getFileNameWithoutExtension()+".instruments").getChildFile(b);if(!player.existsAsFile()||player.isSymbolicLink()||!bank.existsAsFile()||bank.isSymbolicLink())return juce::Result::fail("The custom sound's cached player or instrument is missing. Reimport the bank with its matching player.");return juce::Result::ok();}
-void CustomSounds::request(Entry e){{std::lock_guard lock(guard);desired=e;pending=std::move(e);status="Loading Maize instrument...";busy=true;pendingGeneration=++generation;++changes;}triggerAsyncUpdate();}
+void CustomSounds::request(Entry e){{std::lock_guard lock(guard);desired=e;pending=std::move(e);status="Loading Maize instrument...";busy=true;pendingGeneration=++generation;++changes;}if(onStartupDecision)onStartupDecision(true);triggerAsyncUpdate();}
 void CustomSounds::load(const juce::String& id){Entry e;{std::lock_guard lock(guard);auto it=std::find_if(entries.begin(),entries.end(),[&](const auto& x){return x.id==id;});if(it==entries.end()){status="Custom sound was not found. Refresh the library.";++changes;return;}e=*it;}request(std::move(e));}
 void CustomSounds::handleAsyncUpdate(){std::optional<Entry> next;std::uint64_t expected;{std::lock_guard lock(guard);next=std::move(pending);pending.reset();expected=pendingGeneration;}if(!next||expected!=generation.load())return;
     juce::File player,bank;auto check=assetFiles(*next,player,bank);juce::String error=check.getErrorMessage();juce::MemoryBlock bytes;if(next->state.isNotEmpty())bytes.fromBase64Encoding(next->state);
@@ -154,7 +154,8 @@ void CustomSounds::recallStartup(){
     }
     // SoundFont has its own worker. Resolve priority before publishing this
     // request to the UI so a delayed startup SoundFont cannot replace it.
-    if(onStartupDecision)onStartupDecision(attempted);
+    bool customPriority=attempted;{std::lock_guard lock(guard);customPriority=customPriority||switched.load()||(pending&&pendingGeneration==generation.load());}
+    if(onStartupDecision)onStartupDecision(customPriority);
     if(attempted)triggerAsyncUpdate();
 }
 juce::Result CustomSounds::persistLast(const juce::var& reference){

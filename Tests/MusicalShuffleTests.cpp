@@ -8,10 +8,10 @@
 int main(){try{
  using namespace gba::loops;int checks=0;const auto check=[&](bool yes,const char* text){++checks;if(!yes)throw std::runtime_error(text);};
  EditableSequence s;s.lengthTicks=7680;s.notes={{0,7680,36,95},{0,3840,60,80},{0,3840,63,80},{0,3840,67,80},{480,240,72,100},{960,240,74,98},{1440,240,75,102},{1920,240,79,95},{2400,240,74,99},{2880,240,72,97},{3840,3840,56,80},{3840,3840,60,80},{3840,3840,63,80},{4320,240,75,100},{4800,240,79,98},{5280,240,80,102},{5760,240,75,95},{6240,240,79,99},{7200,480,72,97}};check(s.finish(),"Musical shuffle fixture invalid");
- const auto before=s.notes;std::set<std::vector<int>> outcomes;
+ const auto before=s.notes;std::vector<int> originalKeys;for(auto n:before)originalKeys.push_back(n.key);std::set<std::vector<int>> outcomes;
  for(int seed=0;seed<200;++seed){auto next=s;std::mt19937_64 random(seed);auto pick=[&](std::uint64_t bound){return random()%bound;};check(MusicalShuffle::apply(next,pick),"Movable melody did not shuffle");std::multiset<int> a,b;std::vector<int> keys;
   for(std::size_t i=0;i<before.size();++i){const auto& n=before[i];const auto& m=next.notes[i];a.insert(n.key);b.insert(m.key);keys.push_back(m.key);check(n.tick==m.tick&&n.duration==m.duration&&n.velocity==m.velocity,"Musical shuffle changed rhythm or dynamics");if(n.duration>=3840||i==0||i+1==before.size())check(n.key==m.key,"Musical shuffle moved held harmony, bass or endpoint");check(n.key/12==m.key/12,"Melody moved to another register");}
-  check(a==b&&keys!=std::vector<int>(before.size(),0),"Musical shuffle changed the pitch pool");outcomes.insert(keys);
+  check(a==b&&keys!=originalKeys,"Musical shuffle changed the pitch pool");outcomes.insert(keys);
  }
  check(outcomes.size()>150,"Shuffle produces too few distinct arrangements");
  std::mt19937_64 random(10);auto pick=[&](std::uint64_t bound){return random()%bound;};EditableSequence chords;chords.lengthTicks=3840;chords.notes={{0,3840,48,90},{0,3840,52,90},{0,3840,55,90}};chords.finish();check(!MusicalShuffle::apply(chords,pick),"Chord-only clip was silently voiced as random notes");
