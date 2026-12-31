@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(GBoyAdvance2 VERSION 0.28.3 LANGUAGES C CXX)
+project(GBoyAdvance2 VERSION 0.28.4 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -30,6 +30,9 @@ target_link_libraries(gba_soundfont PUBLIC gba_dsp)
 target_include_directories(gba_soundfont PUBLIC Source)
 set_target_properties(gba_soundfont PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(BUILD_TESTING)
+    add_executable(gba2-shuffle-tests Tests/MusicalShuffleTests.cpp)
+    target_include_directories(gba2-shuffle-tests PRIVATE Source)
+    add_test(NAME musical-note-shuffle COMMAND gba2-shuffle-tests)
     add_executable(gba2-flint-tests Tests/FlintComposerTests.cpp)
     target_include_directories(gba2-flint-tests PRIVATE Source)
     add_test(NAME flint-composition COMMAND gba2-flint-tests)
@@ -169,13 +172,19 @@ target_link_libraries(GBoyAdvance2 PRIVATE gba_soundfont gba_dsp juce::juce_audi
 if(BUILD_TESTING)
     juce_add_console_app(gba2-integration PRODUCT_NAME "GBA2 integration tests")
     juce_generate_juce_header(gba2-integration)
-    target_sources(gba2-integration PRIVATE Tests/CustomSoundsBatchTests.cpp Tests/CustomSoundsTests.cpp Tests/PluginTests.cpp Tests/LibraryTests.cpp Tests/SoundFontTests.cpp Tests/LoopIntegrationTests.cpp Tests/MidiTransferTests.cpp Tests/WorkflowTests.cpp Tests/CompositionIntegrationTests.cpp Tests/PianoRollTests.cpp Tests/ComposerControlIntegrationTests.cpp
+    target_sources(gba2-integration PRIVATE Tests/CustomStartupTests.cpp Tests/DarkMidiIntegrationTests.cpp Tests/CustomSoundsBatchTests.cpp Tests/CustomSoundsTests.cpp Tests/PluginTests.cpp Tests/LibraryTests.cpp Tests/SoundFontTests.cpp Tests/LoopIntegrationTests.cpp Tests/MidiTransferTests.cpp Tests/WorkflowTests.cpp Tests/CompositionIntegrationTests.cpp Tests/PianoRollTests.cpp Tests/ComposerControlIntegrationTests.cpp
         Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/PresetManager.cpp Source/SoundFontManager.cpp Source/CustomSounds.cpp Source/MaizePlayer.cpp Source/LoopScenes.cpp)
     target_compile_definitions(gba2-integration PRIVATE JucePlugin_Name="G Boy Advance 2"
         GBA_WINDOWS_SOFTWARE_EDITOR=$<BOOL:${GBA_WINDOWS_SOFTWARE_EDITOR}>
         JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0
         JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_MODAL_LOOPS_PERMITTED=1)
+    if(WIN32)
+        add_library(gba2-recall-player SHARED Tests/RecallPlayer.cpp)
+        target_include_directories(gba2-recall-player PRIVATE Source)
+        target_compile_definitions(gba2-integration PRIVATE GBA_RECALL_TEST_PLAYER_PATH="$<TARGET_FILE:gba2-recall-player>")
+        add_dependencies(gba2-integration gba2-recall-player)
+    endif()
     target_link_libraries(gba2-integration PRIVATE gba_soundfont gba_dsp juce::juce_audio_utils juce::juce_audio_processors)
     add_test(NAME plugin-state-and-presets COMMAND gba2-integration)
     set_tests_properties(plugin-state-and-presets PROPERTIES TIMEOUT 180)

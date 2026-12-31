@@ -1,4 +1,6 @@
-# G BOY ADVANCE 2 — 0.28.3
+# G BOY ADVANCE 2 — 0.28.4
+
+0.28.4 adds **Dark Trap**: your five supplied MIDI references at 135/150/160 BPM in the source library, fresh variations, and a new Offline composer genre. **SHUFFLE NOTES** protects chords/held bass and rearranges melody locally. Fresh instances recall the last Custom Sound; saved projects take priority. [Instructions and validation status](docs/RELEASE_0_28_4.md).
 
 0.28.3 compacts **Loop Generator** to a 1040 × 640 control surface, with all composer options, keyboard and transfer controls visible together. It fits smaller displays automatically and scales down instead of scrolling the whole UI. [Layout and validation notes](docs/RELEASE_0_28_3.md). Windows UI/native-host suites, pluginval 10, Steinberg 47/47 and installer checks passed.
 

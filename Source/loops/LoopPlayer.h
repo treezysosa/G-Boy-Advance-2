@@ -9,7 +9,7 @@
 #include <cstdint>
 
 namespace gba::loops {
-// Plays, transposes, crops and repeats existing Sound-generated source takes.
+// Plays, transposes, crops and repeats existing supplied source takes.
 // Random selection belongs to the UI. No notes or melodies are composed here.
 class Player {
 public:
@@ -72,7 +72,7 @@ public:
         const auto& source=clips[std::size_t(current.clip)];
         const std::span<const SourceEvent> events=current.imported?std::span<const SourceEvent>(editable->events):source.events;
         const double outputBeats=current.imported?double(current.bars*editable->barTicks())/ticksPerBeat:double(current.bars*4);
-        const double window=current.imported?std::min(outputBeats,double(editable->lengthTicks)/ticksPerBeat):(current.bars==4?16.0:32.0);
+        const double window=current.imported?std::min(outputBeats,double(editable->lengthTicks)/ticksPerBeat):std::min(outputBeats,double(source.lengthTicks)/ticksPerBeat);
         const int pitchShift=current.imported?playbackPitchShift(*editable,current.root):nearestRootOffset(current.root,source.root);
         int offset=0;
         while(offset<samples) {

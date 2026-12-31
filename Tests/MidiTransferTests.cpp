@@ -16,7 +16,7 @@ int runMidiTransferTests(){
         const auto broken=folder.getChildFile("Broken.mid");check(broken.replaceWithText("invalid"),"Malformed fixture write failed");check(readSuppliedMidi(broken,source).failed(),"Malformed MIDI was accepted");
         auto processor=std::make_unique<GbaProcessor>(folder.getChildFile("App"));processor->setRateAndBufferSizeDetails(48000,257);processor->prepareToPlay(48000,257);
         check(processor->importLoopMidi(input).wasOk()&&processor->loopPlayer.recipe().imported,"MIDI import did not reach the processor");processor->loopPlayer.setFollowTempo(false);
-        const auto original=processor->loopPlayer.customSnapshot();check(original&&original->notes.size()==3,"Imported source missing");check(processor->shuffleLoopMidi(false).wasOk(),"Existing-pitch shuffle failed");
+        const auto original=processor->loopPlayer.customSnapshot();check(original&&original->notes.size()==3,"Imported source missing");check(processor->shuffleLoopMidi(false).failed(),"Chord-only source should preserve harmony and report no movable melody");
         const auto shuffled=processor->loopPlayer.customSnapshot();std::multiset<int> before,after;for(const auto& n:original->notes)before.insert(n.key);for(const auto& n:shuffled->notes)after.insert(n.key);check(before==after,"Shuffle invented or removed pitches");
         for(std::size_t i=0;i<original->notes.size();++i)check(original->notes[i].tick==shuffled->notes[i].tick&&original->notes[i].duration==shuffled->notes[i].duration&&original->notes[i].velocity==shuffled->notes[i].velocity,"Shuffle changed supplied rhythm or dynamics");
         check(processor->shuffleLoopMidi(true).wasOk(),"Chord block edit failed");

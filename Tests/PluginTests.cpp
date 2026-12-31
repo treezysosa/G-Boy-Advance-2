@@ -9,6 +9,9 @@
 #include <stdexcept>
 
 int runCustomSoundsTests();
+int runCustomStartupTests();
+int runCustomStartupProbe(const juce::File&);
+int runDarkMidiIntegrationTests();
 int runLibraryTests();
 int runSoundFontTests();
 int runLoopIntegrationTests();
@@ -281,6 +284,7 @@ void launchAppearance(const juce::File& root) {
 }
 int main(int argc,char** argv) {
     juce::ScopedJuceInitialiser_GUI gui;
+    if(argc==3&&juce::String(argv[1])=="--custom-startup-probe")return runCustomStartupProbe(juce::File(juce::String::fromUTF8(argv[2])));
     if(argc==3&&juce::String(argv[1])=="--skin-launch-probe") {
         GbaProcessor processor{juce::File(juce::String::fromUTF8(argv[2]))};
         std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
@@ -304,6 +308,8 @@ int main(int argc,char** argv) {
         brassLibrary(root);
         launchAppearance(root);
         checks+=runCustomSoundsTests();
+        checks+=runCustomStartupTests();
+        checks+=runDarkMidiIntegrationTests();
         checks+=runLibraryTests();
         checks+=runSoundFontTests();
         checks+=runLoopIntegrationTests();

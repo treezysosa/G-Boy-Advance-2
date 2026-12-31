@@ -5,6 +5,11 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'Source/loops/MusicalShuffle.h', 'Tests/MusicalShuffleTests.cpp',
+    'Tests/RecallPlayer.cpp', 'Tests/CustomStartupTests.cpp', 'Tests/DarkMidiIntegrationTests.cpp',
+    'docs/USER_MIDI_SOURCES.json', 'docs/RELEASE_0_28_4.md',
+    'scripts/check-user-midi.py', '.github/workflows/dark-midi-0284.yml',
+
     'docs/COMPACT_LOOP_TEST_RESULTS.json', '.github/workflows/finish-compact-loop-0283.yml',
     'docs/RELEASE_0_28_3.md', '.github/workflows/compact-loop-ui-0283.yml',
     'Tools/HandoffHost/CMakeLists.txt', '.github/workflows/midi-handoff-validation-0282.yml', 'scripts/verify-midi-handoff-runtime.py',

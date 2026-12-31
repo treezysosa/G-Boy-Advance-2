@@ -1,7 +1,7 @@
 {
   "format": "gba2.loop-source-evidence",
   "version": 3,
-  "origin": "Original instrumental piano performances generated with the Sound plugin. MIDI contains only transcribed source notes. No commercial recordings or game audio.",
+  "origin": "Existing Sound-generated sources plus owner-supplied MIDI; see USER_MIDI_SOURCES.json.",
   "sourceBeats": 32,
   "styles": [
     "Hip Hop",
@@ -23,7 +23,8 @@
     "Boom Bap",
     "Ohio / Midwest Bounce",
     "Complex Keys & Chords",
-    "Detroit / Flint Bounce"
+    "Detroit / Flint Bounce",
+    "Dark Trap"
   ],
   "clips": [
     {
@@ -1689,6 +1690,56 @@
       "transcriber": "Spotify Basic Pitch 0.4.0 ICASSP 2022 ONNX",
       "transcriberModelSha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
       "transcriberLicence": "Apache-2.0; development-only, not distributed with plugin"
+    },
+    {
+      "id": "user-dark-1",
+      "sourceFile": "_Dark_ 135 _prod_hydro.mid",
+      "sourceSha256": "51ef3f81a08a6f9613e0f3ad6b2f7a478ba919b87ec77e523cc32dab52eb4f5a",
+      "sourceTempo": 135,
+      "sourceType": "user-provided-midi",
+      "notes": 100,
+      "transcriptionSha256": "ea94aec439464b208ef2de16946371b728be417b8cc246d76345847ef75a44bf",
+      "transcriber": "Lossless Standard MIDI File note extraction, source PPQ 96 to internal PPQ 960."
+    },
+    {
+      "id": "user-dark-2",
+      "sourceFile": "_Dark_ 150 2 _prod_hydro.mid",
+      "sourceSha256": "87370d45fd187877834b3915757847ba228446174d3802d146e7c28bb6460da3",
+      "sourceTempo": 150,
+      "sourceType": "user-provided-midi",
+      "notes": 24,
+      "transcriptionSha256": "07d33ca3c4d4d63dffb0949572289c8eead96a76f239adf2ef6c50339d88caeb",
+      "transcriber": "Lossless Standard MIDI File note extraction, source PPQ 96 to internal PPQ 960."
+    },
+    {
+      "id": "user-dark-3",
+      "sourceFile": "_Dark_ 150 _prod_hydro.mid",
+      "sourceSha256": "0e4377ff3c0445242d7a6f94152caba71954ce5e0eca2ed5c6254d7c7d1766c5",
+      "sourceTempo": 150,
+      "sourceType": "user-provided-midi",
+      "notes": 51,
+      "transcriptionSha256": "f7ce151980de90dd05705041f99000a941cdba451e42720961bbeed64dd8e0ce",
+      "transcriber": "Lossless Standard MIDI File note extraction, source PPQ 96 to internal PPQ 960."
+    },
+    {
+      "id": "user-dark-4",
+      "sourceFile": "_Dark_ 160 2 _prod_hydro.mid",
+      "sourceSha256": "802175917f6f0876e783e737db0c3f6c9f97e3103c4d3c9f853a75cd81f05e5a",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 58,
+      "transcriptionSha256": "b7945f7d686e3aaddfdf4d4cb95ec9638ad4d5e27e9964fe5915be73355134bd",
+      "transcriber": "Lossless Standard MIDI File note extraction, source PPQ 96 to internal PPQ 960."
+    },
+    {
+      "id": "user-dark-5",
+      "sourceFile": "_Dark_ 160 _prod_hydro.mid",
+      "sourceSha256": "50d6b5991800955a24dc3c8c745972892c1483cdef92c387cb18e63579065ec6",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 26,
+      "transcriptionSha256": "8fba38ae6263f1397401db77c1e22370778cf6715a3c3affd0aa0f64aafd53ac",
+      "transcriber": "Lossless Standard MIDI File note extraction, source PPQ 96 to internal PPQ 960."
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1729,7 +1780,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 155,
+  "selectableTakes": 160,
   "duplicateAudit": {
     "ignores": [
       "velocity",
@@ -1740,7 +1791,9 @@
     "limits": "Numerical phrase comparison does not establish human perceptual uniqueness or musical quality."
   },
   "sourceTempos": [
-    120,
-    150.0
+    120.0,
+    135.0,
+    150.0,
+    160.0
   ]
 }

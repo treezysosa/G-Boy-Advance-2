@@ -72,7 +72,7 @@ void SoundFontManager::restore(const juce::var& data){
         summary.status=valid?"Restoring SoundFont...":"Invalid SoundFont project reference. Load the bank again in ROM Hacks.";}
     if(valid)enqueue(juce::File(data["path"].toString()),int(data["preset"]),false);
 }
-bool SoundFontManager::waitUntilIdle(int ms){auto until=juce::Time::getMillisecondCounterHiRes()+ms;while(juce::Time::getMillisecondCounterHiRes()<until){{std::lock_guard lock(mutex);if(!summary.loading&&!initializePending&&!scanPending&&!dirtyPreferences&&!workerBusy)return true;}juce::Thread::sleep(1);}return false;}
+bool SoundFontManager::waitUntilIdle(int ms){auto until=juce::Time::getMillisecondCounterHiRes()+ms;while(juce::Time::getMillisecondCounterHiRes()<until){{std::lock_guard lock(mutex);if(!summary.loading&&!initializePending&&!scanPending&&!dirtyPreferences&&!workerBusy&&!startupDeferred)return true;}juce::Thread::sleep(1);}return false;}
 void SoundFontManager::prepare(double sr){std::lock_guard lock(mutex);rate=sr;if(current)current->synth.prepare(sr);}
 gba::SoundFont* SoundFontManager::beginBlock(const gba::Settings& settings) noexcept{
     Bank* bank=nullptr;
@@ -129,7 +129,16 @@ void SoundFontManager::loadBank(const Request& item){
         }
 }
 
-void SoundFontManager::armStartupRecall(){std::lock_guard lock(mutex);startupGeneration=generation;}
+void SoundFontManager::armStartupRecall(bool defer){std::lock_guard lock(mutex);startupGeneration=generation;startupDeferred=defer;}
+void SoundFontManager::completeStartupRecall(bool allow){std::lock_guard lock(mutex);startupAllowed=allow;startupDeferred=false;if(startupPending)recallStartupBank();notify();}
+void SoundFontManager::recallStartupBank(){
+    if(startupDeferred){startupPending=true;return;}startupPending=false;
+    if(startupAllowed&&library.rememberLast&&validBankReference(lastBank)&&generation==startupGeneration){
+        activeFile=juce::File(lastBank["path"].toString());activeIndex=int(lastBank["preset"]);
+        summary.fileName=lastBank["name"].toString().substring(0,260);summary.loading=true;summary.status="Restoring your last SoundFont...";switchedOn=true;
+        library.source=lastBank["source"].toString();request=Request{activeFile,activeIndex,false,++generation,false};
+    }
+}
 void SoundFontManager::startLibrary(){
     {std::lock_guard lock(mutex);if(libraryStarted)return;libraryStarted=true;initializePending=true;library.scanning=true;if(!isThreadRunning())startThread();}
     notify();
@@ -159,11 +168,7 @@ void SoundFontManager::initializeLibrary(){
         if(folderRevision==0&&folder.length()<=4096&&juce::File::isAbsolutePath(folder))library.folder=juce::File(folder);
         if(!(dirtyPreferences&rememberPreference))library.rememberLast=config["rememberLast"].isBool()?bool(config["rememberLast"]):true;
         if(!(dirtyPreferences&bankPreference))lastBank=config["lastBank"];
-        if(library.rememberLast&&validBankReference(lastBank)&&generation==startupGeneration) {
-            activeFile=juce::File(lastBank["path"].toString());activeIndex=int(lastBank["preset"]);
-            summary.fileName=lastBank["name"].toString().substring(0,260);summary.loading=true;summary.status="Restoring your last SoundFont...";switchedOn=true;
-            library.source=lastBank["source"].toString();request=Request{activeFile,activeIndex,false,++generation,false};
-        }
+        recallStartupBank();
     }
     scanPending=true;
 }

@@ -14,7 +14,8 @@ public:
     ~SoundFontManager() override;
     void loadFile(const juce::File&);
     std::function<void()> onActivate;
-    void armStartupRecall();
+    void armStartupRecall(bool defer=false);
+    void completeStartupRecall(bool allow);
     void startLibrary();
     void refreshLibrary();
     void setLibraryFolder(const juce::File&);
@@ -48,11 +49,13 @@ private:
     juce::var lastBank;
     std::uint64_t startupGeneration=0,folderRevision=0;
     bool libraryStarted=false,initializePending=false,scanPending=false,workerBusy=false;
+    bool startupDeferred=false,startupAllowed=true,startupPending=false;
     int dirtyPreferences=0;
     void run() override;
     void enqueue(const juce::File&,int,bool);
     void loadBank(const Request&);
     void initializeLibrary();
+    void recallStartupBank(); // Caller holds mutex.
     void scanLibrary();
     void writeLibraryPreferences();
     void rememberBank(); // Caller holds mutex; schedules worker persistence.

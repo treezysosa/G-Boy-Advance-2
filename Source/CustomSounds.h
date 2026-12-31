@@ -14,6 +14,11 @@ public:
     void shutdown();
     juce::String displayName() const;
     std::function<void(const Entry&)> onActivate;
+    std::function<gba::Settings()> settingsSnapshot;
+    // Worker-thread decision only; lets SoundFont startup wait for priority.
+    std::function<void(bool)> onStartupDecision;
+    void armStartupRecall();
+    void startLibrary();
     void configurePlayer(const juce::File&);
     void importBank(const juce::File&);
     void importBanks(const std::vector<juce::File>&);
@@ -39,7 +44,7 @@ public:
     static gba::Settings neutralSettings();
     static bool validReference(const juce::var&);
 private:
-    struct Task{int type=0;juce::File file;std::uint64_t token=0;std::vector<juce::File> files;};
+    struct Task{int type=0;juce::File file;std::uint64_t token=0;std::vector<juce::File> files;juce::var reference;};
     juce::File base,presetsFolder,assetsFolder,playersFolder,preferences;
     mutable std::mutex guard;std::deque<Task> tasks;std::vector<Entry> entries;std::optional<Entry> pending,desired;
     Entry selected;juce::String status="Choose your exported x64 Maize player, then import or drop .mse instruments.";juce::File defaultPlayer;
@@ -50,11 +55,14 @@ private:
     std::unique_ptr<MaizePlayer> current;std::vector<std::unique_ptr<MaizePlayer>> retired;
     std::atomic<MaizePlayer*> published{nullptr},hazard{nullptr};std::atomic<double> sampleRate{48000};std::atomic<int> blockSize{512};
     juce::String editorState;
+    juce::String rememberedText;std::uint64_t startupGeneration=0;
+    bool startupArmed=false,startupStarted=false,stopped=false;int rememberTicks=0;
     void enqueue(Task);void run() override;void handleAsyncUpdate() override;void timerCallback() override;
     void scan();void installPlayer(const juce::File&);void copyBanks(const Task&);
     juce::Result copyBank(const juce::File&,const juce::File& player,Entry&);
     juce::Result copyManagedFile(const juce::File&,const juce::File&);void request(Entry);
     void report(juce::String);void reclaim();
+    void recallStartup();void rememberCurrent();juce::Result persistLast(const juce::var&);
     juce::Result read(const juce::File&,Entry&) const;juce::Result write(const Entry&) const;
     juce::Result assetFiles(const Entry&,juce::File&,juce::File&) const;
     static juce::var encode(const Entry&);static juce::Result decode(const juce::var&,Entry&);

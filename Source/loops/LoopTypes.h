@@ -14,5 +14,6 @@ struct Clip {
     std::span<const Note> notes;
     std::span<const SourceEvent> events;
     bool randomEligible=true; // Legacy duplicates remain playable in saved projects.
+    int lengthTicks=32*ticksPerBeat; double sourceTempo=120;
 };
 }

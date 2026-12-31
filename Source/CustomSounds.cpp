@@ -11,7 +11,7 @@ void property(juce::var& v,const char* name,const juce::var& x){v.getDynamicObje
 }
 CustomSounds::CustomSounds(juce::File root):Thread("GBA2 Custom Sounds files"),base(root.getChildFile("Custom Sounds")),presetsFolder(base.getChildFile("Presets")),assetsFolder(base.getChildFile("Assets")),playersFolder(base.getChildFile("Players")),preferences(base.getChildFile("library.json")){retired.reserve(2);enqueue({0,{}});startTimerHz(10);}
 CustomSounds::~CustomSounds(){shutdown();current.reset();retired.clear();offlinePlayers.clear();}
-void CustomSounds::shutdown(){stopTimer();signalThreadShouldExit();notify();stopThread(-1);cancelPendingUpdate();published=nullptr;switched=false;}
+void CustomSounds::shutdown(){if(stopped)return;stopped=true;stopTimer();const auto last=settingsSnapshot?saveState(settingsSnapshot()):saveState();signalThreadShouldExit();notify();stopThread(-1);cancelPendingUpdate();if(last.isObject())persistLast(last);published=nullptr;switched=false;}
 juce::String CustomSounds::displayName() const{std::lock_guard lock(guard);return !published.load()&&desired?desired->name:selected.name;}
 gba::Settings CustomSounds::neutralSettings(){gba::Settings s;s.set(gba::Param::Volume,.76f);s.set(gba::Param::Attack,.001f);s.set(gba::Param::Cutoff,20000);s.set(gba::Param::Resonance,0);for(auto p:{gba::Param::Reverb,gba::Param::Delay,gba::Param::Chorus,gba::Param::Phaser,gba::Param::Flanger,gba::Param::Drive,gba::Param::Distortion,gba::Param::Wow})s.set(p,0);s.set(gba::Param::Mode,0);s.set(gba::Param::Voices,32);return s;}
 void CustomSounds::enqueue(Task t){{std::lock_guard lock(guard);if(tasks.size()>=32){status="Too many library operations queued. Wait for the current batch to finish.";++changes;return;}tasks.push_back(std::move(t));}if(!isThreadRunning())startThread();notify();}
@@ -29,17 +29,17 @@ void CustomSounds::run(){
         std::optional<Task> task;
         {std::lock_guard lock(guard);if(!tasks.empty()){task=std::move(tasks.front());tasks.pop_front();workerBusy=true;}}
         if(!task){wait(-1);continue;}
-        try{if(task->type==1)installPlayer(task->file);else if(task->type==2)copyBanks(*task);else scan();}
-        catch(const std::exception& e){report("Custom sound operation failed: "+juce::String(e.what()));}
+        try{if(task->type==1)installPlayer(task->file);else if(task->type==2)copyBanks(*task);else if(task->type==3)recallStartup();else if(task->type==4){auto result=persistLast(task->reference);if(result.failed())report(result.getErrorMessage());}else scan();}
+        catch(const std::exception& e){if(task->type==3&&onStartupDecision)onStartupDecision(false);report("Custom sound operation failed: "+juce::String(e.what()));}
         {std::lock_guard lock(guard);workerBusy=false;++changes;}
     }
 }
-void CustomSounds::scan(){std::vector<Entry> found;juce::File player;{const juce::ScopedLock lock(customIo);juce::var v;if(preferences.existsAsFile()&&jsonRead(preferences,v,16384).wasOk()&&v["format"].toString()=="gba2.custom-library"&&v["player"].isString()){auto path=v["player"].toString();if(juce::File::isAbsolutePath(path))player=juce::File(path);}
+void CustomSounds::scan(){std::vector<Entry> found;juce::File player;{const juce::ScopedLock lock(customIo);juce::var v;if(preferences.existsAsFile()&&jsonRead(preferences,v,int(MaizePlayer::maxStateBytes*2)+65536).wasOk()&&v["format"].toString()=="gba2.custom-library"&&v["player"].isString()){auto path=v["player"].toString();if(juce::File::isAbsolutePath(path))player=juce::File(path);}
     if(presetsFolder.isDirectory())for(auto file:presetsFolder.findChildFiles(juce::File::findFiles,false,"*.gba2custom")){Entry e;if(read(file,e).wasOk())found.push_back(std::move(e));}}
     std::sort(found.begin(),found.end(),[](const auto& a,const auto& b){return a.name.compareIgnoreCase(b.name)<0;});std::lock_guard lock(guard);entries=std::move(found);defaultPlayer=player;if(status.isEmpty())status="Custom Sounds refreshed.";++changes;
 }
 void CustomSounds::installPlayer(const juce::File& source){auto valid=MaizePlayer::validatePlayerFile(source);if(valid.failed()){report(valid.getErrorMessage());return;}const juce::ScopedLock io(customIo);auto directory=playersFolder.getChildFile("player."+juce::Uuid().toDashedString());auto target=directory.getChildFile(source.getFileName());if(directory.createDirectory().failed()||!source.copyFileTo(target)){directory.deleteRecursively();report("Cannot copy this player into your private Custom Sounds library.");return;}
-    auto v=object();property(v,"format","gba2.custom-library");property(v,"version",1);property(v,"player",target.getFullPathName());auto r=jsonWrite(preferences,v);if(r.failed()){report(r.getErrorMessage());return;}{std::lock_guard lock(guard);defaultPlayer=target;status="Player configured for new imports: "+source.getFileName()+". Drop .mse instruments here.";++changes;}}
+    juce::var v;if(jsonRead(preferences,v,int(MaizePlayer::maxStateBytes*2)+65536).failed()||!v.isObject())v=object();property(v,"format","gba2.custom-library");property(v,"version",1);property(v,"player",target.getFullPathName());auto r=jsonWrite(preferences,v);if(r.failed()){report(r.getErrorMessage());return;}{std::lock_guard lock(guard);defaultPlayer=target;status="Player configured for new imports: "+source.getFileName()+". Drop .mse instruments here.";++changes;}}
 juce::Result CustomSounds::copyManagedFile(const juce::File& source,const juce::File& target){
     juce::FileInputStream input(source);juce::FileOutputStream output(target);
     if(!input.openedOk()||!output.openedOk())return juce::Result::fail("Cannot open the source or managed destination.");
@@ -109,7 +109,7 @@ void CustomSounds::handleAsyncUpdate(){std::optional<Entry> next;std::uint64_t e
     if(!ready){std::lock_guard lock(guard);if(expected==generation.load()){busy=false;status=error;++changes;}return;}
     ready->settings(next->settings);if(expected!=generation.load())return;
     if(onActivate)onActivate(*next);
-    {std::lock_guard lock(guard);if(expected!=generation.load())return;if(current){current->closeEditor();retired.push_back(std::move(current));}current=std::move(ready);selected=*next;desired.reset();editorState=selected.state;published.store(current.get());switched=true;busy=false;status="Custom sound ready. MIDI, keyboard and Loop Generator use this instrument. EDIT PLAYER opens its native controls.";++changes;reclaim();}
+    {std::lock_guard lock(guard);if(expected!=generation.load())return;if(current){current->closeEditor();retired.push_back(std::move(current));}current=std::move(ready);selected=*next;desired.reset();editorState=selected.state;published.store(current.get());switched=true;busy=false;status="Custom sound ready. MIDI, keyboard and Loop Generator use this instrument. EDIT PLAYER opens its native controls.";++changes;reclaim();}rememberCurrent();
 }
 void CustomSounds::use(bool enabled) noexcept{if(!enabled){switched=false;++generation;++changes;}else if(published.load()){switched=true;++changes;}}
 CustomSounds::View CustomSounds::view() const{std::lock_guard lock(guard);return {entries,selected.id,selected.name,importProgress.active?importProgress.summary:status,defaultPlayer.getFileName(),workerBusy||!tasks.empty()||pending.has_value()||(busy&&pendingGeneration==generation.load()),switched.load(),importProgress};}
@@ -117,10 +117,10 @@ void CustomSounds::prepare(double rate,int block){sampleRate=rate;blockSize=std:
 MaizePlayer* CustomSounds::beginBlock(const gba::Settings& s) noexcept{MaizePlayer* p=nullptr;do{p=published.load();hazard.store(p);}while(p!=published.load());if(p)p->settings(s);return p;}
 void CustomSounds::endBlock() noexcept{hazard.store(nullptr);}
 void CustomSounds::reclaim(){auto* h=hazard.load();retired.erase(std::remove_if(retired.begin(),retired.end(),[&](const auto& p){return p.get()!=h;}),retired.end());}
-void CustomSounds::timerCallback(){std::lock_guard lock(guard);
+void CustomSounds::timerCallback(){{std::lock_guard lock(guard);
     // The worker drops its reference after rendering. Keep one UI-owned
     // reference so effClose/FreeLibrary never run on that export worker.
-    std::erase_if(offlinePlayers,[](const auto& player){return player.use_count()==1;});if(!switched.load()&&current&&!pending){published=nullptr;current->closeEditor();retired.push_back(std::move(current));}reclaim();if(current&&current->editorOpen()){auto state=current->saveState().toBase64Encoding();if(state!=editorState){editorState=state;++changes;}}}
+    std::erase_if(offlinePlayers,[](const auto& player){return player.use_count()==1;});if(!switched.load()&&current&&!pending){published=nullptr;current->closeEditor();retired.push_back(std::move(current));}reclaim();if(current&&current->editorOpen()){auto state=current->saveState().toBase64Encoding();if(state!=editorState){editorState=state;++changes;}}}if(++rememberTicks>=10){rememberTicks=0;rememberCurrent();}}
 juce::var CustomSounds::saveState() const{std::lock_guard lock(guard);if(!switched.load())return {};if(!published.load()&&desired)return encode(*desired);if(!current)return {};auto e=selected;e.state=current->saveState().toBase64Encoding();return encode(e);}
 juce::var CustomSounds::saveState(const gba::Settings& settings) const{auto v=saveState();if(v.isObject()){auto p=object();for(std::size_t i=0;i<gba::parameterCount;++i)property(p,gba::specs[i].id.data(),settings.values[i]);property(v,"parameters",p);}return v;}
 juce::Result CustomSounds::canRestore(const juce::var& v) const{if(v.isVoid())return juce::Result::ok();Entry e;auto r=decode(v,e);if(r.failed())return r;juce::File a,b;return assetFiles(e,a,b);}
@@ -133,3 +133,40 @@ juce::Result CustomSounds::remove(juce::String id){if(!identifier(id,"custom."))
 std::shared_ptr<MaizePlayer> CustomSounds::playbackCopy(double rate,int block,const gba::Settings& settings,juce::String& error) const{auto v=saveState();if(v.isVoid()){error="No active custom sound.";return {};}Entry e;auto r=decode(v,e);if(r.failed()){error=r.getErrorMessage();return {};}juce::File p,b;r=assetFiles(e,p,b);if(r.failed()){error=r.getErrorMessage();return {};}juce::MemoryBlock bytes;if(e.state.isNotEmpty())bytes.fromBase64Encoding(e.state);auto copy=MaizePlayer::create(p,rate,block,bytes,true,error);if(!copy)return {};copy->settings(settings);std::shared_ptr<MaizePlayer> shared(std::move(copy));{std::lock_guard lock(guard);offlinePlayers.push_back(shared);}return shared;}
 void CustomSounds::showEditor(){std::lock_guard lock(guard);if(current&&switched.load())current->showEditor();}
 void CustomSounds::closeEditor(){std::lock_guard lock(guard);if(current)current->closeEditor();}
+
+void CustomSounds::armStartupRecall(){std::lock_guard lock(guard);startupGeneration=generation.load();startupArmed=true;}
+void CustomSounds::startLibrary(){bool start=false;{std::lock_guard lock(guard);if(!startupStarted){startupStarted=true;start=true;}}if(start)enqueue({3,{}});}
+void CustomSounds::recallStartup(){
+    juce::var config;{const juce::ScopedLock io(customIo);if(preferences.existsAsFile()){const auto result=jsonRead(preferences,config,int(MaizePlayer::maxStateBytes*2)+65536);if(result.failed())report("Cannot read startup Custom Sound: "+result.getErrorMessage());}}
+    bool attempted=false;Entry entry;
+    const auto reference=config["lastSound"];
+    if(config["format"].toString()=="gba2.custom-library"&&!reference.isVoid()){
+        auto valid=decode(reference,entry);
+        std::lock_guard lock(guard);
+        if(startupArmed&&startupGeneration==generation.load()){
+            attempted=true;
+            if(valid.wasOk()){desired=entry;pending=entry;pendingGeneration=++generation;busy=true;switched=true;status="Restoring your last Custom Sound...";++changes;}
+            else {status="Cannot restore last Custom Sound: "+valid.getErrorMessage();++changes;}
+        }
+    }
+    // SoundFont has its own worker. Resolve priority before publishing this
+    // request to the UI so a delayed startup SoundFont cannot replace it.
+    if(onStartupDecision)onStartupDecision(attempted);
+    if(attempted)triggerAsyncUpdate();
+}
+juce::Result CustomSounds::persistLast(const juce::var& reference){
+    if(!reference.isObject()||!validReference(reference))return juce::Result::fail("Cannot remember an invalid Custom Sound.");
+    juce::File player;{std::lock_guard lock(guard);player=defaultPlayer;}
+    const juce::ScopedLock io(customIo);juce::var config;
+    if(jsonRead(preferences,config,int(MaizePlayer::maxStateBytes*2)+65536).failed()||!config.isObject())config=object();
+    property(config,"format","gba2.custom-library");property(config,"version",1);
+    if(!config["player"].isString()&&player!=juce::File())property(config,"player",player.getFullPathName());
+    property(config,"lastSound",reference);return jsonWrite(preferences,config);
+}
+void CustomSounds::rememberCurrent(){
+    const auto reference=settingsSnapshot?saveState(settingsSnapshot()):saveState();if(!reference.isObject())return;
+    const auto text=juce::JSON::toString(reference,true);
+    {std::lock_guard lock(guard);if(text==rememberedText)return;rememberedText=text;
+        std::erase_if(tasks,[](const auto& task){return task.type==4;});}
+    Task task;task.type=4;task.reference=reference;enqueue(std::move(task));
+}

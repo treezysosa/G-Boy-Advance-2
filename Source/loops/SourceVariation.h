@@ -1,6 +1,7 @@
 #pragma once
 #include "Composer.h"
 #include <random>
+#include <map>
 
 namespace gba::loops {
 // Control-thread development of a library performance. The stored source bank
@@ -10,6 +11,7 @@ public:
     static bool create(const Clip& clip,int root,int bars,std::uint64_t seed,EditableSequence& output){
         if(root<0||root>11||(bars!=4&&bars!=8&&bars!=16)||clip.root<0||clip.root>11||clip.notes.empty())return false;
         std::mt19937_64 random(seed);
+        if(clip.style==20)return referenceVariation(clip,root,bars,seed,random,output);
         auto pick=[&](int n){return int(random()%std::uint64_t(n));};
         const int scaleId=clip.minor?1:2;const auto scale=Composer::scale(scaleId);
         const int a=pick(5)-2,b=pick(5)-2,response=pick(3)-1;
@@ -40,6 +42,32 @@ public:
         output=std::move(result);return true;
     }
 private:
+    static bool referenceVariation(const Clip& clip,int root,int bars,std::uint64_t seed,std::mt19937_64& random,EditableSequence& output){
+        auto result=copyFactorySequence(clip);result.notes.clear();result.lengthTicks=bars*3840;
+        result.name="Variation / "+std::string(clip.name)+" / "+Composer::seedText(seed);
+        result.root=root;result.rootReference=clip.root;
+        const int transpose=nearestRootOffset(root,clip.root);
+        const auto scale=Composer::scale(1);
+        std::map<int,int> onsets;for(auto n:clip.notes)++onsets[n.tick];
+        for(int cycle=0;cycle*clip.lengthTicks<result.lengthTicks;++cycle){
+            // Paired bars share an answer, keeping a recurring source motif.
+            std::array<int,8> movement{};for(int pair=0;pair<4;++pair){const int shift=int(random()%3)-1;movement[std::size_t(pair*2)]=shift;movement[std::size_t(pair*2+1)]=shift;}
+            std::map<int,int> gates;for(auto original:clip.notes){auto n=original;const int bar=original.tick/3840;
+                n.tick+=cycle*clip.lengthTicks;if(n.tick>=result.lengthTicks)continue;
+                const bool melody=onsets[original.tick]==1&&original.key>=60&&original.duration<=960;
+                const int shift=melody&&original.tick%3840!=0?movement[std::size_t(bar%8)]:0;
+                n.key=std::uint8_t(std::clamp(diatonic(original.key,clip.root,scale,shift)+transpose,0,127));
+                auto [gate,fresh]=gates.emplace(original.tick,0);if(fresh)gate->second=88+int(random()%17);
+                n.duration=std::clamp(n.duration*gate->second/100,1,result.lengthTicks-n.tick);
+                n.velocity=std::uint8_t(std::clamp(int(n.velocity)+int(random()%9)-4,1,127));result.notes.push_back(n);
+            }
+        }
+        if(result.notes.empty()||!result.finish())return false;
+        // Bound repeated equal-pitch notes at their next attack.
+        std::array<int,128> next;next.fill(result.lengthTicks);
+        for(auto i=result.notes.rbegin();i!=result.notes.rend();++i){i->duration=std::min(i->duration,next[i->key]-i->tick);next[i->key]=i->tick;}
+        std::erase_if(result.notes,[](auto n){return n.duration<=0;});if(!result.finish())return false;output=std::move(result);return true;
+    }
     static int diatonic(int key,int root,const Composer::Scale& scale,int movement){
         int pc=(key-root)%12;if(pc<0)pc+=12;
         int index=-1;for(int i=0;i<scale.size;++i)if(scale.notes[std::size_t(i)]==pc)index=i;

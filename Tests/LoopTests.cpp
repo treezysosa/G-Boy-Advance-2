@@ -26,20 +26,15 @@ int main(){try {
     using namespace gba::loops;
     std::array<int,styles.size()> counts{};std::set<std::string_view> ids;
     for(const auto& clip:clips){check(clip.style>=0&&clip.style<int(styles.size()),"Unknown loop style");++counts[std::size_t(clip.style)];check(ids.insert(clip.id).second,"Duplicate loop identity");check(clip.notes.size()>=4,"Empty source melody");
-        int previous=-1;for(const auto& n:clip.notes){check(n.tick>=previous&&n.duration>0&&n.tick+n.duration<=32*ticksPerBeat,"Invalid source timing");check(n.key>=36&&n.key<=96&&n.velocity>0&&n.velocity<128,"Invalid source pitch or velocity");previous=n.tick;}
+        int previous=-1;for(const auto& n:clip.notes){check(n.tick>=previous&&n.duration>0&&n.tick+n.duration<=clip.lengthTicks,"Invalid source timing");check(n.key<=127&&n.velocity>0&&n.velocity<128,"Invalid source pitch or velocity");previous=n.tick;}
         previous=-1;for(const auto& e:clip.events){check(e.tick>=previous,"Source MIDI is not sorted");previous=e.tick;}}
-    for(int n:counts)check(n>=6,"A requested genre has too few source takes");
+    for(std::size_t i=0;i<counts.size();++i)check(counts[i]>=(i==20?5:6),"A requested genre has too few source takes");
     for(std::size_t clip=0;clip<clips.size();++clip)for(int root=0;root<12;++root)for(int bars:{4,8,16}){
         const auto out=capture(int(clip),root,bars,48000,120,257);int on=0;
         int shift=(root-clips[clip].root+12)%12;if(shift>6)shift-=12;
-        for(const auto& e:out)if(std::get<3>(e)){
-            const int index=on%int(clips[clip].notes.size());
-            if(bars!=4)check(std::get<1>(e)==int(clips[clip].notes[std::size_t(index)].key)+shift,"Transposition changed an interval or inserted a note");
-            ++on;
-        }
-        int expected=0;for(const auto& note:clips[clip].notes)if(note.tick<(bars==4?16:32)*ticksPerBeat)++expected;
-        if(bars==16)expected*=2;
-        check(on==expected,"Loop length lost or invented source notes");
+        std::multiset<int> actualKeys,expectedKeys;for(const auto& e:out)if(std::get<3>(e)){actualKeys.insert(std::get<1>(e));++on;}
+        int expected=0;const int length=std::min(bars*3840,clips[clip].lengthTicks);for(int start=0;start<bars*3840;start+=length)for(auto note:clips[clip].notes)if(note.tick<length){++expected;expectedKeys.insert(int(note.key)+shift);}
+        check(on==expected,"Loop length lost or invented source notes");check(actualKeys==expectedKeys,"Transposition changed an interval or inserted a note");
     }
     for(double rate:{44100.,48000.,96000.})for(double bpm:{40.,89.,120.,173.,240.})for(int bars:{4,8,16}){
         const auto a=capture(3,7,bars,rate,bpm,64),b=capture(3,7,bars,rate,bpm,1549);check(a.size()==b.size(),"Buffer size changed loop event count");

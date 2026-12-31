@@ -1,7 +1,7 @@
 name: Build and validate
 on:
   push:
-    branches-ignore: ['feature/compact-loop-ui-0283', 'release/compact-loop-ui-0283', 'support/**', 'tools/preset-listening-0192', 'release/performance-0193']
+    branches-ignore: ['feature/dark-midi-0284', 'release/dark-midi-0284', 'feature/compact-loop-ui-0283', 'release/compact-loop-ui-0283', 'support/**', 'tools/preset-listening-0192', 'release/performance-0193']
   pull_request:
   workflow_dispatch:
 permissions:

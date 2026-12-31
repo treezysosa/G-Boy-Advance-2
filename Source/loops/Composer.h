@@ -17,7 +17,7 @@ public:
         bool operator==(const Options&) const = default;
     };
     struct Style {std::string_view name;bool minor;int registerNote,densityBias,syncopation,gate,grid;bool richChords,powerChords;};
-    inline static constexpr std::array<Style,20> styles {{
+    inline static constexpr std::array<Style,21> styles {{
         {"Hip Hop",true,72,-5,55,65,240,false,false},
         {"Detroit Hip Hop",true,76,-15,80,42,240,false,false},
         {"Milwaukee Hip Hop",true,74,12,85,42,320,false,false},
@@ -37,7 +37,8 @@ public:
         {"Boom Bap",true,72,-8,75,64,240,true,false},
         {"Ohio / Midwest Bounce",true,76,8,90,42,320,false,false},
         {"Complex Keys & Chords",false,74,15,55,92,240,true,false},
-        {"Detroit / Flint Bounce",true,79,-15,90,38,240,false,false}
+        {"Detroit / Flint Bounce",true,79,-15,90,38,240,false,false},
+        {"Dark Trap",true,72,-12,45,88,320,false,false}
     }};
     inline static constexpr std::array<std::string_view,9> scaleNames {{"Genre default","Natural minor","Major","Dorian","Phrygian","Mixolydian","Minor pentatonic","Major pentatonic","Harmonic minor"}};
     inline static constexpr std::array<std::string_view,4> milwaukeeFeels {{"Triplet Bounce","Clipped Keys","Bell Replies","Chord Pocket"}};
@@ -88,6 +89,8 @@ public:
         theme[2]=s.size==7?(random.chance(50)?3:1):2;theme[3]=dominant;
         theme[4]=0;theme[5]=s.size==7?(random.chance(50)?5:3):1;
         theme[6]=dominant;theme[7]=0;
+        if(p.style==20){const int sixth=s.size==7?5:3,fourth=s.size==7?3:2;
+            theme=random.chance(50)?std::array<int,8>{0,0,sixth,sixth,fourth,fourth,dominant,0}:std::array<int,8>{0,0,0,0,sixth,sixth,dominant,0};}
         if(p.style==2&&selectedFeel(o)!=0){
             const int sixth=s.size==7?5:3,fourth=s.size==7?3:2;
             // Original short harmonic sentences with tonic returns and a
@@ -128,6 +131,7 @@ public:
         }
         const int family=harmonyPlan.style,scaleId=harmonyPlan.scale;
         auto kit=styles[std::size_t(family)];const auto notes=scale(scaleId);Random random{options.seed^0xa0761d6478bd642fULL};
+        if(family==20&&random.chance(50))kit.grid=480;
         const bool flint=family==19;
         const int feel=family==2?selectedFeel(options):flint?selectedFlintFeel(options):-1;
         const int low=(options.lowOctave+1)*12,high=(options.highOctave+2)*12-1;
@@ -160,6 +164,14 @@ public:
                 active+=rhythm[std::size_t(motif)][std::size_t(i)];
                 const int movement=random.pick(100);degree=std::clamp(degree+(movement<24?-1:movement<48?1:movement<65?0:movement<83?-2:2),-3,5);
                 contour[std::size_t(motif)][std::size_t(i)]=degree;
+                if(family==20){
+                    // Develop a repeated minor figure over two-bar pedal beds.
+                    // The supplied Dark MIDI examples use straight or triplet
+                    // cells with neighboring replies and deliberate space.
+                    const std::array<int,8> figure{0,1,2,0,4,2,1,0};
+                    contour[std::size_t(motif)][std::size_t(i)]=figure[std::size_t((i+(motif?2:0))%8)]+(motif&&options.complexity>65?1:0);
+                    rhythm[std::size_t(motif)][std::size_t(i)]=i<4||(i%4==0)||(i<steps-2&&random.chance(options.density/2));
+                }
                 if(family==2&&feel>0){
                     // Phrase pockets leave room for a vocal; repeated attacks
                     // and neighboring replies develop a two-bar figure.

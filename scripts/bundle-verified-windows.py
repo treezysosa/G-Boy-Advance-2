@@ -54,9 +54,9 @@ no API, internet, account, model or GPU is required.
 Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
 and save a scene. MIDI drag/copy is available without audio rendering.
 PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
-mode retains the existing 160 takes. FRESH VARIATIONS (on by default) develops new
+mode retains the existing 165 takes. FRESH VARIATIONS (on by default) develops new
 MIDI on each Random/take request; disable it for original takes. Both modes have
-the same 20 genres. Composer fills all 4/8/16 bars itself.
+the same 21 genres. Composer fills all 4/8/16 bars itself.
 
 Drop one .mid/.midi directly onto the piano roll, elsewhere in the loop window or
 main plugin. Both windows remain open. KEEP ON TOP keeps the loop window visible
@@ -108,6 +108,15 @@ the complete layout scales to fit. Keyboard, transport, MIDI and WAV controls st
 visible together; enlarge the window for a taller piano roll. Source lists and
 the piano roll still scroll through data. See RELEASE_0_28_3.md.
 
+DARK TRAP / SHUFFLE / CUSTOM STARTUP
+Source library > Dark Trap contains your five supplied references at 135/150/160
+BPM. Double-click a take for its original key; disable DAW TEMPO to hear its manual
+source BPM. FRESH VARIATIONS reshapes it; disable for the original notes. Offline
+composer also offers Dark Trap. SHUFFLE NOTES keeps chords/held bass and rearranges
+melody within each bar/register. Fresh instances recall the last Custom Sound
+from its private cache; saved project sounds and explicit choices take priority.
+Keep the complete Custom Sounds folder backed up. See RELEASE_0_28_4.md.
+
 
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
@@ -127,6 +136,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_1.md',stage/'RELEASE_0_28_1.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_2.md',stage/'RELEASE_0_28_2.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_3.md',stage/'RELEASE_0_28_3.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_4.md',stage/'RELEASE_0_28_4.md')
     shutil.copy2(ROOT/'docs/COMPACT_LOOP_TEST_RESULTS.json',stage/'COMPACT_LOOP_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MIDI_HANDOFF_TEST_RESULTS.json',stage/'MIDI_HANDOFF_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
