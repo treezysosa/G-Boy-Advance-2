@@ -55,7 +55,7 @@ private:
     std::unique_ptr<MaizePlayer> current;std::vector<std::unique_ptr<MaizePlayer>> retired;
     std::atomic<MaizePlayer*> published{nullptr},hazard{nullptr};std::atomic<double> sampleRate{48000};std::atomic<int> blockSize{512};
     juce::String editorState;
-    juce::String rememberedText;std::uint64_t startupGeneration=0;
+    juce::String rememberedText,rememberedId,rememberedEditorState;gba::Settings rememberedSettings;bool haveRemembered=false;std::uint64_t startupGeneration=0;
     bool startupArmed=false,startupStarted=false,stopped=false;int rememberTicks=0;
     void enqueue(Task);void run() override;void handleAsyncUpdate() override;void timerCallback() override;
     void scan();void installPlayer(const juce::File&);void copyBanks(const Task&);

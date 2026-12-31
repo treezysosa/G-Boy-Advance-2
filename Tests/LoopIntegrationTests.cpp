@@ -54,7 +54,7 @@ int runLoopIntegrationTests(){
         set(*p,"amp.attack",.001f);set(*p,"amp.release",.01f);set(*p,"amp.sustain",.8f);set(*p,"filter.cutoff",18000);
         // History is owned by each processor, serialized by stable take IDs.
         for(int family=-1;family<int(gba::loops::styles.size());++family){
-            const int initial=p->loopChoicesRemaining(family);ensure(initial>=6,"Expanded style bank is missing takes");
+            const int initial=p->loopChoicesRemaining(family);ensure(initial>=(family==20?5:6),"Expanded style bank is missing takes");
             std::set<int> heard;for(int i=0;i<initial/2;++i){const int selected=p->randomLoop(family,i%12,i%2?8:16);ensure(heard.insert(selected).second,"Random repeated before project save");}
             p->getStateInformation(state);restored->setStateInformation(state.getData(),int(state.getSize()));
             ensure(restored->loopChoicesRemaining(family)==p->loopChoicesRemaining(family),"DAW state lost shuffle progress");

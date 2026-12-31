@@ -29,7 +29,9 @@ Shuffle remains undoable and persists in projects/scenes.
 
 **Custom Sounds** now remembers the most recently active custom instrument,
 opaque player state and output settings for fresh plugin/standalone instances.
-It reuses the private cached player/bank and scans the saved preset list. Changes
+It reuses the private cached player/bank and scans the saved preset list. After
+updating, load a Custom Sound once to establish this startup selection (or reopen
+a project already using one). Changes
 are saved in the background; normal shutdown flushes the latest active state.
 Saved project/scene sound settings and explicit instrument selections take
 priority over late startup recall. A recalled Custom Sound takes precedence over

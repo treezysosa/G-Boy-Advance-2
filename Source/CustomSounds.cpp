@@ -122,7 +122,10 @@ void CustomSounds::timerCallback(){{std::lock_guard lock(guard);
     // reference so effClose/FreeLibrary never run on that export worker.
     std::erase_if(offlinePlayers,[](const auto& player){return player.use_count()==1;});if(!switched.load()&&current&&!pending){published=nullptr;current->closeEditor();retired.push_back(std::move(current));}reclaim();if(current&&current->editorOpen()){auto state=current->saveState().toBase64Encoding();if(state!=editorState){editorState=state;++changes;}}}if(++rememberTicks>=10){rememberTicks=0;rememberCurrent();}}
 juce::var CustomSounds::saveState() const{std::lock_guard lock(guard);if(!switched.load())return {};if(!published.load()&&desired)return encode(*desired);if(!current)return {};auto e=selected;e.state=current->saveState().toBase64Encoding();return encode(e);}
-juce::var CustomSounds::saveState(const gba::Settings& settings) const{auto v=saveState();if(v.isObject()){auto p=object();for(std::size_t i=0;i<gba::parameterCount;++i)property(p,gba::specs[i].id.data(),settings.values[i]);property(v,"parameters",p);}return v;}
+juce::var CustomSounds::saveState(const gba::Settings& settings) const{
+    std::lock_guard lock(guard);if(!switched.load())return {};if(!published.load()&&desired)return encode(*desired);if(!current)return {};
+    auto e=selected;e.state=current->saveState().toBase64Encoding();e.settings=settings;return encode(e);
+}
 juce::Result CustomSounds::canRestore(const juce::var& v) const{if(v.isVoid())return juce::Result::ok();Entry e;auto r=decode(v,e);if(r.failed())return r;juce::File a,b;return assetFiles(e,a,b);}
 juce::Result CustomSounds::restore(const juce::var& v){if(v.isVoid()){use(false);return juce::Result::ok();}Entry e;auto r=decode(v,e);if(r.failed())return r;switched=true;published=nullptr;request(std::move(e));if(auto* m=juce::MessageManager::getInstanceWithoutCreating();m&&m->isThisTheMessageThread()){cancelPendingUpdate();handleAsyncUpdate();}return juce::Result::ok();}
 juce::Result CustomSounds::saveAs(juce::String name,const gba::Settings& settings){if(!nameOk(name))return juce::Result::fail("Enter a name of 1 to 100 characters.");Entry e;{std::lock_guard lock(guard);if(!current||!switched.load()||busy||workerBusy||!tasks.empty())return juce::Result::fail("Wait for a custom sound to load first.");for(const auto& p:entries)if(p.name.equalsIgnoreCase(name.trim()))return juce::Result::fail("A custom preset with that name already exists.");e=selected;e.id="custom."+juce::Uuid().toDashedString();e.name=name.trim();e.settings=settings;e.state=current->saveState().toBase64Encoding();}
@@ -164,7 +167,11 @@ juce::Result CustomSounds::persistLast(const juce::var& reference){
     property(config,"lastSound",reference);return jsonWrite(preferences,config);
 }
 void CustomSounds::rememberCurrent(){
-    const auto reference=settingsSnapshot?saveState(settingsSnapshot()):saveState();if(!reference.isObject())return;
+    const auto settings=settingsSnapshot?settingsSnapshot():neutralSettings();
+    {std::lock_guard lock(guard);if(!switched.load()||!current||busy||pending||desired)return;
+        if(haveRemembered&&rememberedId==selected.id&&rememberedEditorState==editorState&&(!settingsSnapshot||rememberedSettings.values==settings.values))return;
+        rememberedId=selected.id;rememberedEditorState=editorState;rememberedSettings=settings;haveRemembered=true;}
+    const auto reference=settingsSnapshot?saveState(settings):saveState();if(!reference.isObject())return;
     const auto text=juce::JSON::toString(reference,true);
     {std::lock_guard lock(guard);if(text==rememberedText)return;rememberedText=text;
         std::erase_if(tasks,[](const auto& task){return task.type==4;});}
