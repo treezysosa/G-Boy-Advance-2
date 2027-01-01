@@ -54,7 +54,7 @@ no API, internet, account, model or GPU is required.
 Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
 and save a scene. MIDI drag/copy is available without audio rendering.
 PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
-mode retains the existing 170 takes. FRESH VARIATIONS (on by default) develops new
+mode retains the existing 175 takes. FRESH VARIATIONS (on by default) develops new
 MIDI on each Random/take request; disable it for original takes. Both modes have
 the same 21 genres. Composer fills all 4/8/16 bars itself.
 
@@ -109,7 +109,7 @@ visible together; enlarge the window for a taller piano roll. Source lists and
 the piano roll still scroll through data. See RELEASE_0_28_3.md.
 
 DARK TRAP / SHUFFLE / CUSTOM STARTUP
-The bank has 165 selectable takes, 5 compatibility records and 21 genres.
+The bank has 170 selectable takes, 5 compatibility records and 21 genres.
 Source library > Dark Trap contains your five supplied references at 135/150/160
 BPM. Double-click a take for its original key; disable DAW TEMPO to hear its manual
 source BPM. FRESH VARIATIONS reshapes it; disable for the original notes. Offline
@@ -126,6 +126,15 @@ notes. Florida has 13 takes. Offline composer > Florida Hip Hop offers Classic,
 Suspended Keys, Rolled Ninths and Soul Voicings. Try 145 BPM; explicit scale/key
 and chord/seed locks remain available. See RELEASE_0_28_5.md.
 
+
+DETROIT REFERENCES / COMPOSER
+Source library > Detroit Hip Hop adds five supplied 165-170 BPM references,
+with original minor voicings, rolled attacks, octave layers and short stabs.
+Detroit has 11 takes. Double-click for the original key; disable DAW TEMPO to use
+source BPM and FRESH VARIATIONS for exact source notes. Offline composer > Detroit
+Hip Hop offers Classic, Rolled Minor, Octave Replies and Pocket Stabs. Try 165-170
+BPM. Key/scale, density, melody range, variation and chord/seed locks work as before.
+Classic retains previous Detroit note output. See RELEASE_0_28_6.md.
 
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
 Dense chords and layered SoundFonts still cost CPU during playback.
@@ -147,6 +156,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_3.md',stage/'RELEASE_0_28_3.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_4.md',stage/'RELEASE_0_28_4.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_5.md',stage/'RELEASE_0_28_5.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_6.md',stage/'RELEASE_0_28_6.md')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/DARK_MIDI_TEST_RESULTS.json',folder/'DARK_MIDI_TEST_RESULTS.json')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/FLORIDA_MIDI_TEST_RESULTS.json',folder/'FLORIDA_MIDI_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/COMPACT_LOOP_TEST_RESULTS.json',stage/'COMPACT_LOOP_TEST_RESULTS.json')

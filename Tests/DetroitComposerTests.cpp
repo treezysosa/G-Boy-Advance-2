@@ -1,0 +1,22 @@
+#include "loops/Composer.h"
+#include "loops/LoopBank.h"
+#include "loops/SourceVariation.h"
+#include <iostream>
+#include <random>
+#include <set>
+#include <stdexcept>
+using C=gba::loops::Composer;using S=gba::loops::EditableSequence;using B=gba::loops::ComposerBasis;
+int main(){try{int checks=0,requests=0;const auto check=[&](bool yes,const char* message){++checks;if(!yes)throw std::runtime_error(message);};
+ for(int feel=0;feel<4;++feel)for(int root=0;root<12;++root)for(int scale:{0,1,2,3,6,8})for(int bars:{4,8,16})for(int parts=0;parts<3;++parts){C::Options o;o.style=1;o.feel=feel;o.root=root;o.scale=scale;o.bars=bars;o.parts=parts;o.seed=std::uint64_t(14500+feel*100+root);S s,again;B role;int style=-1,actualScale=-1;check(C::compose(o,s,style,actualScale,nullptr,&role),"Detroit composition failed");++requests;
+  check(style==1&&role.feel==feel&&role.matches(s,root,bars)&&s.notes.size()<=512,"Detroit genre/feel/roles or budget is wrong");check(s.name.find(C::detroitFeels[feel])!=std::string::npos,"Detroit feel name missing");
+  check(C::compose(o,again,style,actualScale)&&B::sameNotes(s.notes,again.notes),"Detroit seed does not reproduce exact notes");
+  if(scale==0)check(actualScale==1,"Detroit default scale does not match its chord vocabulary");
+  for(auto n:s.notes)check(C::inScale(n.key,root,actualScale)&&n.tick>=0&&n.tick+n.duration<=s.lengthTicks&&n.velocity>0&&n.velocity<=127,"Detroit has invalid or out-of-scale notes");
+  for(auto n:role.chords)check(n.key>=44&&n.key<=68,"Detroit chord exceeded its register");for(auto n:role.melody)check(n.key>=72&&n.key<=95,"Detroit melody exceeded its octave range");
+  if(parts!=1&&feel>0){bool held=false,rolled=false;for(auto n:role.chords){held|=n.duration>=1920;rolled|=n.tick%120!=0;}check(held,"New Detroit feel reverted to short chopped chords");if(feel==1)check(rolled,"Detroit rolled voicings have no staggered attacks");}
+ }
+ for(int feel=0;feel<4;++feel)for(int part=0;part<(feel==0?1:3);++part){std::set<std::uint64_t> hashes;for(std::uint64_t seed=0;seed<100;++seed){C::Options o;o.style=1;o.feel=feel;o.parts=part;o.seed=seed;S s;int a=0,b=0;check(C::compose(o,s,a,b),"Detroit variety request failed");hashes.insert(C::fingerprint(s));}check(hashes.size()>=95,"Detroit feel repeats pitch/timing too often");}
+ for(int feel=-1;feel<4;++feel)for(int root:{0,5,9,11}){C::Options o;o.style=1;o.feel=feel;o.root=root;o.seed=11;S s;B role;int a=0,b=0;check(C::compose(o,s,a,b,nullptr,&role),"Detroit lock fixture failed");auto varied=o;varied.seed=42;varied.variation=0;S retained;B retainedRole;check(C::compose(varied,retained,a,b,&role,&retainedRole)&&B::sameNotes(s.notes,retained.notes),"Detroit zero variation changed the compatible phrase");varied.variation=100;varied.lockChords=true;S changed;B changedRole;check(C::compose(varied,changed,a,b,&role,&changedRole)&&B::sameNotes(role.chords,changedRole.chords)&&!B::sameNotes(role.melody,changedRole.melody),"Detroit chord lock changed harmony or failed to vary melody");varied.lowOctave=2;varied.highOctave=2;check(C::compose(varied,changed,a,b,&role,&changedRole)&&B::sameNotes(role.chords,changedRole.chords),"Detroit low melody moved locked chord voices");}
+ int references=0;for(const auto& clip:gba::loops::clips)if(clip.id.starts_with("user-detroit-")){++references;check(clip.userReference&&clip.style==1&&clip.sourceTempo>=165&&clip.sourceTempo<=170&&(clip.lengthTicks==15360||clip.lengthTicks==30720),"Detroit reference metadata is wrong");for(int root=0;root<12;++root)for(int bars:{4,8,16}){S s;check(gba::loops::SourceVariation::create(clip,root,bars,145,s)&&s.root==root&&s.lengthTicks==bars*3840&&s.scaleId==clip.scaleId,"Detroit source variation lost its length, key or scale");for(auto n:s.notes)check(C::inScale(n.key,root,clip.scaleId),"Detroit reference variation introduced a wrong-scale note");}std::set<std::uint64_t> hashes;for(int seed=0;seed<100;++seed){S s;check(gba::loops::SourceVariation::create(clip,clip.root,8,seed,s),"Detroit fresh source request failed");hashes.insert(C::fingerprint(s));}check(hashes.size()>=95,"Detroit source variations repeat excessively");}check(references==5,"Five supplied Detroit sources are not present");
+ std::cout<<"PASS "<<checks<<" Detroit composer checks / "<<requests<<" control combinations; four feels, held/rolled harmony, 100 seeds per feel, scale/range bounds, exact recall/chord lock and five supplied reference variations.\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

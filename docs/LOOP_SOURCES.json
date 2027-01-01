@@ -1805,6 +1805,61 @@
       "playbackLengthTicks": 15360,
       "trailingSilenceTicks": 0,
       "transcriber": "Lossless Standard MIDI File note extraction; original 96 PPQ to 960 PPQ. Optional trailing silence rounds the phrase to four bars."
+    },
+    {
+      "id": "user-detroit-165-58",
+      "sourceFile": "_Detroit_ 165 58 _prod_hydro.mid",
+      "sourceSha256": "193a034c6746491da5c52d139434fee87fbe5e618a711cca6ace1821f8185179",
+      "sourceTempo": 165,
+      "sourceType": "user-provided-midi",
+      "notes": 34,
+      "transcriptionSha256": "e3f92141022255e316c61c5f7cb49eca85b7652e2a0fe3624f3fc736d6685cc8",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-detroit-165-60",
+      "sourceFile": "_Detroit_ 165 60 _prod_hydro.mid",
+      "sourceSha256": "7bf592b7c7d75a34d2c22da599c9c9f20c585c5aa4a9003bf13e47ffbd7fbff3",
+      "sourceTempo": 165,
+      "sourceType": "user-provided-midi",
+      "notes": 31,
+      "transcriptionSha256": "0b03b2090b7b48d24ca6f39b72967dee006d9f7106834e2b9689bae996b931ec",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-detroit-167",
+      "sourceFile": "_Detroit_ 167 _prod_hydro.mid",
+      "sourceSha256": "9badd6ba000c5e5fdd6798bf709fcd443a1562e6b2e1e8962d1f9e0ecdcf9bd4",
+      "sourceTempo": 167,
+      "sourceType": "user-provided-midi",
+      "notes": 98,
+      "transcriptionSha256": "015c362958912fde561a4dc400491f7ee5f8ecf5901621ba2f8d7d8a40e80d06",
+      "playbackLengthTicks": 30720,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-detroit-168-2",
+      "sourceFile": "_Detroit_ 168 2 _prod_hydro.mid",
+      "sourceSha256": "fe10003db7ba635689222ba64c340a9c410623a8b81874191a1b787a8bb40077",
+      "sourceTempo": 168,
+      "sourceType": "user-provided-midi",
+      "notes": 36,
+      "transcriptionSha256": "939fd29e807829e0ec2f774aae85763820fb89933898cb14666b0d520efca60e",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-detroit-170-30",
+      "sourceFile": "_Detroit_ 170 30 _prod_hydro.mid",
+      "sourceSha256": "c2f04a32f634c5be7e255eb1804dcecbdfd8939e4e505eeec9b43b1cc9c7fd6f",
+      "sourceTempo": 170,
+      "sourceType": "user-provided-midi",
+      "notes": 18,
+      "transcriptionSha256": "626976dcab957d80176810753ce20b5c94d3d8bd3ebba4a9fcf1e087997a8c6f",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1845,7 +1900,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 165,
+  "selectableTakes": 170,
   "duplicateAudit": {
     "ignores": [
       "velocity",

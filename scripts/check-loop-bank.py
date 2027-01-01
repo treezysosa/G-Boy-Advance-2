@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--reference',type=Path);args=parser.parse_args()
     bank=json.loads((ROOT/'Source/loops/loop-bank.json').read_text());proof=json.loads((ROOT/'docs/LOOP_SOURCES.json').read_text());clips=bank['clips'];evidence={c['id']:c for c in proof['clips']}
-    assert len(clips)==170 and len(evidence)==170 and len({c['id'] for c in clips})==170
+    assert len(clips)==175 and len(evidence)==175 and len({c['id'] for c in clips})==175
     for c in clips:assert hashlib.sha256(json.dumps(c['notes']).encode()).hexdigest()==evidence[c['id']]['transcriptionSha256'],c['id']
     assert len(proof['styles'])==21 and proof['styles'][18]=='Complex Keys & Chords' and proof['styles'][19]=='Detroit / Flint Bounce' and proof['styles'][20]=='Dark Trap'
     assert sum(c['style']==17 for c in clips)==8
@@ -31,7 +31,7 @@ def main():
             assert next(c['notes'] for c in clips if c['id']==ident)==notes,'Old source changed: '+ident
         if (args.reference/'Source/loops/loop-bank.json').exists():
             prior=json.loads((args.reference/'Source/loops/loop-bank.json').read_text())['clips'];assert clips[:len(prior)]==prior,'Existing source identity/data changed'
-    active=[c for c in clips if c.get('randomEligible',True)];assert len(active)==165
+    active=[c for c in clips if c.get('randomEligible',True)];assert len(active)==170
     highest=[0,None,None]
     for window in [16*960,32*960]:
         tokens=[]

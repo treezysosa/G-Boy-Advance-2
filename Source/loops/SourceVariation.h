@@ -55,7 +55,7 @@ private:
             std::map<int,int> gates;for(auto original:clip.notes){auto n=original;const int bar=original.tick/3840;
                 n.tick+=cycle*clip.lengthTicks;if(n.tick>=result.lengthTicks)continue;
                 const auto onset=onsets.find(original.tick);const bool nearPrevious=onset!=onsets.begin()&&original.tick-std::prev(onset)->first<=240;const auto following=std::next(onset);const bool nearNext=following!=onsets.end()&&following->first-original.tick<=240;
-                const bool melody=onsets[original.tick]==1&&original.key>=60&&original.duration<=(clip.style==6?3840:960)&&(clip.style!=6||(!nearPrevious&&!nearNext));
+                const bool phrased=clip.style==6||clip.style==1;const bool melody=onsets[original.tick]==1&&original.key>=60&&original.duration<=(phrased?3840:960)&&(!phrased||(!nearPrevious&&!nearNext));
                 const int shift=melody&&original.tick%3840!=0?movement[std::size_t(bar%8)]:0;
                 n.key=std::uint8_t(std::clamp(diatonic(original.key,clip.root,scale,shift)+transpose,0,127));
                 auto [gate,fresh]=gates.emplace(original.tick,0);if(fresh)gate->second=88+int(random()%17);

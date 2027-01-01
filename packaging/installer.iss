@@ -38,6 +38,7 @@ Source: "..\docs\USER_MANUAL.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_28_2.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_28_3.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_28_4.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\RELEASE_0_28_6.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_28_5.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_24_0.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\RELEASE_0_25_0.md"; DestDir: "{app}"; Flags: ignoreversion

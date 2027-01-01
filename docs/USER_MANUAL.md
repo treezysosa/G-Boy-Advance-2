@@ -1,3 +1,5 @@
+> 0.28.6: Detroit Hip Hop adds five supplied 165–170 BPM references and Classic, Rolled Minor, Octave Replies and Pocket Stabs in Offline composer. [Current guide](RELEASE_0_28_6.md).
+
 > 0.28.5: Florida Hip Hop adds five supplied 145 BPM references and Classic, Suspended Keys, Rolled Ninths and Soul Voicings in Offline composer. [Current guide](RELEASE_0_28_5.md).
 
 > 0.28.4: Dark Trap adds the five supplied MIDI references and a new composer genre; SHUFFLE NOTES protects chords/bass; fresh instances recall the last Custom Sound. [Current instructions](RELEASE_0_28_4.md).
