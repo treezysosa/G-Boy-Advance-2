@@ -43,8 +43,21 @@ new feels. Other named genres retain their previous rules. The library has
 **11 Detroit takes**. No factory sound, parameter ID, skin, Custom Sounds recall
 or MIDI handoff code is removed.
 
-Validation is pending for this revision. Local coverage and Windows native
-build/host, validator, installer and UI checks will be recorded after completion.
+Windows validation passed **21/21 suites**, **30,441 JUCE integration checks**,
+pluginval strictness **10**, Steinberg **47/47**, and the **0.28.5 → 0.28.6**
+installer upgrade/reinstall/launch/uninstall checks. Source comparisons verified
+unchanged DSP, factory presets, skins and Custom Sounds/SoundFont startup code,
+and retained all 170 previous source records.
+
+New coverage passed **335,525 Detroit composer checks** over **2,592 control
+combinations** and **782 supplied-MIDI integration checks** including 185 exports,
+all 217 original notes, native UI controls, source selection, scenes/projects
+and audible synthesis. A local 1,008-request comparison retained previous seeded
+note/velocity output for Detroit Classic and the other named genres. Two separate
+hosts loaded the actual VST3 and passed 906/907 checks. Native composer/source
+screenshots were inspected. [Machine-readable results](DETROIT_MIDI_TEST_RESULTS.json).
+
+The FL64-named test host is not FL Studio.
 Actual FL Studio 20.8.3, audio-device behavior and human listening remain
 user-side checks. No royalty-free claim is made for third-party source MIDI.
 
