@@ -148,6 +148,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_4.md',stage/'RELEASE_0_28_4.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_5.md',stage/'RELEASE_0_28_5.md')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/DARK_MIDI_TEST_RESULTS.json',folder/'DARK_MIDI_TEST_RESULTS.json')
+    for folder in (stage,portable):shutil.copy2(ROOT/'docs/FLORIDA_MIDI_TEST_RESULTS.json',folder/'FLORIDA_MIDI_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/COMPACT_LOOP_TEST_RESULTS.json',stage/'COMPACT_LOOP_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MIDI_HANDOFF_TEST_RESULTS.json',stage/'MIDI_HANDOFF_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')

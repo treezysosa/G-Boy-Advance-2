@@ -1,0 +1,100 @@
+{
+  "format": "gba2.florida-midi-release-validation",
+  "version": "0.28.5",
+  "runtimeCommit": "5df1932e0c51a930fddda23f3ac985bef25f8048",
+  "runtimeValidationRun": 53095079725,
+  "runtimeValidationUrl": "https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/53095079725",
+  "architecture": "x64",
+  "windowsSuites": {
+    "passed": 20,
+    "failed": 0,
+    "juceIntegrationChecks": 29648,
+    "normalVst3HostChecks": 906,
+    "fl64FilenameHostChecks": 907
+  },
+  "floridaReferences": {
+    "files": 5,
+    "originalNotes": 126,
+    "nativeChecks": 782,
+    "midiExports": 185,
+    "keys": 12,
+    "barLengths": [
+      4,
+      8,
+      16
+    ],
+    "sourceBpm": 145,
+    "floridaTakes": 13,
+    "rawMidiManifest": "FLORIDA_MIDI_SOURCES.json",
+    "inferredKeys": [
+      "C Dorian",
+      "C minor",
+      "A minor",
+      "F minor"
+    ],
+    "padding": {
+      "file": "_Florida_ 145 2 _prod_hydro.mid",
+      "originalEndTick": 14560,
+      "playbackLengthTicks": 15360,
+      "trailingSilenceTicks": 800,
+      "notesChanged": false
+    }
+  },
+  "floridaComposer": {
+    "checks": 336797,
+    "controlCombinations": 2592,
+    "feels": [
+      "Classic",
+      "Suspended Keys",
+      "Rolled Ninths",
+      "Soul Voicings"
+    ],
+    "sourceScaleAndOctaveBounds": "passed",
+    "heldAndRolledChords": "passed",
+    "seedRecallAndVariety": "passed",
+    "partialVariationAndChordLock": "passed",
+    "nativeUiControlsAndSceneProjectState": "passed",
+    "localNamedGenreAndClassicCompatibilityRequests": 1008,
+    "otherNamedGenresAndClassicSeededMusic": "matched previous version, including velocities"
+  },
+  "preserved": {
+    "priorSourceRecords": 165,
+    "factorySounds": 634,
+    "factoryCategories": 19,
+    "skins": 50,
+    "parameterIds": 64,
+    "hostPrograms": 754,
+    "dspCustomSoundsAndSoundFontStartupCode": "Matched validated 0.28.4 baseline.",
+    "customStartupChecks": 28
+  },
+  "sourceBank": {
+    "retained": 170,
+    "selectable": 165,
+    "compatibilityOnly": 5,
+    "genres": 21
+  },
+  "pluginvalStrictness": 10,
+  "steinberg": {
+    "passed": 47,
+    "failed": 0
+  },
+  "installer": {
+    "upgradeFrom": "0.28.4",
+    "upgradeTo": "0.28.5",
+    "reinstall": true,
+    "installedBinaryHashChecks": true,
+    "standaloneLaunchSmoke": true,
+    "uninstall": true,
+    "userLibrariesPreserved": true,
+    "standaloneAudioDeviceTested": false
+  },
+  "vst3Sha256": "9ade7ecf7b211ba02821bc708fb092c6f1b6f0f365d5d8a7957b7c06febe0168",
+  "standaloneSha256": "9335bac97c407f73fb20792bbfa8206820b042beaa57eed18361fcd5ffd25847",
+  "limitations": {
+    "actualFlStudio2083Tested": false,
+    "humanListeningPerformed": false,
+    "customStartupPlayerFixture": "Original ABI test double; vendor Maize host code unchanged.",
+    "signing": "unsigned prepared build",
+    "distributionLicensing": "deferred by owner"
+  }
+}

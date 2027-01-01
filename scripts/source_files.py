@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'docs/FLORIDA_MIDI_TEST_RESULTS.json', '.github/workflows/finish-florida-midi-0285.yml',
     'docs/FLORIDA_MIDI_SOURCES.json', 'docs/RELEASE_0_28_5.md',
     'Tests/FloridaComposerTests.cpp', 'Tests/FloridaMidiIntegrationTests.cpp',
     '.github/workflows/florida-midi-0285.yml',

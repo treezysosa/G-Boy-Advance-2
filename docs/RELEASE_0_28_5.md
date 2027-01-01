@@ -39,11 +39,23 @@ new feels. Other named genres retain their previous rules. The library has
 **13 Florida takes**. No factory sound, parameter ID, skin, Custom Sounds recall
 or MIDI handoff code is removed.
 
-Validation is pending for this source candidate. Tests cover exact supplied note
-import/export, source key/BPM and four-bar padding, all Florida feels, seed
-recall/diversity, held and rolled chords, octave/scale limits, variation/chord
-lock, scenes/project state, source selection and actual JUCE UI controls.
-Actual FL Studio 20.8.3 and human listening remain user-side checks.
+Windows validation passed **20/20 suites**, **29,648 JUCE integration checks**,
+pluginval strictness **10**, Steinberg **47/47**, and the **0.28.4 → 0.28.5**
+installer upgrade/reinstall/launch/uninstall checks. Source comparisons verified
+unchanged DSP, factory presets, skins and Custom Sounds/SoundFont startup code,
+and retained all 165 previous source records.
+
+New coverage passed **336,797 Florida composer checks** over **2,592 control
+combinations** and **782 supplied-MIDI integration checks** including 185 exports,
+all 126 original notes, native UI controls, source selection, scenes/projects
+and audible synthesis. A local 1,008-request comparison retained previous seeded
+note/velocity output for Florida Classic and the other named genres. Two separate
+hosts loaded the actual VST3 and passed 906/907 checks. Native composer/source
+screenshots were inspected. [Machine-readable results](FLORIDA_MIDI_TEST_RESULTS.json).
+
+The FL64-named test host is not FL Studio. Actual FL Studio 20.8.3, audio-device
+behavior and human listening remain user-side checks. No royalty-free claim is
+made for third-party source MIDI.
 
 Close FL Studio and the standalone, extract the Windows x64 installer ZIP and
 run G-Boy-Advance-2-Setup-x64.exe. The installer retains user libraries and updates
