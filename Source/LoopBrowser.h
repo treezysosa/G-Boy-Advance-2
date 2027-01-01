@@ -157,7 +157,7 @@ private:
         g.drawFittedText(juce::String(clip.name.data()),8,0,width-16,height,juce::Justification::centredLeft,2);
     }
     void selectedRowsChanged(int row) override {if(!updating&&row>=0&&row<int(listed.size()))choose(listed[std::size_t(row)],processor.loopPlayer.recipe().root,false);}
-    void listBoxItemDoubleClicked(int row,const juce::MouseEvent&) override {if(row>=0&&row<int(listed.size()))choose(listed[std::size_t(row)],gba::loops::clips[std::size_t(listed[std::size_t(row)])].style==20?gba::loops::clips[std::size_t(listed[std::size_t(row)])].root:processor.loopPlayer.recipe().root,true);}
+    void listBoxItemDoubleClicked(int row,const juce::MouseEvent&) override {if(row>=0&&row<int(listed.size()))choose(listed[std::size_t(row)],gba::loops::clips[std::size_t(listed[std::size_t(row)])].userReference?gba::loops::clips[std::size_t(listed[std::size_t(row)])].root:processor.loopPlayer.recipe().root,true);}
     void refreshList(){updating=true;listed.clear();const int family=style.getSelectedId()-2;for(std::size_t i=0;i<gba::loops::clips.size();++i)if(gba::loops::Selection::belongs(int(i),family))listed.push_back(int(i));takes.updateContent();shownClip=-1;updating=false;}
     int currentSource() const {const auto id=processor.composerState().sourceId;for(std::size_t i=0;i<gba::loops::clips.size();++i)if(id==gba::loops::clips[i].id.data())return int(i);const auto recipe=processor.loopPlayer.recipe();return recipe.imported?-1:recipe.clip;}
     void choose(int clip,int root,bool start){if(processor.composerState().freshSources){auto result=processor.varySourceLoop(clip,root,bars.getSelectedId(),start||processor.loopPlayer.playing(),style.getSelectedId()-2);if(result.failed())notice(result.getErrorMessage());}else {processor.rememberLoop(clip);processor.loopPlayer.select(clip,root,bars.getSelectedId());if(start)processor.loopPlayer.play(true);}roll.fitToNotes();refresh();}
@@ -175,7 +175,8 @@ private:
         if(!composition.enabled&&custom&&custom->origin==1&&currentSource()>=0&&style.getSelectedId()!=composition.options.style+2){style.setSelectedId(composition.options.style+2,juce::dontSendNotification);refreshList();}
         static constexpr const char* names[]{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
         keyLabel.setText(custom&&!custom->keyKnown?juce::String("MIDI SHIFT: ")+juce::String(r.root>6?r.root-12:r.root)+" st":juce::String("KEY: ")+names[r.root]+((custom?custom->minor:clip.minor)?" MINOR":" MAJOR"),juce::dontSendNotification);
-        if(custom&&custom->origin==2&&custom->scaleId>0)keyLabel.setText(juce::String("KEY: ")+names[r.root]+" "+juce::String(gba::loops::Composer::scaleNames[std::size_t(custom->scaleId)].data()),juce::dontSendNotification);
+        if(custom&&(custom->origin==2||custom->scaleId>2)&&custom->scaleId>0)keyLabel.setText(juce::String("KEY: ")+names[r.root]+" "+juce::String(gba::loops::Composer::scaleNames[std::size_t(custom->scaleId)].data()),juce::dontSendNotification);
+        if(!custom&&clip.scaleId>2)keyLabel.setText(juce::String("KEY: ")+names[r.root]+" "+juce::String(gba::loops::Composer::scaleNames[std::size_t(clip.scaleId)].data()),juce::dontSendNotification);
         const auto sf=processor.romHacks.display();soundLabel.setText(custom?"MIDI: "+juce::String(custom->name):"SOURCE: "+juce::String(clip.name.data()),juce::dontSendNotification);
         if(shownRoot!=r.root){piano.setRoot(r.root);shownRoot=r.root;}rootChoice.setSelectedId(r.root+1,juce::dontSendNotification);
         bars.setSelectedId(r.bars,juce::dontSendNotification);play.setButtonText(processor.loopPlayer.playing()?"STOP LOOP":"PLAY LOOP");
@@ -187,11 +188,11 @@ private:
         if(composition.enabled){
             auto applied=composition.options;applied.root=r.root;applied.bars=r.bars;
             const juce::String heading=applied.lockChords?"CHORDS LOCKED: exact chord notes retained.":juce::String(gba::loops::Composer::progressionText(applied));
-            const juce::String hint=applied.lockChords?"Unlock before changing key, scale or bars.":applied.style==20?"Dark Trap: try 135, 150 or 160 BPM.":applied.style==19?"Flint: try 98 BPM. Generate applies settings.":applied.style==2?"Milwaukee: try 176-190 BPM. Apply with Generate.":"Generate applies the settings and locks at left.";
+            const juce::String hint=applied.lockChords?"Unlock before changing key, scale or bars.":applied.style==6?"Florida: try 145 BPM. Choose a Florida feel.":applied.style==20?"Dark Trap: try 135, 150 or 160 BPM.":applied.style==19?"Flint: try 98 BPM. Generate applies settings.":applied.style==2?"Milwaukee: try 176-190 BPM. Apply with Generate.":"Generate applies the settings and locks at left.";
             help.setText(heading+"\n"+hint,juce::dontSendNotification);shownStyle=-99;
         }
         else if(shownStyle!=family||shownRemaining!=remaining||shownFresh!=composition.freshSources){
-            help.setText(juce::String(int(listed.size()))+" takes / "+juce::String(remaining)+" unused. "+(composition.freshSources?"Fresh variations on.":"Original takes.")+"\nDouble-click Dark Trap takes for source key; BPM follows source (DAW sync wins). Drop MIDI here.",juce::dontSendNotification);
+            help.setText(juce::String(int(listed.size()))+" takes / "+juce::String(remaining)+" unused. "+(composition.freshSources?"Fresh variations on.":"Original takes.")+"\nDouble-click reference takes for source key; BPM follows source (DAW sync wins). Drop MIDI here.",juce::dontSendNotification);
             shownStyle=family;shownRemaining=remaining;shownFresh=composition.freshSources;
         }
         help.setTooltip(help.getText());

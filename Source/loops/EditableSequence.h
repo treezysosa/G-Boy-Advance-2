@@ -53,6 +53,6 @@ inline int playbackPitchShift(const EditableSequence& source,int target) noexcep
 }
 
 inline EditableSequence copyFactorySequence(const Clip& clip) {
-    EditableSequence s;s.name=std::string(clip.name);s.lengthTicks=clip.lengthTicks;s.sourceTempo=clip.sourceTempo;s.notes.assign(clip.notes.begin(),clip.notes.end());s.root=clip.root;s.minor=clip.minor;s.keyKnown=true;s.origin=1;s.scaleId=clip.minor?1:2;s.finish();return s;
+    EditableSequence s;s.name=std::string(clip.name);s.lengthTicks=clip.lengthTicks;s.sourceTempo=clip.sourceTempo;s.notes.assign(clip.notes.begin(),clip.notes.end());s.root=clip.root;s.minor=clip.minor;s.keyKnown=true;s.origin=1;s.scaleId=clip.scaleId>0?clip.scaleId:clip.minor?1:2;s.finish();return s;
 }
 }

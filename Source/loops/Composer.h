@@ -43,6 +43,8 @@ public:
     inline static constexpr std::array<std::string_view,9> scaleNames {{"Genre default","Natural minor","Major","Dorian","Phrygian","Mixolydian","Minor pentatonic","Major pentatonic","Harmonic minor"}};
     inline static constexpr std::array<std::string_view,4> milwaukeeFeels {{"Triplet Bounce","Clipped Keys","Bell Replies","Chord Pocket"}};
     inline static constexpr std::array<std::string_view,4> flintFeels {{"Classic Bounce","Hammer Keys","Bell Cuts","Minor Stabs"}};
+    inline static constexpr std::array<std::string_view,4> floridaFeels {{"Classic","Suspended Keys","Rolled Ninths","Soul Voicings"}};
+    static int selectedFloridaFeel(const Options& o) noexcept {Random r{o.seed^0x9a827ebf15c302d1ULL};return o.feel<0?r.pick(int(floridaFeels.size())):o.feel;}
     static int milwaukeeFeel(std::uint64_t seed) noexcept {Random r{seed^0xd1b54a32d192ed03ULL};return r.pick(int(milwaukeeFeels.size()));}
     static int selectedFeel(const Options& o) noexcept {return o.feel<0?milwaukeeFeel(o.seed):o.feel;}
     static int flintFeel(std::uint64_t seed) noexcept {Random r{seed^0x8ebc6af09c88c6e3ULL};return r.pick(int(flintFeels.size()));}
@@ -80,6 +82,8 @@ public:
         if(!valid(o))return {};
         Random random{o.seed};HarmonyPlan p;p.style=o.style<0?random.pick(int(styles.size())):o.style;
         p.scale=o.scale==0?(styles[std::size_t(p.style)].minor?1:2):o.scale;
+        const int floridaFeel=p.style==6?selectedFloridaFeel(o):-1;
+        if(floridaFeel==2&&o.scale==0)p.scale=3; // Supplied Cm9/Gm9 voicings use Dorian's natural sixth.
         const auto s=scale(p.scale);const auto& kit=styles[std::size_t(p.style)];
         const int dominant=s.size==7?4:3;
         // Four-bar harmonic sentences: tonic, departure, tension, resolution.
@@ -89,6 +93,12 @@ public:
         theme[2]=s.size==7?(random.chance(50)?3:1):2;theme[3]=dominant;
         theme[4]=0;theme[5]=s.size==7?(random.chance(50)?5:3):1;
         theme[6]=dominant;theme[7]=0;
+        if(floridaFeel>0){
+            const int fourth=s.size==7?3:2,sixth=s.size==7?5:3;
+            if(floridaFeel==1)theme={0,0,0,0,0,0,0,0};
+            if(floridaFeel==2)theme={0,0,dominant,dominant,0,0,dominant,0};
+            if(floridaFeel==3)theme={0,fourth,dominant,0,0,sixth,fourth,0};
+        }
         if(p.style==20){const int sixth=s.size==7?5:3,fourth=s.size==7?3:2;
             theme=random.chance(50)?std::array<int,8>{0,0,sixth,sixth,fourth,fourth,dominant,0}:std::array<int,8>{0,0,0,0,sixth,sixth,dominant,0};}
         if(p.style==2&&selectedFeel(o)!=0){
@@ -109,7 +119,7 @@ public:
                 {0,sixth,0,dominant,0,fourth,dominant,0}}};
             theme=sentences[std::size_t(random.pick(int(sentences.size())))];
         }
-        if(o.bars==4){theme[2]=dominant;theme[3]=0;}
+        if(o.bars==4){if(floridaFeel!=1)theme[2]=dominant;theme[3]=0;}
         for(int bar=0;bar<o.bars;++bar){p.degrees[std::size_t(bar)]=theme[std::size_t(bar%8)];if(bar>=8&&bar%8==1)p.degrees[std::size_t(bar)]=s.size==7?1:2;}
         p.degrees[std::size_t(o.bars-1)]=0;return p;
     }
@@ -124,7 +134,9 @@ public:
     }
     static bool compose(const Options& options,EditableSequence& output,int& selectedStyle,int& selectedScale,const ComposerBasis* previous=nullptr,ComposerBasis* produced=nullptr){
         if(!valid(options))return false;
-        auto harmonyPlan=plan(options);
+        auto request=options;
+        if(options.style==6&&options.feel<0&&previous&&validBasis(*previous)&&previous->style==6&&previous->root==options.root&&previous->bars==options.bars&&(options.variation<100||options.lockChords))request.feel=std::max(0,previous->feel);
+        auto harmonyPlan=plan(request);
         if(options.lockChords){
             if(!previous||!validBasis(*previous)||previous->chords.empty()||previous->root!=options.root||previous->bars!=options.bars||(options.scale!=0&&options.scale!=previous->scaleId))return false;
             harmonyPlan.scale=previous->scaleId;
@@ -133,9 +145,11 @@ public:
         auto kit=styles[std::size_t(family)];const auto notes=scale(scaleId);Random random{options.seed^0xa0761d6478bd642fULL};
         if(family==20&&random.chance(50))kit.grid=480;
         const bool flint=family==19;
+        const int floridaFeel=family==6?selectedFloridaFeel(request):-1;const bool florida=floridaFeel>0;
         const int feel=family==2?selectedFeel(options):flint?selectedFlintFeel(options):-1;
         const int low=(options.lowOctave+1)*12,high=(options.highOctave+2)*12-1;
-        ComposerBasis basis;basis.style=family;basis.scaleId=scaleId;basis.root=options.root;basis.bars=options.bars;basis.feel=feel;
+        ComposerBasis basis;basis.style=family;basis.scaleId=scaleId;basis.root=options.root;basis.bars=options.bars;basis.feel=family==6?floridaFeel:feel;
+        if(florida){kit.grid=480;kit.gate=92;kit.richChords=floridaFeel>=2;kit.densityBias=-22;}
         if(flint){
             if(feel==1){kit.grid=240;kit.gate=30;kit.densityBias=-9;kit.syncopation=95;}
             if(feel==2){kit.grid=480;kit.gate=40;kit.densityBias=-14;kit.registerNote=84;}
@@ -148,11 +162,13 @@ public:
         EditableSequence result;result.origin=2;result.scaleId=scaleId;result.root=options.root;result.minor=notes.minor;result.keyKnown=true;result.lengthTicks=options.bars*4*ticksPerBeat;
         result.name="Composed "+std::string(kit.name);
         if(feel>=0)result.name+=" / "+std::string((flint?flintFeels:milwaukeeFeels)[std::size_t(feel)]);
+        if(family==6)result.name+=" / "+std::string(floridaFeels[std::size_t(floridaFeel)]);
         result.name+=" / "+std::string(scaleNames[std::size_t(scaleId)])+" / "+seedText(options.seed);
         result.notes.reserve(512);
         const int steps=4*ticksPerBeat/kit.grid;
         std::array<std::array<bool,16>,2> rhythm{};std::array<std::array<int,16>,2> contour{};
         const int probability=std::clamp(18+options.density*55/100+kit.densityBias,8,92);
+        const int floridaContour=florida?random.pick(5)-2:0,floridaAnswer=florida?random.pick(3)-1:0;
         int degree=0;
         // Compose one two-bar motif once, then reuse its rhythm and contour.
         for(int motif=0;motif<2;++motif){
@@ -164,6 +180,12 @@ public:
                 active+=rhythm[std::size_t(motif)][std::size_t(i)];
                 const int movement=random.pick(100);degree=std::clamp(degree+(movement<24?-1:movement<48?1:movement<65?0:movement<83?-2:2),-3,5);
                 contour[std::size_t(motif)][std::size_t(i)]=degree;
+                if(florida){
+                    const std::array<int,8> figure{0,2,4,2,1,4,2,0};
+                    contour[std::size_t(motif)][std::size_t(i)]=figure[std::size_t((i+motif)%8)]+floridaContour+(motif?floridaAnswer:0);
+                    rhythm[std::size_t(motif)][std::size_t(i)]=i==0||i==4||(floridaFeel==2?i==2:i==6);
+                    if(options.density>70&&i==5)rhythm[std::size_t(motif)][std::size_t(i)]=true;
+                }
                 if(family==20){
                     // Develop a repeated minor figure over two-bar pedal beds.
                     // The supplied Dark MIDI examples use straight or triplet
@@ -197,10 +219,24 @@ public:
         int lastMelody=nearest(kit.registerNote+low-72,options.root,scaleId,low,high);std::vector<int> previousChord;
         for(int bar=0;bar<options.bars;++bar){
             const int base=bar*4*ticksPerBeat;
-            auto harmony=chord(options.root,scaleId,harmonyPlan.degrees[std::size_t(bar)],kit,options.complexity,previousChord);
+            auto harmony=chord(options.root,scaleId,harmonyPlan.degrees[std::size_t(bar)],kit,florida?std::max(60,options.complexity):options.complexity,previousChord);
+            if(florida&&notes.size==7){
+                int ninth=scalePitch(48+options.root,harmonyPlan.degrees[std::size_t(bar)]+8,notes);while(ninth>68)ninth-=12;while(ninth<44)ninth+=12;
+                if(std::find(harmony.begin(),harmony.end(),ninth)==harmony.end())harmony.push_back(ninth);
+                if(options.complexity>75){const int upper=*std::min_element(harmony.begin(),harmony.end())+12;if(upper<=68&&std::find(harmony.begin(),harmony.end(),upper)==harmony.end())harmony.push_back(upper);}
+                std::sort(harmony.begin(),harmony.end());
+            }
             if(options.lockChords){
                 harmony.clear();for(auto n:previous->chords)if(n.tick>=base&&n.tick<base+3840){basis.chords.push_back(n);result.notes.push_back(n);if(std::find(harmony.begin(),harmony.end(),n.key)==harmony.end())harmony.push_back(n.key);}
                 if(harmony.empty())return false;
+            }else if(options.parts!=1&&florida){
+                const int hits=floridaFeel==2&&bar%2==0?2:1;
+                for(int hit=0;hit<hits;++hit){
+                    const int offset=floridaFeel==1?(bar%2?960:0):floridaFeel==2?(bar%2?960:hit*2880):0;
+                    const int held=(floridaFeel==1?(bar%2?2880:4800):floridaFeel==2?(bar%2||hit?1920:2880):3840)-random.pick(7)*10;
+                    for(std::size_t voice=0;voice<harmony.size();++voice){const int roll=floridaFeel==2?int(voice)*30:floridaFeel==3?int(voice)*36:0;
+                        add(result,base+offset+roll,floridaFeel==3?held-roll:held,harmony[voice],78+random.pick(15)-int(voice)*2);basis.chords.push_back(result.notes.back());}
+                }
             }else if(options.parts!=1){
                 const bool chopped=kit.gate<60||feel>0;const int hits=chopped&&options.density>35?2:1;
                 for(int hit=0;hit<hits;++hit){const int at=base+(feel>0?(hit?chordReplies[std::size_t(bar%2)]:0):hit*2*ticksPerBeat);const int duration=flint&&feel>0?120+random.pick(181):feel>0?180+random.pick(181):chopped?ticksPerBeat*(40+random.pick(40))/100:4*ticksPerBeat-120;for(int key:harmony){add(result,at,duration,key,(flint&&feel>0?74:68)+random.pick(18));basis.chords.push_back(result.notes.back());}}
@@ -219,8 +255,8 @@ public:
                 const int wanted=scalePitch((feel==2?84:72)+low-72+options.root,contourDegree-(feel==2?3:0),notes);
                 const bool strong=(slot*kit.grid)%ticksPerBeat==0;
                 const int key=melodyPitch(wanted,lastMelody,options.root,scaleId,harmony,strong,low,high);
-                const int duration=std::max(90,kit.grid*(kit.gate+random.pick(25))/100);
-                melody.push_back({at,duration,std::uint8_t(key),std::uint8_t(80+random.pick(24)+(strong?4:0))});lastMelody=key;
+                const int duration=florida?(960+random.pick(floridaFeel==1?4:floridaFeel==2?3:5)*240):std::max(90,kit.grid*(kit.gate+random.pick(25))/100);
+                melody.push_back({at,duration,std::uint8_t(key),std::uint8_t((florida?72:80)+random.pick(florida?20:24)+(strong?4:0))});lastMelody=key;
             }
             if(melody.empty())melody.push_back({base,kit.grid,std::uint8_t(lastMelody),90});
             if(bar==options.bars-1){int tonic=low+options.root;if(feel==2&&tonic+12<=high&&std::abs(tonic+12-int(melody.back().key))<std::abs(tonic-int(melody.back().key)))tonic+=12;melody.back().key=std::uint8_t(tonic);melody.back().duration=feel>0?std::min(melody.back().duration,base+4*ticksPerBeat-melody.back().tick-60):base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}

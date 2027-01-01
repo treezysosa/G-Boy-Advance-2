@@ -11,7 +11,7 @@ public:
     static bool create(const Clip& clip,int root,int bars,std::uint64_t seed,EditableSequence& output){
         if(root<0||root>11||(bars!=4&&bars!=8&&bars!=16)||clip.root<0||clip.root>11||clip.notes.empty())return false;
         std::mt19937_64 random(seed);
-        if(clip.style==20)return referenceVariation(clip,root,bars,seed,random,output);
+        if(clip.userReference)return referenceVariation(clip,root,bars,seed,random,output);
         auto pick=[&](int n){return int(random()%std::uint64_t(n));};
         const int scaleId=clip.minor?1:2;const auto scale=Composer::scale(scaleId);
         const int a=pick(5)-2,b=pick(5)-2,response=pick(3)-1;
@@ -47,14 +47,15 @@ private:
         result.name="Variation / "+std::string(clip.name)+" / "+Composer::seedText(seed);
         result.root=root;result.rootReference=clip.root;
         const int transpose=nearestRootOffset(root,clip.root);
-        const auto scale=Composer::scale(1);
+        const auto scale=Composer::scale(result.scaleId);
         std::map<int,int> onsets;for(auto n:clip.notes)++onsets[n.tick];
         for(int cycle=0;cycle*clip.lengthTicks<result.lengthTicks;++cycle){
             // Paired bars share an answer, keeping a recurring source motif.
             std::array<int,8> movement{};for(int pair=0;pair<4;++pair){const int shift=int(random()%3)-1;movement[std::size_t(pair*2)]=shift;movement[std::size_t(pair*2+1)]=shift;}
             std::map<int,int> gates;for(auto original:clip.notes){auto n=original;const int bar=original.tick/3840;
                 n.tick+=cycle*clip.lengthTicks;if(n.tick>=result.lengthTicks)continue;
-                const bool melody=onsets[original.tick]==1&&original.key>=60&&original.duration<=960;
+                const auto onset=onsets.find(original.tick);const bool nearPrevious=onset!=onsets.begin()&&original.tick-std::prev(onset)->first<=240;const auto following=std::next(onset);const bool nearNext=following!=onsets.end()&&following->first-original.tick<=240;
+                const bool melody=onsets[original.tick]==1&&original.key>=60&&original.duration<=(clip.style==6?3840:960)&&(clip.style!=6||(!nearPrevious&&!nearNext));
                 const int shift=melody&&original.tick%3840!=0?movement[std::size_t(bar%8)]:0;
                 n.key=std::uint8_t(std::clamp(diatonic(original.key,clip.root,scale,shift)+transpose,0,127));
                 auto [gate,fresh]=gates.emplace(original.tick,0);if(fresh)gate->second=88+int(random()%17);

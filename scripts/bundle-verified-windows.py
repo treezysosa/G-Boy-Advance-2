@@ -54,7 +54,7 @@ no API, internet, account, model or GPU is required.
 Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
 and save a scene. MIDI drag/copy is available without audio rendering.
 PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
-mode retains the existing 165 takes. FRESH VARIATIONS (on by default) develops new
+mode retains the existing 170 takes. FRESH VARIATIONS (on by default) develops new
 MIDI on each Random/take request; disable it for original takes. Both modes have
 the same 21 genres. Composer fills all 4/8/16 bars itself.
 
@@ -109,7 +109,7 @@ visible together; enlarge the window for a taller piano roll. Source lists and
 the piano roll still scroll through data. See RELEASE_0_28_3.md.
 
 DARK TRAP / SHUFFLE / CUSTOM STARTUP
-The bank has 160 selectable takes, 5 compatibility records and 21 genres.
+The bank has 165 selectable takes, 5 compatibility records and 21 genres.
 Source library > Dark Trap contains your five supplied references at 135/150/160
 BPM. Double-click a take for its original key; disable DAW TEMPO to hear its manual
 source BPM. FRESH VARIATIONS reshapes it; disable for the original notes. Offline
@@ -117,6 +117,14 @@ composer also offers Dark Trap. SHUFFLE NOTES keeps chords/held bass and rearran
 melody within each bar/register. Fresh instances recall the last Custom Sound
 from its private cache; saved project sounds and explicit choices take priority.
 Keep the complete Custom Sounds folder backed up. See RELEASE_0_28_4.md.
+
+
+FLORIDA REFERENCES / COMPOSER
+Source library > Florida Hip Hop adds five supplied 145 BPM references. Double-click
+for original key; disable DAW TEMPO for source BPM and FRESH VARIATIONS for exact
+notes. Florida has 13 takes. Offline composer > Florida Hip Hop offers Classic,
+Suspended Keys, Rolled Ninths and Soul Voicings. Try 145 BPM; explicit scale/key
+and chord/seed locks remain available. See RELEASE_0_28_5.md.
 
 
 For older PCs, try SELECT > PERFORMANCE and the optional 8/12-voice profiles.
@@ -138,6 +146,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_2.md',stage/'RELEASE_0_28_2.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_3.md',stage/'RELEASE_0_28_3.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_4.md',stage/'RELEASE_0_28_4.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_5.md',stage/'RELEASE_0_28_5.md')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/DARK_MIDI_TEST_RESULTS.json',folder/'DARK_MIDI_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/COMPACT_LOOP_TEST_RESULTS.json',stage/'COMPACT_LOOP_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MIDI_HANDOFF_TEST_RESULTS.json',stage/'MIDI_HANDOFF_TEST_RESULTS.json')

@@ -15,5 +15,6 @@ struct Clip {
     std::span<const SourceEvent> events;
     bool randomEligible=true; // Legacy duplicates remain playable in saved projects.
     int lengthTicks=32*ticksPerBeat; double sourceTempo=120;
+    bool userReference=false;int scaleId=0; // 0 uses the minor/major default.
 };
 }
