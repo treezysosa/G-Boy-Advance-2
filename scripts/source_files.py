@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'docs/DARK_EXPANSION_MIDI_SOURCES.json', 'docs/RELEASE_0_28_9.md',
+    'Tests/DarkExpansionComposerTests.cpp', 'Tests/DarkExpansionMidiIntegrationTests.cpp', '.github/workflows/dark-expansion-0289.yml',
     'docs/WEST_COAST_MIDI_TEST_RESULTS.json', '.github/workflows/finish-west-coast-midi-0288.yml',
     'docs/WEST_COAST_MIDI_SOURCES.json', 'docs/RELEASE_0_28_8.md',
     'Tests/WestCoastComposerTests.cpp', 'Tests/WestCoastMidiIntegrationTests.cpp', '.github/workflows/west-coast-midi-0288.yml',

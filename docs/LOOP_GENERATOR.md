@@ -1,3 +1,5 @@
+> 0.28.9: Dark Trap adds five supplied 160 BPM references and Classic, Pedal Shadows, High Bell Runs and Suspended Answers in Offline composer. [Current guide](RELEASE_0_28_9.md).
+
 > 0.28.8: West Coast Hip Hop adds five supplied 91–93 BPM references and Classic, Minor Sevenths, Held Ninths and Answer Keys in Offline composer. [Current guide](RELEASE_0_28_8.md).
 
 > 0.28.7: Detroit / Flint Bounce adds five supplied 170 BPM references and Pedal Keys, Octave Bounce, Suspended Replies and Bell Runs in Offline composer. [Current guide](RELEASE_0_28_7.md).

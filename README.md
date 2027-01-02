@@ -1,6 +1,6 @@
-# G BOY ADVANCE 2 — 0.28.8
+# G BOY ADVANCE 2 — 0.28.9
 
-0.28.8 expands **West Coast Hip Hop** with five supplied 91–93 BPM MIDI references and **Classic, Minor Sevenths, Held Ninths and Answer Keys** in Offline composer. [Instructions and test results](docs/RELEASE_0_28_8.md). Passed 22 Windows suites, 32,054 JUCE checks, pluginval 10, Steinberg 47/47 and installer lifecycle checks.
+0.28.9 expands **Dark Trap** with five supplied 160 BPM MIDI references and **Classic, Pedal Shadows, High Bell Runs and Suspended Answers** in Offline composer. [Instructions and validation status](docs/RELEASE_0_28_9.md). Windows validation is pending for this revision.
 
 0.28.4 adds **Dark Trap**: your five supplied MIDI references at 135/150/160 BPM in the source library, fresh variations, and a new Offline composer genre. **SHUFFLE NOTES** protects chords/held bass and rearranges melody locally. Fresh instances recall the last Custom Sound; saved projects take priority. [Instructions and test results](docs/RELEASE_0_28_4.md). Passed 19 Windows suites, 28,857 JUCE checks, pluginval 10, Steinberg 47/47 and installer lifecycle checks.
 
@@ -45,7 +45,7 @@ The 0.24.0 Windows x64 build passed all **14 Windows / 11 core suites**, 405 nat
 0.22.0 adds supplied MIDI import/drop, existing-note/chord-block shuffles, loop instrument selection and background WAV/MIDI handoff. Drag FL PLAYLIST into a DAW Playlist for audio; hold Alt/Option for MIDI, or drag MIDI TO INSTRUMENT onto a Piano Roll. COPY MIDI FILE copies a file on Windows. Eight new Sound-created polyphonic takes bring the bank to 145 selectable sources across 19 styles. [0.22.0 controls and validation](docs/RELEASE_0_22_0.md).
 
 
-Source library mode cycles through 180 selectable source takes and retains its history in projects. Five older near-duplicates remain compatible with saved projects, giving 185 retained transcriptions. MIDI editing reshapes existing notes; Offline composer creates new note sequences on demand. Runtime remains offline. [Controls and limits](docs/LOOP_GENERATOR.md).
+Source library mode cycles through 185 selectable source takes and retains its history in projects. Five older near-duplicates remain compatible with saved projects, giving 190 retained transcriptions. MIDI editing reshapes existing notes; Offline composer creates new note sequences on demand. Runtime remains offline. [Controls and limits](docs/LOOP_GENERATOR.md).
 
 Windows releases now target **64-bit x64 only**. The 32-bit installer, portable download, build options and Windows CI jobs have been retired at the owner's request. All 634 factory sounds, 50 skins and parameter/program identities are preserved; 0.23.0 expands the MIDI workflow and adds optional performance budgets. [x64-only distribution record](docs/WINDOWS_X64_ONLY.md).
 

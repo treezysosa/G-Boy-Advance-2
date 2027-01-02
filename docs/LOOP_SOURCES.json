@@ -1970,6 +1970,61 @@
       "transcriptionSha256": "b46eb1f1d21d48f59b2350fa946627eebefe66108eb1d42d14e45b8e9695924c",
       "playbackLengthTicks": 15360,
       "transcriber": "Lossless note extraction at 960 PPQ; final-release alignment, if any, is documented in WEST_COAST_MIDI_SOURCES.json."
+    },
+    {
+      "id": "user-dark-expansion-160-3",
+      "sourceFile": "_Dark_ 160 3 _prod_hydro.mid",
+      "sourceSha256": "99c9f803b568bc30193fc2669e8bf647fd129993c24dcc02f7d8549e4564e90f",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 36,
+      "transcriptionSha256": "1ba7860dbcffc903979679d0d49855973f432d342a0a29c3902a54851b609f76",
+      "playbackLengthTicks": 30720,
+      "transcriber": "Lossless Standard MIDI File note extraction at 960 PPQ."
+    },
+    {
+      "id": "user-dark-expansion-160-34",
+      "sourceFile": "_Dark_ 160 34 _prod_hydro.mid",
+      "sourceSha256": "e1d10c5fdb8044093464dd8b80e1d4cc3d302c8ff1b615c159c692e6ab375102",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 40,
+      "transcriptionSha256": "0207dd5e72956a770463ef24f5b739d29c3ad2895c0fb5dece4127dc78343206",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction at 960 PPQ."
+    },
+    {
+      "id": "user-dark-expansion-160-35",
+      "sourceFile": "_Dark_ 160 35 _prod_hydro.mid",
+      "sourceSha256": "017d7f3387700f69efde912e4d223e3acbafbbc20885f83597c81096b2b54f20",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 52,
+      "transcriptionSha256": "901552a1bf82dec227ab65510d9cc93444104db6e45726c8dd99cd3980053508",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction at 960 PPQ."
+    },
+    {
+      "id": "user-dark-expansion-160-36",
+      "sourceFile": "_Dark_ 160 36 _prod_hydro.mid",
+      "sourceSha256": "0ac359c7b286de6537a89c5a9b82e7de25586e09254d9ec4154e2f2bd31fafd2",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 40,
+      "transcriptionSha256": "377918d49c71226e3ab308dd0f0026d3b2f68e24fc2b651b6c0c167f0e24aa76",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction at 960 PPQ."
+    },
+    {
+      "id": "user-dark-expansion-160-37",
+      "sourceFile": "_Dark_ 160 37 _prod_hydro.mid",
+      "sourceSha256": "527ebe4ce7605536894b6970efda069202263a186d6962a52756ef7561b51696",
+      "sourceTempo": 160,
+      "sourceType": "user-provided-midi",
+      "notes": 44,
+      "transcriptionSha256": "19284648ef56d84b3228de7a88e7b3ec422745bc1a7c3313113dc8806840a5a3",
+      "playbackLengthTicks": 30720,
+      "transcriber": "Lossless Standard MIDI File note extraction at 960 PPQ."
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -2010,7 +2065,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 180,
+  "selectableTakes": 185,
   "duplicateAudit": {
     "ignores": [
       "velocity",

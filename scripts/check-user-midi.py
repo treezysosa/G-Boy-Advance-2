@@ -37,7 +37,7 @@ def read(data):
 
 def main():
     sources=[]
-    for manifest in ['USER_MIDI_SOURCES.json','FLORIDA_MIDI_SOURCES.json','DETROIT_MIDI_SOURCES.json','FLINT_MIDI_SOURCES.json','WEST_COAST_MIDI_SOURCES.json']:
+    for manifest in ['USER_MIDI_SOURCES.json','FLORIDA_MIDI_SOURCES.json','DETROIT_MIDI_SOURCES.json','FLINT_MIDI_SOURCES.json','WEST_COAST_MIDI_SOURCES.json','DARK_EXPANSION_MIDI_SOURCES.json']:
         rows=json.loads((ROOT/'docs'/manifest).read_text())['clips'];assert len(rows)==5;sources.extend(rows)
     bank=json.loads((ROOT/'Source/loops/loop-bank.json').read_text())['clips']
     total=0

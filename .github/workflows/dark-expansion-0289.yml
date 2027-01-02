@@ -1,0 +1,105 @@
+name: Build Dark-Expansion reference melodies x64
+on:
+  push:
+    branches: ['feature/dark-expansion-0289']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: dark-expansion-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    if: ${{ !contains(github.event.head_commit.message, '[docs-only]') }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.6
+          path: Dependencies/JUCE
+      - uses: actions/checkout@v4
+        with:
+          repository: steinbergmedia/vst3sdk
+          ref: cc2adc90382dded9e347caf74e4532f1458715db
+          submodules: recursive
+          path: Dependencies/vst3sdk
+      - name: Verify stable engine, presets, source history and MIDI provenance
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin 0699c4de4bc90ba63839e0e2be4ac343e62c168a
+          if($LASTEXITCODE -ne 0){throw 'Validated baseline fetch failed.'}
+          git worktree add --detach build-reference 0699c4de4bc90ba63839e0e2be4ac343e62c168a
+          if($LASTEXITCODE -ne 0){throw 'Baseline worktree failed.'}
+          git diff --exit-code 0699c4de4bc90ba63839e0e2be4ac343e62c168a -- Source/dsp Presets Source/UiSkins.h Source/CustomSounds.cpp Source/CustomSounds.h Source/SoundFontManager.cpp Source/SoundFontManager.h Source/MaizePlayer.cpp
+          if($LASTEXITCODE -ne 0){throw 'Synthesis/preset/parameter/skin data changed unexpectedly.'}
+          python scripts/check-notices.py
+          if($LASTEXITCODE -ne 0){throw 'Notice verification failed.'}
+          python scripts/check-user-midi.py
+          if($LASTEXITCODE -ne 0){throw 'Supplied MIDI verification failed.'}
+          python scripts/check-loop-bank.py --reference build-reference
+          if($LASTEXITCODE -ne 0){throw 'Source bank/history check failed.'}
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Complete source packaging failed.'}
+      - name: Configure Visual Studio 2022 x64
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DGBA_JUCE_PATH="${{ github.workspace }}/Dependencies/JUCE" -DBUILD_TESTING=ON -DGBA_BUILD_BENCHMARKS=OFF
+      - name: Build the processor integration and startup test player first
+        run: cmake --build build --config Release --target gba2-integration --parallel 2
+      - name: Test supplied Dark-Expansion MIDI, new composer feels, UI and existing features
+        run: ctest --test-dir build -C Release -R plugin-state-and-presets --output-on-failure
+      - name: Build VST3, standalone, test player and full test suite
+        run: cmake --build build --config Release --parallel 2
+      - name: Run all synthesis, source MIDI, shuffle, startup and host integration tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Dark-Expansion-MIDI-UI-x64
+          path: build/ui-snapshots/Loop-*.png
+      - name: Validate the actual VST3 in pluginval
+        shell: pwsh
+        run: ./scripts/validate-windows.ps1 -Strictness 10
+      - name: Validate the actual VST3 with Steinberg
+        shell: pwsh
+        run: ./scripts/validate-steinberg-windows.ps1
+      - name: Package the tested x64 binaries
+        shell: pwsh
+        run: |
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Source packaging failed.'}
+          ./scripts/package-windows.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 53253551101
+          github-token: ${{ github.token }}
+          path: build/previous-installer
+      - name: Test upgrade, reinstall, standalone launch and uninstall
+        shell: pwsh
+        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe -PreviousVersion 0.28.8
+      - name: Bundle verified downloads
+        run: python scripts/bundle-verified-windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          path: dist/Installer-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          path: dist/G Boy Advance 2-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Dark-Expansion-MIDI-native-validation
+          path: |
+            build/validation-logs/**
+            build/Testing/Temporary/LastTest.log
+            dist/release-verification.json
+            dist/*.zip
+            build/GBoyAdvance2_artefacts/Release/VST3/**
+            build/GBoyAdvance2_artefacts/Release/Standalone/**

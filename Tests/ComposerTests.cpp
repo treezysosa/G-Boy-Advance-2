@@ -29,7 +29,7 @@ int main(){try{
   C::Options o;o.style=style;o.root=root;o.bars=8;o.seed=std::uint64_t(style*31+root);o.density=60;o.complexity=70;
   gba::loops::EditableSequence s;int a=0,b=0;check(C::compose(o,s,a,b),"Musical structure fixture failed");
   int previous=-1,steps=0,leaps=0,last=-1;std::array<std::set<int>,8> harmony;std::array<std::vector<int>,8> rhythms;
-  for(const auto& n:s.notes)if(n.key<72)harmony[std::size_t(n.tick/3840)].insert(n.key%12);
+  for(const auto& n:s.notes)if(n.key<72)for(int bar=n.tick/3840;bar<8&&bar*3840<n.tick+n.duration;++bar)harmony[std::size_t(bar)].insert(n.key%12);
   for(const auto& n:s.notes)if(n.key>=72){
    const int bar=n.tick/3840;rhythms[std::size_t(bar)].push_back(n.tick%3840);
    if(n.tick%960==0)check(harmony[std::size_t(bar)].contains(n.key%12),"Strong melody beat clashes with its actual chord voicing");
