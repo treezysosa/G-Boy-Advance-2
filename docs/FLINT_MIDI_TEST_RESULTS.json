@@ -1,0 +1,97 @@
+{
+  "version": "0.28.7",
+  "runtimeCommit": "5797cbf3e8e36a0855571df2b8b3c0230fe0f6f0",
+  "runtimeValidationRun": 53247566967,
+  "status": "passed",
+  "local": {
+    "flintComposerChecks": 2558416,
+    "flintControlCombinations": 23328,
+    "generalComposerChecks": 1439295,
+    "composerControlChecks": 5328288,
+    "loopPlaybackChecks": 581163,
+    "loopRegionChecks": 266716,
+    "detroitComposerChecks": 335525,
+    "floridaComposerChecks": 336797,
+    "milwaukeeComposerChecks": 632797,
+    "originalMidiFiles": 5,
+    "originalNotes": 173,
+    "productionMidiExports": 180,
+    "unchangedClassicAndOtherGenreRequests": 1008,
+    "unchangedLegacyFlintFeelRequests": 2304,
+    "sourceProvenance": "20 supplied SMF hashes / 775 notes across all four provided source banks; previous 175 records unchanged",
+    "syntaxCheck": "JUCE PluginEditor.cpp / PluginProcessor.cpp / FlintMidiIntegrationTests.cpp passed"
+  },
+  "limitations": [
+    "Actual FL Studio 20.8.3 and audio hardware are not available in this environment.",
+    "Human listening has not been performed.",
+    "Custom Sounds automated startup uses the existing ABI test player, not a revalidation of a vendor Maize DLL/library."
+  ],
+  "priorWindowsAttempt": {
+    "run": 53246528015,
+    "newFlintChecksPassed": 789,
+    "stopReason": "Old fixed bank count expected 10; updated regression test to 15. Product code unchanged."
+  },
+  "sourceBaselineCommit": "538f7b6eec20e5808302b899a4f1328212af59d3",
+  "windows": {
+    "runUrl": "https://github.com/treezysosa/G-Boy-Advance-2/actions/runs/53247566967",
+    "jobId": 164897083457,
+    "result": "success",
+    "toolchain": "Visual Studio 2022 / C++20 / JUCE 8.0.6 / x64",
+    "ctestSuitesPassed": 21,
+    "ctestSuitesFailed": 0,
+    "juceIntegrationChecks": 31255,
+    "flintMidiIntegrationChecks": 789,
+    "originalNotesVerified": 173,
+    "productionMidiExports": 185,
+    "flintComposerChecks": 2558416,
+    "flintControlCombinations": 23328,
+    "actualVst3HostChecks": [
+      906,
+      907
+    ],
+    "pluginvalStrictness": 10,
+    "pluginval": "SUCCESS",
+    "steinbergPassed": 47,
+    "steinbergFailed": 0,
+    "installerLifecycle": "0.28.6 to 0.28.7 upgrade, reinstall, launch smoke, uninstall and user-data preservation passed",
+    "ui": "Flint Offline composer and Source library snapshots inspected; eight feels, 15 takes and compact controls verified"
+  },
+  "library": {
+    "retainedSourceTakes": 180,
+    "selectableSourceTakes": 175,
+    "compatibilityRecords": 5,
+    "genres": 21,
+    "flintTakes": 15,
+    "newFlintTakes": 5,
+    "flintComposerFeels": 8,
+    "newFlintComposerFeels": [
+      "Pedal Keys",
+      "Octave Bounce",
+      "Suspended Replies",
+      "Bell Runs"
+    ],
+    "factorySynthPresets": 634,
+    "factoryCategories": 19,
+    "skins": 50
+  },
+  "unchanged": {
+    "guardedSources": [
+      "Source/dsp",
+      "Presets",
+      "Source/UiSkins.h",
+      "Source/CustomSounds.cpp",
+      "Source/CustomSounds.h",
+      "Source/SoundFontManager.cpp",
+      "Source/SoundFontManager.h",
+      "Source/MaizePlayer.cpp"
+    ],
+    "previousSourceRecords": 175,
+    "classicAndOtherGenreSeededNoteRequests": 1008,
+    "legacyFlintFeelSeededNoteRequests": 2304,
+    "midiHandoff": "working drag/copy implementation retained"
+  },
+  "runtimeHashes": {
+    "vst3Sha256": "26bc31e37309b65926daf3703e0e3950d15f2d7508ad2714b61c979d7558f557",
+    "standaloneSha256": "e155f503adb3c6135d1e3b07dfcc246d15e813e403884fe131d82648b7763f45"
+  }
+}

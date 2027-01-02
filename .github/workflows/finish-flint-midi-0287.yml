@@ -1,0 +1,96 @@
+name: Finish Flint melody release x64
+on:
+  push:
+    branches: ['release/flint-midi-0287']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GBA_TESTED_RUNTIME_COMMIT: 5797cbf3e8e36a0855571df2b8b3c0230fe0f6f0
+      GBA_RUNTIME_VALIDATION_RUN: 53247566967
+      GBA_HOSTED_VALIDATION_RUN: 53247566967
+      GBA_TESTED_HARNESS_COMMIT: 5797cbf3e8e36a0855571df2b8b3c0230fe0f6f0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify product sources match the native-validated runtime
+        shell: pwsh
+        run: |
+          git fetch --no-tags --depth=1 origin $env:GBA_TESTED_HARNESS_COMMIT
+          if($LASTEXITCODE -ne 0){throw 'Tested runtime fetch failed.'}
+          git diff --exit-code $env:GBA_TESTED_HARNESS_COMMIT -- Source CMakeLists.txt Presets Tests Tools/HandoffHost
+          if($LASTEXITCODE -ne 0){throw 'Product sources differ from the native-validated candidate.'}
+          python scripts/package-source.py
+          if($LASTEXITCODE -ne 0){throw 'Source archive verification failed.'}
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          run-id: 53247566967
+          github-token: ${{ github.token }}
+          path: build/tested-portable
+      - name: Require successful native runtime validation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $headers=@{Authorization=('Bearer '+$env:GH_TOKEN);'X-GitHub-Api-Version'='2022-11-28'}
+          $native=Invoke-RestMethod -Headers $headers -Uri ('https://api.github.com/repos/'+$env:GITHUB_REPOSITORY+'/actions/runs/53247566967')
+          if($native.conclusion -ne 'success' -or $native.head_sha -ne $env:GBA_TESTED_HARNESS_COMMIT){throw 'Native runtime validation is incomplete or belongs to another source.'}
+      - name: Stage the exact tested x64 binaries
+        shell: pwsh
+        run: |
+          $source='build/tested-portable';$target='build/GBoyAdvance2_artefacts/Release'
+          New-Item -ItemType Directory -Force "$target/VST3","$target/Standalone" | Out-Null
+          Copy-Item -Recurse -LiteralPath "$source/G Boy Advance 2.vst3" -Destination "$target/VST3"
+          Copy-Item -LiteralPath "$source/G Boy Advance 2.exe" -Destination "$target/Standalone"
+          $vst="$target/VST3/G Boy Advance 2.vst3/Contents/x86_64-win/G Boy Advance 2.vst3"
+          $exe="$target/Standalone/G Boy Advance 2.exe"
+          $record=Get-Content -Raw "$source/release-verification.json" | ConvertFrom-Json
+          if($record.sourceCommit -ne $env:GBA_TESTED_HARNESS_COMMIT -or $record.runtimeCommit -ne $env:GBA_TESTED_RUNTIME_COMMIT -or $record.version -ne '0.28.7' -or $record.architecture -ne 'x64'){throw 'Portable payload belongs to another runtime.'}
+          $expected=@{$vst=$record.vst3Sha256.ToUpperInvariant();$exe=$record.standaloneSha256.ToUpperInvariant()}
+          $proof=@()
+          foreach($file in @($vst,$exe)){
+            $bytes=[IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $file));$pe=[BitConverter]::ToInt32($bytes,60)
+            if([BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664){throw 'Payload is not AMD64.'}
+            $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            if($hash -ne $expected[$file]){throw 'Payload differs from the tested binary.'}
+            $proof+=($hash+'  '+$file)
+          }
+          $proof | Set-Content build/tested-payload-sha256.txt
+      - name: Package with final manuals
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+      - uses: actions/download-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          run-id: 53193938941
+          github-token: ${{ github.token }}
+          path: build/previous-installer
+      - name: Validate final installer upgrade, reinstall, launch, uninstall and preserved user libraries
+        shell: pwsh
+        run: ./scripts/test-installer-windows.ps1 -PreviousInstaller build/previous-installer/G-Boy-Advance-2-Setup-x64.exe -PreviousVersion 0.28.6
+      - name: Bundle verified downloads and source/runtime identities
+        run: python scripts/bundle-verified-windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Installer-x64
+          path: dist/Installer-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: G-Boy-Advance-2-Portable-x64
+          path: dist/G Boy Advance 2-x64/**
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Flint-MIDI-release-validation
+          path: |
+            build/validation-logs/**
+            build/tested-payload-sha256.txt
+            dist/release-verification.json
+            dist/*.zip

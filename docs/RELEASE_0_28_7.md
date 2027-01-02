@@ -47,8 +47,24 @@ rules. Other named genres retain their previous rules. The library has
 **15 Flint takes**. No factory sound, parameter ID, skin, Custom Sounds recall
 or MIDI handoff code is removed. New composition runs on the control thread.
 
-Validation is pending for this revision. Local coverage and Windows native
-build/host, validator, installer and UI checks will be recorded after completion.
+Windows validation passed **21/21 suites**, **31,255 JUCE integration checks**,
+pluginval strictness **10**, Steinberg **47/47**, and the **0.28.6 → 0.28.7**
+installer upgrade/reinstall/launch/uninstall checks. Source comparisons verified
+unchanged DSP, factory presets, skins and Custom Sounds/SoundFont startup code,
+and retained all 175 previous source records.
+
+Expanded coverage passed **2,558,416 Flint composer checks** over **23,328 control
+combinations**, eight reachable feels and 1,024 distinct seeds. **789 supplied-MIDI
+integration checks** verified all 173 original notes, 185 exports, native UI feel
+selection, genre switching, source selection, scenes/projects and audible synthesis.
+All 15 Flint source takes produced factory piano and test-SoundFont audio and
+stopped cleanly. Local comparisons retained previous seeded note/velocity output
+for 1,008 Classic/other-genre requests and 2,304 explicit legacy-Flint requests.
+Two separate hosts loaded the actual VST3 and passed 906/907 checks. Native
+composer/source screenshots were inspected.
+[Machine-readable results](FLINT_MIDI_TEST_RESULTS.json).
+
+The FL64-named test host is not FL Studio.
 Actual FL Studio 20.8.3, audio-device behavior and human listening remain
 user-side checks. No royalty-free claim is made for third-party source MIDI.
 

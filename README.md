@@ -1,6 +1,6 @@
 # G BOY ADVANCE 2 — 0.28.7
 
-0.28.7 expands **Detroit / Flint Bounce** with five supplied 170 BPM MIDI references and four new Offline composer feels: **Pedal Keys, Octave Bounce, Suspended Replies and Bell Runs**. All four previous Flint feels remain available. [Instructions and validation status](docs/RELEASE_0_28_7.md). Windows validation is pending for this revision.
+0.28.7 expands **Detroit / Flint Bounce** with five supplied 170 BPM MIDI references and four new Offline composer feels: **Pedal Keys, Octave Bounce, Suspended Replies and Bell Runs**. All four previous Flint feels remain available. [Instructions and test results](docs/RELEASE_0_28_7.md). Passed 21 Windows suites, 31,255 JUCE checks, pluginval 10, Steinberg 47/47 and installer lifecycle checks.
 
 0.28.4 adds **Dark Trap**: your five supplied MIDI references at 135/150/160 BPM in the source library, fresh variations, and a new Offline composer genre. **SHUFFLE NOTES** protects chords/held bass and rearranges melody locally. Fresh instances recall the last Custom Sound; saved projects take priority. [Instructions and test results](docs/RELEASE_0_28_4.md). Passed 19 Windows suites, 28,857 JUCE checks, pluginval 10, Steinberg 47/47 and installer lifecycle checks.
 
