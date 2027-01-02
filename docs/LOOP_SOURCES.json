@@ -1860,6 +1860,61 @@
       "transcriptionSha256": "626976dcab957d80176810753ce20b5c94d3d8bd3ebba4a9fcf1e087997a8c6f",
       "playbackLengthTicks": 15360,
       "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-flint-170",
+      "sourceFile": "_Flint_ 170 _prod_hydro.mid",
+      "sourceSha256": "205d6cca9822d1b7a07179ad675e1e416747ed2cb67023df3933a2b49ce9a07f",
+      "sourceTempo": 170,
+      "sourceType": "user-provided-midi",
+      "notes": 35,
+      "transcriptionSha256": "1f79479cff497c8c817c62f4c65b13069129b7ad666d83604ab162c4a48a66a3",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-flint-170-2",
+      "sourceFile": "_Flint_ 170 2 _prod_hydro.mid",
+      "sourceSha256": "422f65625baf937beefb31dccb5d0abaa1462ade1f33abcf18a37abb87a017fc",
+      "sourceTempo": 170,
+      "sourceType": "user-provided-midi",
+      "notes": 39,
+      "transcriptionSha256": "b30c02d7125db5a881d42b387085e883cf91304b2b01f95dc36d741e864a31ad",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-flint-170-3",
+      "sourceFile": "_Flint_ 170 3 _prod_hydro.mid",
+      "sourceSha256": "0090adda9e81952427d8d71bdecd1d1ec949a2cbd38cbd360dcfb7d67db855b3",
+      "sourceTempo": 170,
+      "sourceType": "user-provided-midi",
+      "notes": 26,
+      "transcriptionSha256": "8c2be396ce5db3fcf940b30ce1f2d4ee6492097fa27e4804052d9d90d88f44be",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-flint-170-4",
+      "sourceFile": "_Flint_ 170 4 _prod_hydro.mid",
+      "sourceSha256": "b3a4a27eec46b4ed484fbea435943cd51d866eb45f6c770199099761b53f4c09",
+      "sourceTempo": 170,
+      "sourceType": "user-provided-midi",
+      "notes": 30,
+      "transcriptionSha256": "fcae3d87be5346516fa00d04bbdd8e78657f2d5fe0839fd597e61fd77ce37ef6",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-flint-170-5",
+      "sourceFile": "_Flint_ 170 5 _prod_hydro.mid",
+      "sourceSha256": "d06ee367b780eedbddfc734135bfe16a414f67c99b0de0388f6bbf60bcd6947d",
+      "sourceTempo": 170,
+      "sourceType": "user-provided-midi",
+      "notes": 43,
+      "transcriptionSha256": "7f234e70ebec92b8d63df5cb5d9bde5a0040230e3f776eadb99954adacc95714",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1900,7 +1955,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 170,
+  "selectableTakes": 175,
   "duplicateAudit": {
     "ignores": [
       "velocity",

@@ -13,7 +13,7 @@ int main(){try{
         S result;B roles;int family=-1,actualScale=-1;check(C::compose(o,result,family,actualScale,nullptr,&roles),"Range/feel request failed");++examples;
         check(roles.valid()&&roles.matches(result,root,bars)&&result.notes.size()<=512,"Generated roles do not match the actual output");
         for(auto n:roles.melody)check(n.key>=(low+1)*12&&n.key<=(high+2)*12-1&&C::inScale(n.key,root,actualScale),"Melody escaped the octave range or scale");
-        for(auto n:roles.chords)check(n.key>=44&&n.key<=68,"Melody range moved a chord note");
+        for(auto n:roles.chords)check(style==19&&roles.feel>=4?(n.key>=24&&n.key<=71):(n.key>=44&&n.key<=68),"Melody range moved a chord note");
         if(style==2)check(roles.feel==o.feel&&result.name.find(C::milwaukeeFeels[std::size_t(o.feel)])!=std::string::npos,"Explicit Milwaukee feel was ignored");
     }
     int variations=0;
@@ -46,7 +46,8 @@ int main(){try{
     }
     C::Options o;S initial;B basis;int family=0,scale=0;check(C::compose(o,initial,family,scale,nullptr,&basis),"Validation fixture failed");
     auto changed=initial;changed.notes.front().velocity=std::uint8_t(changed.notes.front().velocity==100?99:100);check(!basis.matches(changed,o.root,o.bars),"Manual velocity edit was ignored by role matching");
-    for(int field=0;field<8;++field){auto bad=o;if(field==0)bad.feel=4;if(field==1)bad.feel=-2;if(field==2)bad.lowOctave=1;if(field==3)bad.highOctave=8;if(field==4){bad.lowOctave=6;bad.highOctave=5;}if(field==5)bad.variation=-1;if(field==6)bad.variation=101;if(field==7){bad.lockChords=true;bad.parts=1;}check(!C::valid(bad),"Malformed composition controls accepted");}
+    for(int field=0;field<8;++field){auto bad=o;if(field==0)bad.feel=8;if(field==1)bad.feel=-2;if(field==2)bad.lowOctave=1;if(field==3)bad.highOctave=8;if(field==4){bad.lowOctave=6;bad.highOctave=5;}if(field==5)bad.variation=-1;if(field==6)bad.variation=101;if(field==7){bad.lockChords=true;bad.parts=1;}check(!C::valid(bad),"Malformed composition controls accepted");}
+    for(int style=-1;style<21;++style){C::Options bad;bad.style=style;bad.feel=7;check(C::valid(bad)==(style==19),"Flint-only feels leaked to another genre");C::setStyle(bad,6);check(bad.feel==-1&&C::valid(bad),"Leaving an extended Flint feel failed to reset the selector");}
     o.lockChords=true;S sentinel;sentinel.name="Unchanged";check(!C::compose(o,sentinel,family,scale)&&sentinel.name=="Unchanged","Chord lock invented an unavailable anchor");
     std::cout<<"PASS "<<checks<<" composer-control checks / "<<examples<<" range/genre/key requests / "<<variations<<" variation and chord-lock requests / "<<transpositions<<" exact octave shifts; explicit feels, exact chord roles, seed idempotence, range folding and invalid-input retention.\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<'\n';return 1;}}

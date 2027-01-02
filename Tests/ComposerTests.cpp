@@ -17,7 +17,7 @@ int main(){try{
   gba::loops::EditableSequence s;int actualStyle=-1,actualScale=-1;const auto begin=std::chrono::steady_clock::now();check(C::compose(o,s,actualStyle,actualScale),"Composition failed for valid controls");worst=std::max(worst,std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now()-begin).count());++examples;total+=s.notes.size();
   check(s.origin==2&&s.scaleId==actualScale&&s.keyKnown&&s.root==root&&s.lengthTicks==bars*3840&&!s.notes.empty()&&s.notes.size()<=512,"Composition lost origin/key/length or exceeded note budget");
   check(actualStyle==style&&actualScale>=1&&actualScale<=8,"Resolved genre/scale invalid");
-  int later=0;for(const auto& n:s.notes){check(C::inScale(n.key,root,actualScale)&&n.tick>=0&&n.duration>0&&n.tick+n.duration<=s.lengthTicks&&n.velocity>0&&n.velocity<=127,"Out-of-scale or invalid note");later+=n.tick>=s.lengthTicks/2;if(o.parts==1)check(n.key>=72,"Melody-only output contains chord-register notes");if(o.parts==2)check(n.key<=68,"Chords-only output contains melody-register notes");}check(later>0,"Composition stops halfway through requested bars");
+  int later=0;for(const auto& n:s.notes){check(C::inScale(n.key,root,actualScale)&&n.tick>=0&&n.duration>0&&n.tick+n.duration<=s.lengthTicks&&n.velocity>0&&n.velocity<=127,"Out-of-scale or invalid note");later+=n.tick>=s.lengthTicks/2;if(o.parts==1)check(n.key>=72,"Melody-only output contains chord-register notes");if(o.parts==2)check(n.key<=(style==19&&C::selectedFlintFeel(o)>=4?71:68),"Chords-only output contains melody-register notes");}check(later>0,"Composition stops halfway through requested bars");
   gba::loops::EditableSequence again;int a=0,b=0;check(C::compose(o,again,a,b)&&C::fingerprint(s)==C::fingerprint(again)&&s.name==again.name,"Same seed/settings did not reproduce exact notes");
   for(std::size_t i=0;i<s.notes.size();++i)check(s.notes[i].velocity==again.notes[i].velocity,"Same seed changed velocity");
   if(bars==16){std::multiset<std::tuple<int,int,int>> first,second;for(auto n:s.notes)(n.tick<30720?first:second).emplace(n.tick%30720,n.duration,n.key);if(o.parts!=2)check(first!=second,"16 bars merely repeated the first eight bars");}
@@ -29,7 +29,7 @@ int main(){try{
   C::Options o;o.style=style;o.root=root;o.bars=8;o.seed=std::uint64_t(style*31+root);o.density=60;o.complexity=70;
   gba::loops::EditableSequence s;int a=0,b=0;check(C::compose(o,s,a,b),"Musical structure fixture failed");
   int previous=-1,steps=0,leaps=0,last=-1;std::array<std::set<int>,8> harmony;std::array<std::vector<int>,8> rhythms;
-  for(const auto& n:s.notes)if(n.key<=68)harmony[std::size_t(n.tick/3840)].insert(n.key%12);
+  for(const auto& n:s.notes)if(n.key<72)harmony[std::size_t(n.tick/3840)].insert(n.key%12);
   for(const auto& n:s.notes)if(n.key>=72){
    const int bar=n.tick/3840;rhythms[std::size_t(bar)].push_back(n.tick%3840);
    if(n.tick%960==0)check(harmony[std::size_t(bar)].contains(n.key%12),"Strong melody beat clashes with its actual chord voicing");

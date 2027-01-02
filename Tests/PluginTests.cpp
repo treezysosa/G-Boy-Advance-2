@@ -14,6 +14,7 @@ int runCustomStartupProbe(const juce::File&);
 int runDarkMidiIntegrationTests();
 int runFloridaMidiIntegrationTests();
 int runDetroitMidiIntegrationTests();
+int runFlintMidiIntegrationTests();
 int runLibraryTests();
 int runSoundFontTests();
 int runLoopIntegrationTests();
@@ -313,7 +314,7 @@ int main(int argc,char** argv) {
         checks+=runCustomStartupTests();
         checks+=runDarkMidiIntegrationTests();
         checks+=runFloridaMidiIntegrationTests();
-        checks+=runDetroitMidiIntegrationTests();
+        checks+=runDetroitMidiIntegrationTests();checks+=runFlintMidiIntegrationTests();
         checks+=runLibraryTests();
         checks+=runSoundFontTests();
         checks+=runLoopIntegrationTests();

@@ -54,7 +54,7 @@ no API, internet, account, model or GPU is required.
 Choose a factory preset or loaded SoundFont to play it. Edit notes, undo/redo
 and save a scene. MIDI drag/copy is available without audio rendering.
 PREPARE WAV requests audio; drag FL PLAYLIST when it is ready. The source-library
-mode retains the existing 175 takes. FRESH VARIATIONS (on by default) develops new
+mode retains the existing 180 takes. FRESH VARIATIONS (on by default) develops new
 MIDI on each Random/take request; disable it for original takes. Both modes have
 the same 21 genres. Composer fills all 4/8/16 bars itself.
 
@@ -80,11 +80,14 @@ remain intact. The tempo hint never changes your DAW or manual BPM setting.
 
 FLINT
 Choose Offline composer > Detroit / Flint Bounce. FLINT FEEL offers Classic Bounce,
-Hammer Keys, Bell Cuts and Minor Stabs, plus seeded Random. Try 98 BPM with a piano
-or bell from the instrument menu. The loaded SoundFont works too. Classic Bounce
-retains the previous Flint rules; saved notes remain intact. The other 19 named
-genres are unchanged. These are original patterns; external reference audio was
-not auditioned.
+Hammer Keys, Bell Cuts and Minor Stabs, plus Pedal Keys, Octave Bounce, Suspended
+Replies and Bell Runs. Try 170 BPM with the four new feels. Random uses the seed
+and all eight choices. The previous four explicit feels retain their note output;
+98 BPM remains useful with the older bounce feels. Source library > Detroit / Flint
+Bounce has 15 takes, including five supplied 170 BPM MIDI references. Double-click
+for original key; disable DAW TEMPO for source BPM and FRESH VARIATIONS for exact
+notes. New variations preserve held bass and chord voicings. Saved notes remain
+intact; scenes/projects retain the new feels. See RELEASE_0_28_7.md.
 
 COMPOSER CONTROLS
 Choose melody octaves and Variation %. Generate applies settings. Variation 0
@@ -109,7 +112,7 @@ visible together; enlarge the window for a taller piano roll. Source lists and
 the piano roll still scroll through data. See RELEASE_0_28_3.md.
 
 DARK TRAP / SHUFFLE / CUSTOM STARTUP
-The bank has 170 selectable takes, 5 compatibility records and 21 genres.
+The bank has 175 selectable takes, 5 compatibility records and 21 genres.
 Source library > Dark Trap contains your five supplied references at 135/150/160
 BPM. Double-click a take for its original key; disable DAW TEMPO to hear its manual
 source BPM. FRESH VARIATIONS reshapes it; disable for the original notes. Offline
@@ -157,6 +160,7 @@ licensing remains deferred by the owner.
     shutil.copy2(ROOT/'docs/RELEASE_0_28_4.md',stage/'RELEASE_0_28_4.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_5.md',stage/'RELEASE_0_28_5.md')
     shutil.copy2(ROOT/'docs/RELEASE_0_28_6.md',stage/'RELEASE_0_28_6.md')
+    shutil.copy2(ROOT/'docs/RELEASE_0_28_7.md',stage/'RELEASE_0_28_7.md')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/DARK_MIDI_TEST_RESULTS.json',folder/'DARK_MIDI_TEST_RESULTS.json')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/FLORIDA_MIDI_TEST_RESULTS.json',folder/'FLORIDA_MIDI_TEST_RESULTS.json')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/DETROIT_MIDI_TEST_RESULTS.json',folder/'DETROIT_MIDI_TEST_RESULTS.json')
