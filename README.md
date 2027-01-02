@@ -1,6 +1,6 @@
 # G BOY ADVANCE 2 — 0.28.8
 
-0.28.8 expands **West Coast Hip Hop** with five supplied 91–93 BPM MIDI references and **Classic, Minor Sevenths, Held Ninths and Answer Keys** in Offline composer. [Instructions and validation status](docs/RELEASE_0_28_8.md). Windows validation is pending for this revision.
+0.28.8 expands **West Coast Hip Hop** with five supplied 91–93 BPM MIDI references and **Classic, Minor Sevenths, Held Ninths and Answer Keys** in Offline composer. [Instructions and test results](docs/RELEASE_0_28_8.md). Passed 22 Windows suites, 32,054 JUCE checks, pluginval 10, Steinberg 47/47 and installer lifecycle checks.
 
 0.28.4 adds **Dark Trap**: your five supplied MIDI references at 135/150/160 BPM in the source library, fresh variations, and a new Offline composer genre. **SHUFFLE NOTES** protects chords/held bass and rearranges melody locally. Fresh instances recall the last Custom Sound; saved projects take priority. [Instructions and test results](docs/RELEASE_0_28_4.md). Passed 19 Windows suites, 28,857 JUCE checks, pluginval 10, Steinberg 47/47 and installer lifecycle checks.
 

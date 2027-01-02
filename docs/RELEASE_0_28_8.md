@@ -47,8 +47,23 @@ The bank has **180 selectable takes**, **5 compatibility records**, **185 retain
 takes**, **21 genres** and **13 West Coast takes**. Factory sounds, parameter IDs,
 skins, Custom Sounds recall and working MIDI handoff are retained.
 
-Validation is pending for this revision. Local and Windows native results will
-be recorded after build, test, validator, UI and installer checks complete.
+Windows validation passed **22/22 suites**, **32,054 JUCE integration checks**,
+pluginval strictness **10**, Steinberg **47/47**, and the **0.28.7 → 0.28.8**
+installer upgrade/reinstall/launch/uninstall checks. Source comparisons verified
+unchanged DSP, factory presets, skins and Custom Sounds/SoundFont startup code,
+and retained all 180 previous source records.
+
+New coverage passed **350,657 West Coast composer checks** over **2,592 control
+combinations** and **787 supplied-MIDI integration checks**: all 168 original
+note imports, the documented final-release alignment, 185 MIDI exports, native
+feel controls, source selection, project/scene recall and audible synthesis.
+Legacy pre-update West Coast roles retain exact notes at Variation 0 and exact
+chords with chord lock. A local 1,008-request comparison retained previous seeded
+note/velocity output for Classic and the other named genres. Two separate hosts
+loaded the actual VST3 and passed 906/907 checks. Native composer/source screenshots
+were inspected. [Machine-readable results](WEST_COAST_MIDI_TEST_RESULTS.json).
+
+The FL64-named host is a test host, not FL Studio.
 Actual FL Studio 20.8.3, audio-device behavior and human listening remain user-side
 checks. No royalty-free claim is made for third-party source MIDI.
 

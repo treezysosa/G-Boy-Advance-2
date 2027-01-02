@@ -175,6 +175,7 @@ licensing remains deferred by the owner.
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/FLORIDA_MIDI_TEST_RESULTS.json',folder/'FLORIDA_MIDI_TEST_RESULTS.json')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/DETROIT_MIDI_TEST_RESULTS.json',folder/'DETROIT_MIDI_TEST_RESULTS.json')
     for folder in (stage,portable):shutil.copy2(ROOT/'docs/FLINT_MIDI_TEST_RESULTS.json',folder/'FLINT_MIDI_TEST_RESULTS.json')
+    for folder in (stage,portable):shutil.copy2(ROOT/'docs/WEST_COAST_MIDI_TEST_RESULTS.json',folder/'WEST_COAST_MIDI_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/COMPACT_LOOP_TEST_RESULTS.json',stage/'COMPACT_LOOP_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/MIDI_HANDOFF_TEST_RESULTS.json',stage/'MIDI_HANDOFF_TEST_RESULTS.json')
     shutil.copy2(ROOT/'docs/CUSTOM_SOUNDS_TEST_RESULTS.json',stage/'CUSTOM_SOUNDS_TEST_RESULTS.json')
