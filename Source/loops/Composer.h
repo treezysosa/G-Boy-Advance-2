@@ -358,7 +358,7 @@ public:
             if(bar==options.bars-1){int tonic=low+options.root;if(feel==2&&tonic+12<=high&&std::abs(tonic+12-int(melody.back().key))<std::abs(tonic-int(melody.back().key)))tonic+=12;melody.back().key=std::uint8_t(tonic);melody.back().duration=feel>0?std::min(melody.back().duration,base+4*ticksPerBeat-melody.back().tick-60):base+4*ticksPerBeat-melody.back().tick-60;lastMelody=melody.back().key;}
             for(std::size_t i=0;i<melody.size();++i){auto n=melody[i];const int end=i+1<melody.size()?melody[i+1].tick:base+4*ticksPerBeat;n.duration=std::min(n.duration,end-n.tick);if(n.duration>0){result.notes.push_back(n);basis.melody.push_back(n);}}
         }
-        const bool compatible=previous&&validBasis(*previous)&&previous->root==basis.root&&previous->bars==basis.bars&&previous->scaleId==basis.scaleId&&previous->style==basis.style&&previous->feel==basis.feel&&previous->chords.empty()==basis.chords.empty()&&previous->melody.empty()==basis.melody.empty();
+        const bool compatible=previous&&validBasis(*previous)&&previous->root==basis.root&&previous->bars==basis.bars&&previous->scaleId==basis.scaleId&&previous->style==basis.style&&(previous->feel==basis.feel||(family==5&&previous->feel==-1&&basis.feel==0))&&previous->chords.empty()==basis.chords.empty()&&previous->melody.empty()==basis.melody.empty();
         if(compatible&&options.variation<100){
             Random variationRandom{options.seed^0xe7037ed1a0b428dbULL};std::array<int,16> order{};for(int i=0;i<options.bars;++i)order[std::size_t(i)]=i;
             for(int i=options.bars;i>1;--i)std::swap(order[std::size_t(i-1)],order[std::size_t(variationRandom.pick(i))]);
