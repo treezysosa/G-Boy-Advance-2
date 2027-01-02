@@ -48,7 +48,7 @@ int runLoopIntegrationTests(){
             p->loopPlayer.play(false);render(*p,20);p->romHacks.useSoundFont(true);p->loopPlayer.play(true);ensure(render(*p,500)>.001f,"New Flint take produced no SoundFont audio");
             p->loopPlayer.play(false);render(*p,400);ensure(render(*p,4)<.00001f,"New Flint take left a SoundFont note held");
         }
-        ensure(flintTakes==10,"Detroit / Flint bank is incomplete");p->romHacks.useSoundFont(false);p->presets.restoreDefault(false);
+        ensure(flintTakes==15,"Detroit / Flint bank is incomplete");p->romHacks.useSoundFont(false);p->presets.restoreDefault(false);
         // Preserve the short test envelope/FX setup for subsequent transfer tests.
         for(const char* id:{"fx.reverb","fx.delay","fx.chorus","fx.flanger","fx.phaser","fx.wow","fx.saturation","fx.distortion"})set(*p,id,0);
         set(*p,"amp.attack",.001f);set(*p,"amp.release",.01f);set(*p,"amp.sustain",.8f);set(*p,"filter.cutoff",18000);
