@@ -1,3 +1,5 @@
+> 0.28.8: West Coast Hip Hop adds five supplied 91–93 BPM references and Classic, Minor Sevenths, Held Ninths and Answer Keys in Offline composer. [Current guide](RELEASE_0_28_8.md).
+
 > 0.28.7: Detroit / Flint Bounce adds five supplied 170 BPM references and Pedal Keys, Octave Bounce, Suspended Replies and Bell Runs in Offline composer. [Current guide](RELEASE_0_28_7.md).
 
 > 0.28.6: Detroit Hip Hop adds five supplied 165–170 BPM references and Classic, Rolled Minor, Octave Replies and Pocket Stabs in Offline composer. [Current guide](RELEASE_0_28_6.md).

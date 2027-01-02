@@ -1915,6 +1915,61 @@
       "transcriptionSha256": "7f234e70ebec92b8d63df5cb5d9bde5a0040230e3f776eadb99954adacc95714",
       "playbackLengthTicks": 15360,
       "transcriber": "Lossless Standard MIDI File note extraction; original PPQ to internal 960 PPQ."
+    },
+    {
+      "id": "user-west-coast-91",
+      "sourceFile": "_West Coast_ 91 _prod_hydro.mid",
+      "sourceSha256": "799a9af5bef7a931cfcb1e69b4cbca80be46be5a121b1f0b70d90062c7cd5683",
+      "sourceTempo": 91,
+      "sourceType": "user-provided-midi",
+      "notes": 30,
+      "transcriptionSha256": "134fb581fc21a311f6adfe9813c20d0094c7652a70bb526dd915cc15906a0d3e",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless note extraction at 960 PPQ; final-release alignment, if any, is documented in WEST_COAST_MIDI_SOURCES.json."
+    },
+    {
+      "id": "user-west-coast-91-2",
+      "sourceFile": "_West Coast_ 91 2 _prod_hydro.mid",
+      "sourceSha256": "8fe67b0b9bfdf8b13570751b3544a2b66a1aa3ef84797da61fc79e81088e96d2",
+      "sourceTempo": 91,
+      "sourceType": "user-provided-midi",
+      "notes": 29,
+      "transcriptionSha256": "c8ca796985d5cc6049bb6ca528769283d1b6f45635c444d6ea153713bd0db2a7",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless note extraction at 960 PPQ; final-release alignment, if any, is documented in WEST_COAST_MIDI_SOURCES.json."
+    },
+    {
+      "id": "user-west-coast-92-2",
+      "sourceFile": "_West Coast_ 92 2 _prod_hydro.mid",
+      "sourceSha256": "636a344c712b2851b06000814c62c21e16fca44cf83372c56da49e88c144086b",
+      "sourceTempo": 92,
+      "sourceType": "user-provided-midi",
+      "notes": 32,
+      "transcriptionSha256": "a2399dff2b5c5db18273e64e9770aa6e0109c9596bf234aac18b988016a7c2ff",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless note extraction at 960 PPQ; final-release alignment, if any, is documented in WEST_COAST_MIDI_SOURCES.json."
+    },
+    {
+      "id": "user-west-coast-93",
+      "sourceFile": "_West Coast_ 93 _prod_hydro.mid",
+      "sourceSha256": "4eb95ece18fa8d1de6f6b79684f98bb40dfa857fac1ebc1e0f587e88929b7b4b",
+      "sourceTempo": 93,
+      "sourceType": "user-provided-midi",
+      "notes": 44,
+      "transcriptionSha256": "2bb05e4309876fad37d2c9f7d0011d2082c97e007ddb4d1e78fd4d96a67cdaa3",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless note extraction at 960 PPQ; final-release alignment, if any, is documented in WEST_COAST_MIDI_SOURCES.json."
+    },
+    {
+      "id": "user-west-coast-93-10",
+      "sourceFile": "_West Coast_ 93 10 _prod_hydro.mid",
+      "sourceSha256": "1e453e3feb944897c1bddbaa825c50456d3d9305b0419257af3e5aa7d93dbeaf",
+      "sourceTempo": 93,
+      "sourceType": "user-provided-midi",
+      "notes": 33,
+      "transcriptionSha256": "b46eb1f1d21d48f59b2350fa946627eebefe66108eb1d42d14e45b8e9695924c",
+      "playbackLengthTicks": 15360,
+      "transcriber": "Lossless note extraction at 960 PPQ; final-release alignment, if any, is documented in WEST_COAST_MIDI_SOURCES.json."
     }
   ],
   "limits": "Numerical pitch/key checks do not replace human listening. Sources were not audibly reviewed in this environment. 16-bar playback repeats an existing 8-bar performance; random selects source takes, rather than composing new notes.",
@@ -1955,7 +2010,7 @@
       "reason": "First-four-bar pitch/rhythm overlap exceeds 90%; preserved for existing projects."
     }
   ],
-  "selectableTakes": 175,
+  "selectableTakes": 180,
   "duplicateAudit": {
     "ignores": [
       "velocity",

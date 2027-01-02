@@ -188,7 +188,7 @@ private:
         if(composition.enabled){
             auto applied=composition.options;applied.root=r.root;applied.bars=r.bars;
             const juce::String heading=applied.lockChords?"CHORDS LOCKED: exact chord notes retained.":juce::String(gba::loops::Composer::progressionText(applied));
-            const juce::String hint=applied.lockChords?"Unlock before changing key, scale or bars.":applied.style==1?"Detroit: try 165-170 BPM. Choose a Detroit feel.":applied.style==6?"Florida: try 145 BPM. Choose a Florida feel.":applied.style==20?"Dark Trap: try 135, 150 or 160 BPM.":applied.style==19?"Flint: try 170 BPM with the four new feels.":applied.style==2?"Milwaukee: try 176-190 BPM. Apply with Generate.":"Generate applies the settings and locks at left.";
+            const juce::String hint=applied.lockChords?"Unlock before changing key, scale or bars.":applied.style==5?"West Coast: try 91-93 BPM. Choose a feel.":applied.style==1?"Detroit: try 165-170 BPM. Choose a Detroit feel.":applied.style==6?"Florida: try 145 BPM. Choose a Florida feel.":applied.style==20?"Dark Trap: try 135, 150 or 160 BPM.":applied.style==19?"Flint: try 170 BPM with the four new feels.":applied.style==2?"Milwaukee: try 176-190 BPM. Apply with Generate.":"Generate applies the settings and locks at left.";
             help.setText(heading+"\n"+hint,juce::dontSendNotification);shownStyle=-99;
         }
         else if(shownStyle!=family||shownRemaining!=remaining||shownFresh!=composition.freshSources){

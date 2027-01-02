@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {'CMakeLists.txt', 'README.md', '.gitignore', 'LICENSE', 'LICENSE.md', 'NOTICE', 'CHANGELOG.md'}
 SOURCE_DIRS = {'Source', 'Tests', 'Tools', 'Presets', 'scripts', 'docs', 'packaging', '.github'}
 REQUIRED = {
+    'docs/WEST_COAST_MIDI_SOURCES.json', 'docs/RELEASE_0_28_8.md',
+    'Tests/WestCoastComposerTests.cpp', 'Tests/WestCoastMidiIntegrationTests.cpp', '.github/workflows/west-coast-midi-0288.yml',
     'docs/FLINT_MIDI_TEST_RESULTS.json', '.github/workflows/finish-flint-midi-0287.yml',
     'docs/FLINT_MIDI_SOURCES.json', 'docs/RELEASE_0_28_7.md', 'Tests/FlintMidiIntegrationTests.cpp',
     '.github/workflows/flint-midi-0287.yml',
