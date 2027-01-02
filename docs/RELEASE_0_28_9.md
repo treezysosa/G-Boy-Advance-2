@@ -44,8 +44,24 @@ takes**, **21 genres** and **10 Dark Trap takes**. Factory sounds, parameter IDs
 skins, Custom Sounds recall and working MIDI handoff are retained. Composition
 runs on the control thread; no synthesis/effects DSP is changed.
 
-Validation is pending for this revision. Local and Windows native results will
-be recorded after build, test, validator, UI and installer checks complete.
+Windows validation passed **23/23 suites**, **32,843 JUCE integration checks**,
+pluginval strictness **10**, Steinberg **47/47**, and the **0.28.8 → 0.28.9**
+installer upgrade/reinstall/launch/uninstall checks. Source comparisons verified
+unchanged DSP, factory presets, skins and Custom Sounds/SoundFont startup code,
+and retained all 185 previous source records.
+
+New coverage passed **314,525 Dark composer checks** over **2,592 control
+combinations** and **782 supplied-MIDI integration checks**: all 212 original
+notes, 185 MIDI exports, native feel controls, source selection, project/scene
+recall and audible synthesis. Legacy Dark roles retain exact notes at Variation 0
+and exact chords with chord lock. The numerical harmony audit accounts for pedal
+notes sustained across bar lines. A local 1,008-request comparison retained old
+seeded note/velocity output for Dark Classic and the other named genres. Two
+separate hosts loaded the actual VST3 and passed 906/907 checks. Native
+composer/source screenshots were inspected.
+[Machine-readable results](DARK_EXPANSION_MIDI_TEST_RESULTS.json).
+
+The FL64-named host is a test host, not FL Studio.
 Actual FL Studio 20.8.3, audio-device behavior and human listening remain user-side
 checks. No royalty-free claim is made for third-party source MIDI.
 
